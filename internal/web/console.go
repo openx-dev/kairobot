@@ -35,7 +35,7 @@ import (
 )
 
 const EngineVersion = "7.0.0"
-const EngineBuildID = "v8.0.0-kairobot-i18n"
+const EngineBuildID = "v8.0.1-kairobot-smooth"
 
 //go:embed assets/index.html
 var consoleHTML []byte

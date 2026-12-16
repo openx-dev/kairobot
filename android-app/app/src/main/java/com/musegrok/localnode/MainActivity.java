@@ -178,7 +178,7 @@ public class MainActivity extends Activity {
         }));
 
         boolean initialLight = isSystemLightMode();
-        int initialBg = Color.parseColor(initialLight ? "#F5F7FB" : "#0B0F19");
+        int initialBg = Color.parseColor(initialLight ? "#F3F6FC" : "#090D16");
 
         webView = new WebView(this);
         webView.setBackgroundColor(initialBg);
@@ -625,7 +625,7 @@ public class MainActivity extends Activity {
     private void applySystemBarTheme(boolean lightTheme) {
         Window w = getWindow();
         if (w == null) return;
-        int bg = Color.parseColor(lightTheme ? "#F5F7FB" : "#0B0F19");
+        int bg = Color.parseColor(lightTheme ? "#F3F6FC" : "#090D16");
         w.setStatusBarColor(bg);
         w.setNavigationBarColor(bg);
         View decor = w.peekDecorView();

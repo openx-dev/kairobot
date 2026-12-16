@@ -591,7 +591,7 @@ const pwaIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512
 `
 
 // Network-first pass-through Service Worker: never intercepts or caches /api/*, SSE streams, or MCP endpoints.
-const pwaServiceWorkerJS = `const CACHE_NAME = 'kairobot-shell-v8.0';
+const pwaServiceWorkerJS = `const CACHE_NAME = 'kairobot-shell-v8.1';
 const SHELL_ASSETS = ['/', '/manifest.json', '/icon.svg', '/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

@@ -291,12 +291,21 @@ class AcceptanceRunner:
         has_sse_frames = all(ev in sse_txt for ev in ("event: ack", "event: stage", "event: done")) and "text/event-stream" in (s_hdrs.get("content-type") or "")
         has_think_ui = all(
             tok in html_str
-            for tok in ("think-card", "globalStreamBar", "mergeInflightTurnsIntoMessages", "stopInflightStream", "apiStreamSSE")
-        )
+            for tok in (
+                "think-card",
+                "globalStreamBar",
+                "mergeInflightTurnsIntoMessages",
+                "stopInflightStream",
+                "apiStreamSSE",
+                "patchThinkingSlotInPlace",
+                "patchAssistantNodeInPlace",
+                "appendInlineStreamCursor",
+            )
+        ) and ("existingNode.replaceWith(" not in html_str) and ("opacity:0;transform:translateY(4px)" not in html_str)
         self.check(
-            "0.5 Delegate real-time SSE streaming (/api/v1/messages/stream) emits ack/stage/done & Thinking Chain UI hooks",
+            "0.5 Delegate real-time SSE streaming (/api/v1/messages/stream) emits ack/stage/done & zero-flicker Thinking Chain DOM hooks",
             s_code == 200 and has_sse_frames and has_think_ui,
-            f"http={s_code}, sse_frames={has_sse_frames}, think_ui={has_think_ui}",
+            f"http={s_code}, sse_frames={has_sse_frames}, zero_flicker_ui={has_think_ui}",
         )
 
     # =========================================================================

@@ -34,8 +34,8 @@
   --amber:#F59E0B;
   --danger:#EF4444;
   --purple:#8B5CF6;
-  --hdr-bg:rgba(9,13,22,.90);
-  --nav-bg:rgba(13,19,34,.96);
+  --hdr-bg:#090D16;
+  --nav-bg:#0D1322;
   --bubble-user:linear-gradient(135deg,#2563EB,#1D4ED8);
   --shadow-sm:0 2px 10px rgba(0,0,0,.22);
   --shadow-lg:0 14px 40px rgba(0,0,0,.48);
@@ -65,8 +65,8 @@ body.light{
   --amber:#D97706;
   --danger:#DC2626;
   --purple:#7C3AED;
-  --hdr-bg:rgba(243,246,252,.92);
-  --nav-bg:rgba(255,255,255,.97);
+  --hdr-bg:#F3F6FC;
+  --nav-bg:#FFFFFF;
   --shadow-sm:0 2px 10px rgba(15,23,42,.06);
   --shadow-lg:0 14px 36px rgba(15,23,42,.16);
 }
@@ -79,7 +79,6 @@ html,body{
   font-size:calc(15px * var(--font-scale));
   -webkit-font-smoothing:antialiased;
   overflow:hidden;
-  transition:background .18s ease,color .18s ease;
 }
 button,input,select,textarea{font-family:inherit;color:inherit}
 
@@ -120,12 +119,12 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 body.light .estop-banner{color:#991B1B;background:rgba(220,38,38,.12)}
 .estop-banner.show{display:flex}
 
-/* Top Header */
+/* Top Header (Solid GPU-friendly surface — zero backdrop-filter tile readback flicker during scroll/streaming) */
 .hdr{
   flex:0 0 auto;min-height:56px;width:100%;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:6px 11px;border-bottom:1px solid var(--line);
-  background:var(--hdr-bg);backdrop-filter:blur(16px);z-index:20;user-select:none;overflow:hidden;
+  background:var(--hdr-bg);z-index:20;user-select:none;overflow:hidden;
 }
 .brand{display:flex;align-items:center;gap:9px;flex:1 1 0;min-width:0;overflow:hidden;cursor:pointer}
 .hdr-desktop-title{display:none;font-size:14.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:0}
@@ -222,7 +221,9 @@ body:not(.light) .ws-pill{color:#60A5FA}
 .scroll{
   flex:1;width:100%;max-width:100%;overflow-y:auto;overflow-x:hidden;
   overscroll-behavior-y:contain;overscroll-behavior-x:none;touch-action:pan-y;
-  -webkit-overflow-scrolling:touch;padding:11px 12px 22px;
+  -webkit-overflow-scrolling:touch;overflow-anchor:auto;
+  transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  padding:11px 12px 22px;
 }
 
 /* Cards, Buttons, Pills & Typography */
@@ -424,8 +425,11 @@ body:not([data-tab="delegate"]) .hdr-chat-only{display:none!important}
 .seq-dev-tag{display:none}
 @media (min-width:1024px){.seq-dev-tag{display:inline-flex}}
 .msg-list{display:flex;flex-direction:column;gap:12px;width:100%;padding-bottom:8px}
-.msg{width:100%;max-width:100%;animation:fadeUp .16s ease-out}
-@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.msg{width:100%;max-width:100%;contain:layout style}
+.msg.msg-enter{animation:msgSlideIn .12s ease-out 1}
+@keyframes msgSlideIn{from{transform:translateY(3px)}to{transform:none}}
+@keyframes fadeUp{from{transform:translateY(3px)}to{transform:none}}
+.msg-slot:empty{display:none}
 .msg.user{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .msg.user .bubble{
   max-width:86%;background:var(--bubble-user);color:#fff;
@@ -593,7 +597,7 @@ body.light .art-ext{color:#1D4ED8}
 .bottom-nav{
   flex:0 0 auto;height:62px;width:100%;
   display:flex;border-top:1px solid var(--line);background:var(--nav-bg);
-  backdrop-filter:blur(14px);user-select:none;z-index:20;
+  user-select:none;z-index:20;
 }
 .bottom-nav button{
   flex:1;min-width:44px;min-height:48px;border:none;background:none;
@@ -677,16 +681,14 @@ body.kb .bottom-nav{display:none}
 }
 .chk-row.done .chk-lbl{text-decoration:line-through;color:var(--muted)}
 
-/* Live Thinking Chain, Streaming Cursor, Scroll-to-Bottom Pill & Button Busy Feedback */
+/* Live Thinking Chain, Streaming Cursor, Scroll-to-Bottom Pill & Button Busy Feedback (100% GPU-Composited, Zero Box-Shadow Repaint) */
 .think-card{
   width:100%;border-radius:13px;overflow:hidden;
   border:1px solid var(--line-strong);
   background:linear-gradient(155deg,rgba(37,99,235,.07),var(--panel));
-  transition:border-color .2s,box-shadow .2s;
 }
 .think-card.is-live{
   border-color:rgba(59,130,246,.52);
-  box-shadow:0 3px 16px rgba(37,99,235,.14);
 }
 .think-card > summary{
   list-style:none;cursor:pointer;user-select:none;
@@ -700,12 +702,16 @@ body.kb .bottom-nav{display:none}
 }
 .think-orb.live{
   background:#3B82F6;
-  box-shadow:0 0 0 3px rgba(59,130,246,.24);
-  animation:orbPulse 1.3s ease-in-out infinite;
+}
+.think-orb.live::after{
+  content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:2px solid rgba(59,130,246,.45);
+  animation:orbPulse 1.4s ease-in-out infinite;
+  will-change:transform,opacity;pointer-events:none;
 }
 @keyframes orbPulse{
-  0%,100%{transform:scale(1);box-shadow:0 0 0 2px rgba(59,130,246,.28)}
-  50%{transform:scale(1.18);box-shadow:0 0 0 6px rgba(6,182,212,.14)}
+  0%,100%{transform:scale(.82);opacity:.85}
+  50%{transform:scale(1.22);opacity:.22}
 }
 .think-title{
   flex:1;min-width:0;font-size:12.3px;font-weight:750;color:var(--text);
@@ -3888,12 +3894,38 @@ function isRenderableChatMessage(m) {
   return true;
 }
 
-function buildThinkingTraceHTML(m, mid, metaObj, hasRunCard) {
+function stabilizeStreamingMarkdown(src, isLive) {
+  let txt = String(src || '');
+  if (!isLive || !txt) return txt;
+  const fenceMatches = txt.match(/^```/gm);
+  if (fenceMatches && (fenceMatches.length % 2 === 1)) {
+    txt += '\n```';
+    return txt;
+  }
+  // Stabilize unclosed **bold** on the active trailing line so raw "**" never flashes mid-phrase
+  const lastNl = txt.lastIndexOf('\n');
+  const lastLine = lastNl >= 0 ? txt.slice(lastNl + 1) : txt;
+  const boldMarkers = lastLine.match(/\*\*/g);
+  if (boldMarkers && (boldMarkers.length % 2 === 1) && !lastLine.endsWith('**')) {
+    txt += '**';
+  }
+  return txt;
+}
+
+function appendInlineStreamCursor(htmlStr) {
+  if (!htmlStr) return '<i class="stream-cursor"></i>';
+  const m = htmlStr.match(/<\/(p|li|h[1-4]|blockquote|td)>\s*$/i);
+  if (m && typeof m.index === 'number') {
+    return htmlStr.slice(0, m.index) + '<i class="stream-cursor"></i>' + htmlStr.slice(m.index);
+  }
+  return htmlStr + '<i class="stream-cursor"></i>';
+}
+
+function computeThinkingTraceSpec(m, mid, metaObj, hasRunCard) {
   const isLive = !!m.pending_stream;
   const trace = m.thinking_trace || (metaObj && metaObj.thinking_trace) || null;
-  if (!isLive && !trace && !m.reasoning_text) return '';
-  // When a full Run card is already shown and not actively streaming, avoid duplicate trace clutter unless sources/reasoning exist
-  if (!isLive && hasRunCard && !(trace && ((trace.sources && trace.sources.length) || trace.reasoning))) return '';
+  if (!isLive && !trace && !m.reasoning_text) return null;
+  if (!isLive && hasRunCard && !(trace && ((trace.sources && trace.sources.length) || trace.reasoning))) return null;
 
   const steps = (m.trace_steps && m.trace_steps.length)
     ? m.trace_steps
@@ -3909,26 +3941,30 @@ function buildThinkingTraceHTML(m, mid, metaObj, hasRunCard) {
     : ((trace && trace.elapsed_ms) || m.elapsed_ms || 0);
   const secStr = (elapsedMs / 1000).toFixed(1) + 's';
 
-  const foldKey = 'thinkfold_' + mid;
+  const foldKey = 'thinkfold_' + (m.stream_uuid || mid);
+  const legacyFoldKey = 'thinkfold_' + mid;
   const hasStreamedAnswer = Boolean(m.content && String(m.content).trim().length > 0);
-  const defaultOpen = isLive && !hasStreamedAnswer;
-  const isOpen = (foldKey in state.userFoldState) ? !!state.userFoldState[foldKey] : defaultOpen;
+  // Keep thinking card at a rock-solid 1-row 38px bar by default (tap anytime to expand steps/sources) — eliminates accordion height snap when answer tokens start!
+  const defaultOpen = false;
+  const isOpen = (foldKey in state.userFoldState)
+    ? !!state.userFoldState[foldKey]
+    : ((legacyFoldKey in state.userFoldState) ? !!state.userFoldState[legacyFoldKey] : defaultOpen);
 
   let headerTitle = '';
   if (isLive) {
     if (hasStreamedAnswer) {
-      headerTitle = tr(`✍️ 正在流式生成回复（已输出 ${outChars} 字）…`, `✍️ Streaming reply (${outChars} chars)…`);
+      headerTitle = tr(`✍️ 正在生成回复（${outChars} 字）…`, `✍️ Generating reply (${outChars} chars)…`);
     } else {
-      headerTitle = m.stage_text || tr('💭 Kairo 正在深度思考与推演…', '💭 Kairo is thinking & reasoning…');
+      headerTitle = m.stage_text || tr('💭 Kairo 正在思考…', '💭 Kairo is thinking…');
     }
   } else {
     const parts = [];
     parts.push(trace && trace.stopped_by_user
       ? tr('⏹ 已停止生成', '⏹ Stopped')
-      : tr('💭 思考与执行链路', '💭 Thinking & Execution Trace'));
+      : tr('💭 思考过程', '💭 Thinking Trace'));
     if (elapsedMs > 0) parts.push(secStr);
-    if (sources.length) parts.push(tr(`参考 ${sources.length} 条实时信源`, `${sources.length} live sources`));
-    if (rTokens > 0) parts.push(tr(`深度推理 ${rTokens} tok`, `${rTokens} reasoning tok`));
+    if (sources.length) parts.push(tr(`参考 ${sources.length} 条信源`, `${sources.length} sources`));
+    if (rTokens > 0) parts.push(tr(`推理 ${rTokens} tok`, `${rTokens} tok`));
     headerTitle = parts.join(' · ');
   }
 
@@ -3944,41 +3980,134 @@ function buildThinkingTraceHTML(m, mid, metaObj, hasRunCard) {
       ${timeTag}
     </div>`;
   }).join('');
+  const stepsSig = steps.map(s => `${s.key}:${s.status}:${s.label || ''}:${s.detail || ''}`).join('|');
 
-  const pulseHintHTML = (isLive && !hasStreamedAnswer && !reasoning && m.thinking_hint)
-    ? `<div class="think-monologue">${esc(m.thinking_hint)}</div>`
-    : '';
-
-  const reasoningHTML = reasoning
-    ? `<div class="think-monologue">${esc(reasoning)}</div>`
-    : pulseHintHTML;
+  const monoText = reasoning || ((isLive && !hasStreamedAnswer && m.thinking_hint) ? m.thinking_hint : '');
 
   const sourcesHTML = sources.length
-    ? `<div class="think-sources">${sources.slice(0, 8).map(s => {
+    ? sources.slice(0, 8).map(s => {
         const lbl = `${s.source || 'Web'}: ${s.title || ''}`;
         return s.url
           ? `<a class="think-src-chip" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title || '')}">🌐 ${esc(lbl)}</a>`
           : `<span class="think-src-chip">🌐 ${esc(lbl)}</span>`;
-      }).join('')}</div>`
+      }).join('')
     : '';
+  const sourcesSig = sources.map(s => s.url || s.title || '').join('|');
 
-  return `<details class="think-card ${isLive ? 'is-live' : ''}" data-fold-key="${esc(foldKey)}" ${isOpen ? 'open' : ''}>
+  return {
+    isLive,
+    foldKey,
+    isOpen,
+    hasStreamedAnswer,
+    headerTitle,
+    secStr,
+    streamUUID: m.stream_uuid || '',
+    stepRowsHTML,
+    stepsSig,
+    monoText,
+    sourcesHTML,
+    sourcesSig
+  };
+}
+
+function buildThinkingTraceHTML(m, mid, metaObj, hasRunCard) {
+  const spec = computeThinkingTraceSpec(m, mid, metaObj, hasRunCard);
+  if (!spec) return '';
+  return `<details class="think-card ${spec.isLive ? 'is-live' : ''}" data-fold-key="${esc(spec.foldKey)}" ${spec.isOpen ? 'open' : ''}>
     <summary>
-      <span class="think-orb ${isLive ? 'live' : ''}"></span>
-      <span class="think-title">${esc(headerTitle)}</span>
-      <span class="think-meta-right">
-        ${isLive
-          ? `<span class="think-timer" data-live-timer="${esc(m.stream_uuid || '')}">${esc(secStr)}</span>
-             ${m.stream_uuid ? `<button class="think-stop-btn" data-action="stop-stream" data-uuid="${esc(m.stream_uuid)}">${esc(tr('⏹ 停止', '⏹ Stop'))}</button>` : ''}`
-          : `<span style="font-size:11px;color:var(--accent2);font-weight:700">${esc(tr('展开链路', 'Trace'))} ▾</span>`}
+      <span class="think-orb ${spec.isLive ? 'live' : ''}"></span>
+      <span class="think-title">${esc(spec.headerTitle)}</span>
+      <span class="think-meta-right" data-meta-live="${spec.isLive ? '1' : '0'}">
+        ${spec.isLive
+          ? `<span class="think-timer" data-live-timer="${esc(spec.streamUUID)}">${esc(spec.secStr)}</span>
+             ${spec.streamUUID ? `<button class="think-stop-btn" data-action="stop-stream" data-uuid="${esc(spec.streamUUID)}">${esc(tr('⏹ 停止', '⏹ Stop'))}</button>` : ''}`
+          : `<span style="font-size:11px;color:var(--accent2);font-weight:700">${esc(tr('查看思考', 'Trace'))} ▾</span>`}
       </span>
     </summary>
     <div class="think-body">
-      ${stepRowsHTML ? `<div class="think-steps">${stepRowsHTML}</div>` : ''}
-      ${reasoningHTML}
-      ${sourcesHTML}
+      <div class="think-steps" style="${spec.stepRowsHTML ? '' : 'display:none'}">${spec.stepRowsHTML}</div>
+      <div class="think-monologue" style="${spec.monoText ? '' : 'display:none'}">${esc(spec.monoText)}</div>
+      <div class="think-sources" style="${spec.sourcesHTML ? '' : 'display:none'}">${spec.sourcesHTML}</div>
     </div>
   </details>`;
+}
+
+// Surgical In-Place Patch for Thinking Card (Preserves <details>, .think-orb, .spin & timer nodes — ZERO flicker!)
+function patchThinkingSlotInPlace(slotEl, m, mid, metaObj, hasRunCard) {
+  const spec = computeThinkingTraceSpec(m, mid, metaObj, hasRunCard);
+  if (!spec) {
+    if (slotEl.firstChild) slotEl.innerHTML = '';
+    slotEl._hasThink = false;
+    return;
+  }
+  let det = slotEl.querySelector('details.think-card');
+  if (!det) {
+    slotEl.innerHTML = buildThinkingTraceHTML(m, mid, metaObj, hasRunCard);
+    det = slotEl.querySelector('details.think-card');
+    if (det) {
+      det._stepsSig = spec.stepsSig;
+      det._sourcesSig = spec.sourcesSig;
+      det._monoText = spec.monoText;
+      det._wasAnswerStarted = spec.hasStreamedAnswer;
+      det._wasLive = spec.isLive;
+    }
+    slotEl._hasThink = true;
+    return;
+  }
+
+  det.classList.toggle('is-live', spec.isLive);
+  if (det.dataset.foldKey !== spec.foldKey) det.dataset.foldKey = spec.foldKey;
+
+  // Only adjust <details open> on explicit user preference or clean state transitions (never bounce every frame!)
+  const userTouched = (spec.foldKey in state.userFoldState);
+  if (userTouched) {
+    const wantOpen = !!state.userFoldState[spec.foldKey];
+    if (det.open !== wantOpen) det.open = wantOpen;
+  } else if (det._wasAnswerStarted !== spec.hasStreamedAnswer || det._wasLive !== spec.isLive) {
+    if (det.open !== spec.isOpen) det.open = spec.isOpen;
+  }
+  det._wasAnswerStarted = spec.hasStreamedAnswer;
+  det._wasLive = spec.isLive;
+
+  const orb = det.querySelector('.think-orb');
+  if (orb) orb.classList.toggle('live', spec.isLive);
+
+  const titleEl = det.querySelector('.think-title');
+  if (titleEl && titleEl.textContent !== spec.headerTitle) {
+    titleEl.textContent = spec.headerTitle;
+  }
+
+  const metaRight = det.querySelector('.think-meta-right');
+  if (metaRight && metaRight.dataset.metaLive !== (spec.isLive ? '1' : '0')) {
+    metaRight.dataset.metaLive = spec.isLive ? '1' : '0';
+    metaRight.innerHTML = spec.isLive
+      ? `<span class="think-timer" data-live-timer="${esc(spec.streamUUID)}">${esc(spec.secStr)}</span>
+         ${spec.streamUUID ? `<button class="think-stop-btn" data-action="stop-stream" data-uuid="${esc(spec.streamUUID)}">${esc(tr('⏹ 停止', '⏹ Stop'))}</button>` : ''}`
+      : `<span style="font-size:11px;color:var(--accent2);font-weight:700">${esc(tr('查看思考', 'Trace'))} ▾</span>`;
+  }
+
+  const stepsBox = det.querySelector('.think-steps');
+  if (stepsBox && det._stepsSig !== spec.stepsSig) {
+    det._stepsSig = spec.stepsSig;
+    stepsBox.style.display = spec.stepRowsHTML ? '' : 'none';
+    stepsBox.innerHTML = spec.stepRowsHTML;
+  }
+
+  const monoBox = det.querySelector('.think-monologue');
+  if (monoBox && det._monoText !== spec.monoText) {
+    const nearMonoEnd = (monoBox.scrollHeight - monoBox.scrollTop - monoBox.clientHeight) < 36;
+    det._monoText = spec.monoText;
+    monoBox.style.display = spec.monoText ? '' : 'none';
+    monoBox.textContent = spec.monoText;
+    if (nearMonoEnd && spec.monoText) monoBox.scrollTop = monoBox.scrollHeight;
+  }
+
+  const srcBox = det.querySelector('.think-sources');
+  if (srcBox && det._sourcesSig !== spec.sourcesSig) {
+    det._sourcesSig = spec.sourcesSig;
+    srcBox.style.display = spec.sourcesHTML ? '' : 'none';
+    srcBox.innerHTML = spec.sourcesHTML;
+  }
 }
 
 function buildRunInlineStepsHTML(steps, runState) {
@@ -4003,25 +4132,8 @@ function buildRunInlineStepsHTML(steps, runState) {
   }).join('')}</div>`;
 }
 
-function renderSingleChatMessageHTML(m, idx, totalCount) {
+function computeAssistantSlots(m, idx, totalCount) {
   const mid = m.id || ('m_' + idx);
-  const seq = m.seq || idx + 1;
-  if (m.role === 'user') {
-    const attBadges = (m.attachments || m.artifact_refs || []).map(a =>
-      `<span class="tag l1" style="margin-right:4px">📎 ${esc(a.filename || a.name || a)}</span>`
-    ).join('');
-    const sendingTag = String(mid).startsWith('local_') && !m.ack_confirmed
-      ? `<span>${esc(tr('发送中…', 'Sending…'))}</span>`
-      : '';
-    return `<div class="msg user" data-msg-id="${esc(mid)}">
-      <div class="bubble">${attBadges ? `<div style="margin-bottom:5px">${attBadges}</div>` : ''}${esc(m.content)}${m.edited ? ` <small style="opacity:.75">(${esc(tr('已修改', 'Edited'))})</small>` : ''}</div>
-      <div class="msg-tools">
-        ${sendingTag}
-        <button class="msg-tool-btn" data-action="edit-message" data-id="${esc(mid)}" data-seq="${seq}">✎ ${esc(tr('修改', 'Edit'))}</button>
-      </div>
-    </div>`;
-  }
-
   let metaObj = null;
   if (m.meta && typeof m.meta === 'string') {
     try { metaObj = JSON.parse(m.meta); } catch (_) {}
@@ -4044,12 +4156,9 @@ function renderSingleChatMessageHTML(m, idx, totalCount) {
     : '';
   const hasRunCard = Boolean(gs || runObj || rid);
 
-  let cardHTML = `<div class="msg assistant" data-msg-id="${esc(mid)}">`;
-
-  // 1. Live Thinking & Execution Trace Card
-  cardHTML += buildThinkingTraceHTML(m, mid, metaObj, hasRunCard);
-
-  // 2. Clean, Consumer-Friendly Collapsible Task Progress Card (Zero Developer GoalSpec Grid!)
+  // Run Progress Card HTML + Signature
+  let runHTML = '';
+  let runSig = '';
   if (hasRunCard) {
     const st = liveState || 'RUNNING';
     const steps = getRunSteps(runObj);
@@ -4060,8 +4169,10 @@ function renderSingleChatMessageHTML(m, idx, totalCount) {
     const keepOpen = (foldKey in state.userFoldState) ? !!state.userFoldState[foldKey] : isRunActiveState(st);
     const goalTitle = (gs && gs.goal) || (runObj && (runObj.title || runObj.goal)) || tr('任务进度', 'Task Progress');
     const stepLabel = steps.length ? `${dispDone}/${steps.length} ${tr('步', 'steps')}` : tr('进度', 'Steps');
+    const stepStatuses = steps.map(s => `${s.status || s.state || ''}:${s.duration_ms || ''}`).join(',');
+    runSig = `${rid}|${st}|${keepOpen}|${goalTitle}|${runObj && runObj.current_step || ''}|${stepStatuses}|${runObj && runObj.pending_approval_id || ''}|${(runObj && runObj.receipts && runObj.receipts.length) || 0}`;
 
-    cardHTML += `<details class="run-fold" data-fold-key="${esc(foldKey)}" ${keepOpen ? 'open' : ''}>
+    runHTML += `<details class="run-fold" data-fold-key="${esc(foldKey)}" ${keepOpen ? 'open' : ''}>
       <summary>
         ${runStateBadgeHTML(st)}
         <span class="run-fold-title">${esc(goalTitle)}</span>
@@ -4090,7 +4201,7 @@ function renderSingleChatMessageHTML(m, idx, totalCount) {
       const apSubj = String(apParams.subject || apParams.title || '').trim();
       const apBody = String(apParams.body || apParams.content || '').trim();
       const isMail = String((ap && (ap.tool_name || ap.tool)) || '').includes('email') || Boolean(apTo || apSubj);
-      cardHTML += `<div class="card warn-card" style="margin-top:6px;margin-bottom:4px;padding:11px 13px">
+      runHTML += `<div class="card warn-card" style="margin-top:6px;margin-bottom:4px;padding:11px 13px">
         <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px">
           <b style="font-size:13px">${isMail ? '✉️ 待您确认外发邮件草稿' : '🛡️ 待您确认敏感外部操作'}</b>
           <span class="tag l3">L3 逐次确认</span>
@@ -4110,20 +4221,20 @@ function renderSingleChatMessageHTML(m, idx, totalCount) {
     } else if (st === 'SUCCEEDED' && runObj && Array.isArray(runObj.receipts)) {
       const extReceipts = runObj.receipts.filter(rc => !String(rc.tool || '').endsWith('.draft'));
       if (extReceipts.length) {
-        cardHTML += `<div class="card" style="margin-top:6px;margin-bottom:4px;padding:10px 13px;border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.08)">
+        runHTML += `<div class="card" style="margin-top:6px;margin-bottom:4px;padding:10px 13px;border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.08)">
           <div style="font-size:13px;font-weight:800;color:var(--ok)">✅ 外部投递已完成并核验服务商回执</div>
           ${extReceipts.map(rc => `<div class="ls" style="margin-top:4px;line-height:1.52"><b>${esc(rc.summary || rc.tool || '已成功发出')}</b>${(rc.provider_ref_id || rc.receipt_id) ? `<br/>投递回执号：<code style="font-size:11.2px">${esc(rc.provider_ref_id || rc.receipt_id)}</code>` : ''}</div>`).join('')}
         </div>`;
       }
     } else if (st === 'FAILED' && runObj && (runObj.result_summary || runObj.last_error)) {
-      cardHTML += `<div class="card danger-card" style="margin-top:6px;margin-bottom:4px;padding:10px 13px">
+      runHTML += `<div class="card danger-card" style="margin-top:6px;margin-bottom:4px;padding:10px 13px">
         <div style="font-size:12.8px;font-weight:800;color:var(--danger)">⚠️ 执行未完成</div>
         <div class="ls" style="margin-top:3px">${esc(runObj.result_summary || runObj.last_error)}</div>
       </div>`;
     }
   }
 
-  // 3. Streamed or Final Markdown Content (including settled Run's result_markdown!)
+  // Streamed or Final Markdown Content
   let rawText = String(m.content || '').trim();
   const isRedundantRunStub = hasRunCard && (rawText.startsWith('已创建独立托管任务') || rawText.startsWith('已为您立项并启动后台任务'));
   if (isRedundantRunStub) {
@@ -4138,12 +4249,20 @@ function renderSingleChatMessageHTML(m, idx, totalCount) {
     if ((rid || (artifacts && artifacts.length)) && rawText.includes('您可随时继续发送消息或在「事务」中心查看里程碑')) {
       rawText = rawText.split('。您可随时继续发送消息')[0] + '。';
     }
-    const cursorHTML = m.pending_stream ? '<i class="stream-cursor"></i>' : '';
-    cardHTML += `<div class="md">${renderMD(rawText)}${cursorHTML}</div>`;
   }
+  const isLive = !!m.pending_stream;
+  let mdInnerHTML = '';
+  if (rawText) {
+    const rendered = renderMD(stabilizeStreamingMarkdown(rawText, isLive));
+    mdInnerHTML = isLive ? appendInlineStreamCursor(rendered) : rendered;
+  }
+  const mdSig = `${isLive ? '1' : '0'}|${rawText}`;
 
-  // 4. Verified Artifacts Strip
+  // Verified Artifacts Strip
+  let artsHTML = '';
+  let artsSig = '';
   if (artifacts && artifacts.length) {
+    artsSig = artifacts.map(a => `${a.artifact_id || a.id || ''}:${a.filename || a.title || ''}`).join('|');
     const renderArtRow = art => {
       const fname = art.filename || art.title || art.path || 'deliverable.md';
       const ext = (fname.split('.').pop() || 'FILE').toUpperCase().slice(0, 4);
@@ -4162,40 +4281,129 @@ function renderSingleChatMessageHTML(m, idx, totalCount) {
     };
     const headArts = artifacts.slice(0, 2);
     const restArts = artifacts.slice(2);
-    cardHTML += `<div class="art-strip-wrap">${headArts.map(renderArtRow).join('')}`;
+    artsHTML += `<div class="art-strip-wrap">${headArts.map(renderArtRow).join('')}`;
     if (restArts.length) {
       const artFoldKey = 'artfold_' + (rid || mid);
       const artOpen = !!state.userFoldState[artFoldKey];
-      cardHTML += `<details class="fold-box" data-fold-key="${esc(artFoldKey)}" style="margin-bottom:0" ${artOpen ? 'open' : ''}><summary style="min-height:34px;padding:6px 10px;font-size:11.8px"><span>展开其余 ${restArts.length} 份交付文件</span><span class="fold-arrow">▾</span></summary><div class="fold-body" style="display:flex;flex-direction:column;gap:6px">${restArts.map(renderArtRow).join('')}</div></details>`;
+      artsHTML += `<details class="fold-box" data-fold-key="${esc(artFoldKey)}" style="margin-bottom:0" ${artOpen ? 'open' : ''}><summary style="min-height:34px;padding:6px 10px;font-size:11.8px"><span>展开其余 ${restArts.length} 份交付文件</span><span class="fold-arrow">▾</span></summary><div class="fold-body" style="display:flex;flex-direction:column;gap:6px">${restArts.map(renderArtRow).join('')}</div></details>`;
     }
-    cardHTML += `</div>`;
+    artsHTML += `</div>`;
   }
 
-  // 5. Contextual 1-Tap Follow-Up Action Chips on Latest Rich Assistant Reply
+  // Footer (Follow-ups & Copy/Speak — ONLY rendered when NOT actively streaming so height never oscillates mid-stream!)
+  let footerHTML = '';
   const isLatest = idx === totalCount - 1;
-  if (isLatest && !m.pending_stream && !hasRunCard && rawText.length >= 160 && !rawText.startsWith('⚠️')) {
-    cardHTML += `<div class="followup-bar">
-      <button class="followup-chip" data-action="quick-followup" data-prompt="${encodeURIComponent(tr('请针对上面提到的重点逐一做深度展开与可执行分析', 'Expand each key item above with in-depth actionable analysis'))}">${esc(tr('🔍 逐项深度展开分析', '🔍 Deep-dive each item'))}</button>
-      <button class="followup-chip" data-action="quick-followup" data-prompt="${encodeURIComponent(tr('把上述内容整理并生成一份正式 Word 研究报告 (.docx)', 'Compile the content above into a verified Word report (.docx)'))}">${esc(tr('📄 生成 Word 报告', '📄 Export Word .DOCX'))}</button>
-      <button class="followup-chip" data-action="quick-followup" data-prompt="${encodeURIComponent(tr('把上述要点结构化整理为 Excel 对比表格 (.xlsx)', 'Organize the points above into a structured Excel workbook (.xlsx)'))}">${esc(tr('📊 整理为 Excel 表格', '📊 Export Excel .XLSX'))}</button>
-    </div>`;
-  }
-
-  // 6. Clean Message Footer Tools (Speak & Copy)
-  if (!m.pending_stream || rawText) {
+  if (!isLive) {
+    if (isLatest && !hasRunCard && rawText.length >= 160 && !rawText.startsWith('⚠️')) {
+      footerHTML += `<div class="followup-bar" style="margin-bottom:5px">
+        <button class="followup-chip" data-action="quick-followup" data-prompt="${encodeURIComponent(tr('请针对上面提到的重点逐一做深度展开与可执行分析', 'Expand each key item above with in-depth actionable analysis'))}">${esc(tr('🔍 逐项深度展开分析', '🔍 Deep-dive each item'))}</button>
+        <button class="followup-chip" data-action="quick-followup" data-prompt="${encodeURIComponent(tr('把上述内容整理并生成一份正式 Word 研究报告 (.docx)', 'Compile the content above into a verified Word report (.docx)'))}">${esc(tr('📄 生成 Word 报告', '📄 Export Word .DOCX'))}</button>
+        <button class="followup-chip" data-action="quick-followup" data-prompt="${encodeURIComponent(tr('把上述要点结构化整理为 Excel 对比表格 (.xlsx)', 'Organize the points above into a structured Excel workbook (.xlsx)'))}">${esc(tr('📊 整理为 Excel 表格', '📊 Export Excel .XLSX'))}</button>
+      </div>`;
+    }
     const copyPayload = rawText || String(m.content || '');
     if (copyPayload || (usedMems && usedMems.length)) {
-      cardHTML += `<div class="msg-tools">
+      footerHTML += `<div class="msg-tools">
         ${(usedMems && usedMems.length) ? `<button class="mem-pill" data-action="inspect-used-memories" data-ids="${encodeURIComponent(JSON.stringify(usedMems))}">🧠 ${esc(tr(`结合 ${usedMems.length} 条记忆`, `Used ${usedMems.length} memories`))}</button>` : ''}
         ${copyPayload ? `<button class="msg-tool-btn" data-action="copy-text" data-text="${encodeURIComponent(copyPayload)}">⧉ ${esc(tr('复制', 'Copy'))}</button>` : ''}
         ${copyPayload ? `<button class="msg-tool-btn" data-action="speak-text" data-text="${encodeURIComponent(copyPayload)}">🔊 ${esc(tr('朗读', 'Speak'))}</button>` : ''}
       </div>`;
     }
   }
-  cardHTML += `</div>`;
-  return cardHTML;
+  const footerSig = `${isLive ? '1' : '0'}|${isLatest ? '1' : '0'}|${rawText.length}|${(usedMems && usedMems.length) || 0}`;
+
+  return { mid, metaObj, hasRunCard, runHTML, runSig, mdInnerHTML, mdSig, artsHTML, artsSig, footerHTML, footerSig };
 }
 
+function getStableMessageKey(m, idx) {
+  if (m.role === 'user') {
+    return 'u:' + (m.client_uuid || m.id || ('idx_' + idx));
+  }
+  return 'a:' + (m.stream_uuid || m.id || ('idx_' + idx));
+}
+
+function patchUserNodeInPlace(node, m, idx) {
+  const mid = m.id || ('m_' + idx);
+  const seq = m.seq || idx + 1;
+  node.dataset.msgId = mid;
+  if (m.client_uuid) node.dataset.clientUuid = m.client_uuid;
+  const attBadges = (m.attachments || m.artifact_refs || []).map(a =>
+    `<span class="tag l1" style="margin-right:4px">📎 ${esc(a.filename || a.name || a)}</span>`
+  ).join('');
+  const sendingTag = String(mid).startsWith('local_') && !m.ack_confirmed
+    ? `<span>${esc(tr('发送中…', 'Sending…'))}</span>`
+    : '';
+  const sig = `${mid}|${seq}|${m.ack_confirmed ? 1 : 0}|${m.edited ? 1 : 0}|${m.content || ''}|${attBadges}`;
+  if (node._userSig === sig) return;
+  node._userSig = sig;
+  node.innerHTML = `<div class="bubble">${attBadges ? `<div style="margin-bottom:5px">${attBadges}</div>` : ''}${esc(m.content)}${m.edited ? ` <small style="opacity:.75">(${esc(tr('已修改', 'Edited'))})</small>` : ''}</div>
+    <div class="msg-tools">
+      ${sendingTag}
+      <button class="msg-tool-btn" data-action="edit-message" data-id="${esc(mid)}" data-seq="${seq}">✎ ${esc(tr('修改', 'Edit'))}</button>
+    </div>`;
+}
+
+function patchAssistantNodeInPlace(node, m, idx, totalCount) {
+  const slots = computeAssistantSlots(m, idx, totalCount);
+  node.dataset.msgId = slots.mid;
+  if (m.stream_uuid) node.dataset.streamUuid = m.stream_uuid;
+
+  // Ensure 5 stable persistent slot wrappers exist once
+  let sThink = node._sThink;
+  let sRun = node._sRun;
+  let sMd = node._sMd;
+  let sArts = node._sArts;
+  let sFooter = node._sFooter;
+  if (!sThink) {
+    node.innerHTML = '<div class="msg-slot" data-slot="think"></div><div class="msg-slot" data-slot="run"></div><div class="msg-slot" data-slot="md"></div><div class="msg-slot" data-slot="arts"></div><div class="msg-slot" data-slot="footer"></div>';
+    [sThink, sRun, sMd, sArts, sFooter] = node.children;
+    node._sThink = sThink;
+    node._sRun = sRun;
+    node._sMd = sMd;
+    node._sArts = sArts;
+    node._sFooter = sFooter;
+  }
+
+  // 1. Surgical Thinking Card update (never replaces <details>, .think-orb, .spin or timer!)
+  patchThinkingSlotInPlace(sThink, m, slots.mid, slots.metaObj, slots.hasRunCard);
+
+  // 2. Run Progress Card update (only if run state / steps changed)
+  if (sRun._sig !== slots.runSig) {
+    sRun._sig = slots.runSig;
+    sRun.innerHTML = slots.runHTML;
+  }
+
+  // 3. Streamed Markdown Content update (keeps stable <div class="md"> node mounted!)
+  if (sMd._sig !== slots.mdSig) {
+    sMd._sig = slots.mdSig;
+    if (!slots.mdInnerHTML) {
+      sMd.innerHTML = '';
+      sMd._mdBox = null;
+    } else {
+      let mdBox = sMd._mdBox;
+      if (!mdBox || !sMd.contains(mdBox)) {
+        sMd.innerHTML = '<div class="md"></div>';
+        mdBox = sMd.firstElementChild;
+        sMd._mdBox = mdBox;
+      }
+      mdBox.innerHTML = slots.mdInnerHTML;
+    }
+  }
+
+  // 4. Artifacts Strip update (only if artifacts changed)
+  if (sArts._sig !== slots.artsSig) {
+    sArts._sig = slots.artsSig;
+    sArts.innerHTML = slots.artsHTML;
+  }
+
+  // 5. Footer update (only rendered after stream finishes)
+  if (sFooter._sig !== slots.footerSig) {
+    sFooter._sig = slots.footerSig;
+    sFooter.innerHTML = slots.footerHTML;
+  }
+}
+
+// Keyed Zero-Flicker Message Stream Reconciler (NEVER wipes #msgStream DOM during active chat!)
 function renderMessageStream(opts = {}) {
   const rawMsgs = state.messagesByThread[state.threadId] || [];
   const msgs = rawMsgs.filter(isRenderableChatMessage);
@@ -4203,40 +4411,92 @@ function renderMessageStream(opts = {}) {
   if (!stream) return;
   const sc = $('scrollDelegate');
   const prevCount = state.lastRenderedMsgCount[state.threadId] || 0;
-  const wasNearBottom = !sc || (sc.scrollHeight - sc.scrollTop - sc.clientHeight < 150);
+  const wasNearBottom = !sc || (sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140);
   $('delegateEmptyCard').style.display = msgs.length === 0 ? 'block' : 'none';
 
-  // Fast in-place single-node patch during high-frequency token streaming (preserves scroll & selection on prior messages!)
-  if (opts.onlyMsgId && msgs.length === prevCount) {
-    const targetIdx = msgs.findIndex(x => x.id === opts.onlyMsgId);
+  const curTid = state.threadId || 'main';
+  const threadSwitched = stream.dataset.renderedThreadId !== curTid;
+  if (threadSwitched) {
+    stream.innerHTML = '';
+    stream.dataset.renderedThreadId = curTid;
+  }
+
+  if (msgs.length === 0) {
+    if (stream.firstChild) stream.innerHTML = '';
+    state.lastRenderedMsgCount[curTid] = 0;
+    updateScrollBottomPill();
+    return;
+  }
+
+  // Ultra-fast single-node hot path during active token streaming
+  if (opts.onlyMsgId && !threadSwitched) {
+    const targetIdx = msgs.findIndex(x => x.id === opts.onlyMsgId || (opts.streamUUID && x.stream_uuid === opts.streamUUID));
     if (targetIdx >= 0) {
-      const existingNode = Array.from(stream.children).find(el => el.dataset && el.dataset.msgId === opts.onlyMsgId);
-      if (existingNode) {
-        const tmp = document.createElement('div');
-        tmp.innerHTML = renderSingleChatMessageHTML(msgs[targetIdx], targetIdx, msgs.length);
-        if (tmp.firstElementChild) {
-          existingNode.replaceWith(tmp.firstElementChild);
-          if (sc && (wasNearBottom || opts.forceScroll)) {
-            sc.scrollTop = sc.scrollHeight;
-          }
-          updateScrollBottomPill();
-          return;
+      const m = msgs[targetIdx];
+      const existing = Array.from(stream.children).find(el =>
+        (el.dataset.msgId && el.dataset.msgId === m.id)
+        || (m.stream_uuid && el.dataset.streamUuid === m.stream_uuid)
+      );
+      if (existing && m.role !== 'user') {
+        patchAssistantNodeInPlace(existing, m, targetIdx, msgs.length);
+        if (sc && (wasNearBottom || opts.forceScroll)) {
+          sc.scrollTop = sc.scrollHeight;
         }
+        updateScrollBottomPill();
+        return;
       }
     }
   }
 
-  stream.innerHTML = msgs.map((m, idx) => renderSingleChatMessageHTML(m, idx, msgs.length)).join('');
+  // Keyed reconciliation across all messages in thread (preserves every existing bubble node across ack/done/run updates!)
+  const existingByKey = new Map();
+  const existingById = new Map();
+  Array.from(stream.children).forEach(el => {
+    if (el.dataset.msgKey) existingByKey.set(el.dataset.msgKey, el);
+    if (el.dataset.clientUuid) existingByKey.set('u:' + el.dataset.clientUuid, el);
+    if (el.dataset.streamUuid) existingByKey.set('a:' + el.dataset.streamUuid, el);
+    if (el.dataset.msgId) existingById.set(el.dataset.msgId, el);
+  });
 
-  state.lastRenderedMsgCount[state.threadId] = msgs.length;
-  if (sc && (opts.forceScroll || msgs.length !== prevCount || wasNearBottom)) {
-    requestAnimationFrame(() => {
-      sc.scrollTop = sc.scrollHeight;
-      updateScrollBottomPill();
-    });
-  } else {
-    updateScrollBottomPill();
+  const usedNodes = new Set();
+  msgs.forEach((m, idx) => {
+    const key = getStableMessageKey(m, idx);
+    const wantRoleCls = m.role === 'user' ? 'user' : 'assistant';
+    let node = existingByKey.get(key) || (m.id ? existingById.get(m.id) : null);
+    if (node && (usedNodes.has(node) || !node.classList.contains(wantRoleCls))) {
+      node = null;
+    }
+    if (!node) {
+      node = document.createElement('div');
+      node.className = `msg ${wantRoleCls}${(!threadSwitched && prevCount > 0) ? ' msg-enter' : ''}`;
+      if (node.classList.contains('msg-enter')) {
+        node.addEventListener('animationend', () => node.classList.remove('msg-enter'), { once: true });
+      }
+    }
+    usedNodes.add(node);
+    node.dataset.msgKey = key;
+    if (m.role === 'user') {
+      patchUserNodeInPlace(node, m, idx);
+    } else {
+      patchAssistantNodeInPlace(node, m, idx, msgs.length);
+    }
+    const curAtIdx = stream.children[idx];
+    if (curAtIdx !== node) {
+      stream.insertBefore(node, curAtIdx || null);
+    }
+  });
+
+  // Remove any stale extra nodes cleanly
+  while (stream.children.length > msgs.length) {
+    stream.lastElementChild.remove();
   }
+
+  state.lastRenderedMsgCount[curTid] = msgs.length;
+  // Synchronous scroll update before browser paint — zero 1-frame scroll jump!
+  if (sc && (opts.forceScroll || threadSwitched || msgs.length > prevCount || wasNearBottom)) {
+    sc.scrollTop = sc.scrollHeight;
+  }
+  updateScrollBottomPill();
 }
 
 function stopInflightStream(clientUUID) {
@@ -4329,18 +4589,44 @@ async function sendDelegateMessage(overrideText) {
   renderMessageStream({ forceScroll: true });
   syncGlobalStreamingTicker();
 
-  const scheduleBotPatch = (fullRender = false) => {
+  // Frame-budgeted ~30fps coalescer (32ms cadence) for token deltas + instant flush on lifecycle events
+  let patchTimer = null;
+  let lastPatchTs = 0;
+  const flushBotPatch = (fullReconcile = false) => {
+    if (patchTimer) {
+      clearTimeout(patchTimer);
+      patchTimer = null;
+    }
+    turnRecord.rafPending = false;
+    lastPatchTs = Date.now();
     if (tid !== state.threadId || state.activeTab !== 'delegate') return;
-    if (fullRender) {
+    if (fullReconcile) {
       renderMessageStream();
+    } else {
+      renderMessageStream({ onlyMsgId: optimisticBot.id, streamUUID: clientUUID });
+    }
+  };
+
+  const scheduleBotPatch = (fullReconcile = false, immediate = false) => {
+    if (tid !== state.threadId || state.activeTab !== 'delegate') return;
+    if (fullReconcile || immediate) {
+      if (turnRecord.rafPending) return;
+      turnRecord.rafPending = true;
+      requestAnimationFrame(() => flushBotPatch(fullReconcile));
       return;
     }
-    if (turnRecord.rafPending) return;
-    turnRecord.rafPending = true;
-    requestAnimationFrame(() => {
-      turnRecord.rafPending = false;
-      renderMessageStream({ onlyMsgId: optimisticBot.id });
-    });
+    if (turnRecord.rafPending || patchTimer) return;
+    const elapsed = Date.now() - lastPatchTs;
+    if (elapsed >= 32) {
+      turnRecord.rafPending = true;
+      requestAnimationFrame(() => flushBotPatch(false));
+    } else {
+      patchTimer = setTimeout(() => {
+        patchTimer = null;
+        turnRecord.rafPending = true;
+        requestAnimationFrame(() => flushBotPatch(false));
+      }, Math.max(8, 32 - elapsed));
+    }
   };
 
   const upsertTraceStep = (stObj) => {
@@ -4423,13 +4709,13 @@ async function sendDelegateMessage(overrideText) {
         case 'stage':
           upsertTraceStep(data);
           if (data.label) optimisticBot.stage_text = data.label;
-          scheduleBotPatch();
+          scheduleBotPatch(false, true);
           break;
 
         case 'sources':
           if (Array.isArray(data.sources)) {
             optimisticBot.trace_sources = data.sources;
-            scheduleBotPatch();
+            scheduleBotPatch(false, true);
           }
           break;
 
@@ -4514,6 +4800,10 @@ async function sendDelegateMessage(overrideText) {
       optimisticBot.content = `⚠️ ${tr('请求提示', 'Notice')}：${err.message}${err.remediation ? `\n> ${tr('建议操作', 'Suggested fix')}：${err.remediation}` : ''}`;
     }
   } finally {
+    if (patchTimer) {
+      clearTimeout(patchTimer);
+      patchTimer = null;
+    }
     turnRecord.active = false;
     if (state.inflightTurns[tid]) {
       delete state.inflightTurns[tid][clientUUID];
@@ -6168,9 +6458,14 @@ function scheduleLiveViewRefresh(needToday, needTasks, needDelegate) {
       if (state.tasksSub === 'runs') loadRunsList();
     }
     if (needDelegate && state.activeTab === 'delegate') {
-      loadThreadMessages(state.threadId);
+      // Never re-fetch & overwrite thread messages from network while an SSE stream is actively rendering!
+      if (hasActiveInflightTurn(state.threadId)) {
+        renderMessageStream();
+      } else {
+        loadThreadMessages(state.threadId);
+      }
     }
-  }, 160);
+  }, 180);
 }
 
 async function applyTimelineEvent(rawObj) {
@@ -6741,16 +7036,48 @@ document.addEventListener('click', async e => {
       await loadInlineTodayPulse(tp, sc, true);
       break;
     }
-    case 'interpret-inline-pulse': {
+    case 'interpret-inline-pulse':
+    case 'interpret-pulse-item': {
+      const isInline = act === 'interpret-inline-pulse';
       const idx = Number(btn.dataset.idx ?? -1);
-      const it = state.inlinePulseItems && state.inlinePulseItems[idx];
+      const listRef = isInline ? state.inlinePulseItems : state.pulseItems;
+      const it = listRef && listRef[idx];
       if (!it) break;
-      const box = $('inlinePulseAiBox_' + idx);
+      const box = $(isInline ? ('inlinePulseAiBox_' + idx) : ('pulseAiBox_' + idx));
       if (!box) break;
+      const stageId = (isInline ? 'inlinePulseStage_' : 'pulseStage_') + idx;
       box.style.display = 'block';
-      box.innerHTML = `<div class="row" style="gap:8px"><div class="spin"></div><span class="ls" id="inlinePulseStage_${idx}">${esc(tr('正在阅读原文并提炼核心看点…', 'Reading article & generating AI analysis…'))}</span></div>`;
+      box.innerHTML = `<div class="row" data-role="pulse-spin" style="gap:8px"><div class="spin"></div><span class="ls" id="${stageId}">${esc(tr('正在阅读原文并提炼核心看点…', 'Reading article & generating AI analysis…'))}</span></div><div class="md" data-role="pulse-md" style="font-size:13px;display:none"></div>`;
+      const spinRow = box.querySelector('[data-role="pulse-spin"]');
+      const mdNode = box.querySelector('[data-role="pulse-md"]');
       await withBtnBusy(btn, tr('解读中…', 'Analyzing…'), async () => {
         let mdAcc = '';
+        let rafId = 0;
+        let lastFlush = 0;
+        let timerId = null;
+        const paintMD = (isDone, finalOverride) => {
+          if (timerId) { clearTimeout(timerId); timerId = null; }
+          rafId = 0;
+          lastFlush = Date.now();
+          const textToShow = finalOverride || mdAcc;
+          if (!mdNode) return;
+          if (spinRow && textToShow) spinRow.style.display = 'none';
+          mdNode.style.display = 'block';
+          const rendered = renderMD(stabilizeStreamingMarkdown(textToShow, !isDone));
+          mdNode.innerHTML = !isDone ? appendInlineStreamCursor(rendered) : rendered;
+        };
+        const schedulePaint = () => {
+          if (rafId || timerId) return;
+          const dt = Date.now() - lastFlush;
+          if (dt >= 32) {
+            rafId = requestAnimationFrame(() => paintMD(false));
+          } else {
+            timerId = setTimeout(() => {
+              timerId = null;
+              rafId = requestAnimationFrame(() => paintMD(false));
+            }, Math.max(8, 32 - dt));
+          }
+        };
         try {
           await apiStreamSSE('/api/article/interpret?stream=1', {
             url: it.url || '',
@@ -6761,22 +7088,23 @@ document.addEventListener('click', async e => {
             published_at: it.published_at || ''
           }, (ev, payload) => {
             if (ev === 'stage') {
-              const stEl = $('inlinePulseStage_' + idx);
+              const stEl = $(stageId);
               if (stEl) stEl.textContent = typeof payload === 'string' ? payload : (payload?.label || '');
             } else if (ev === 'content_delta') {
               const chunk = typeof payload === 'string' ? payload : (payload?.delta || '');
               if (chunk) {
                 mdAcc += chunk;
-                box.innerHTML = `<div class="md" style="font-size:13px">${renderMD(mdAcc)}<i class="stream-cursor"></i></div>`;
+                schedulePaint();
               }
             } else if (ev === 'done') {
               const finalMD = (payload && (payload.analysis_markdown || payload.markdown || payload.summary)) || mdAcc;
-              box.innerHTML = `<div class="md" style="font-size:13px">${renderMD(finalMD || tr('已完成深度解读。', 'Analysis complete.'))}</div>`;
+              paintMD(true, finalMD || tr('已完成深度解读。', 'Analysis complete.'));
             } else if (ev === 'error') {
               throw new Error((payload && payload.error) || '解读失败');
             }
           });
         } catch (err) {
+          if (timerId) clearTimeout(timerId);
           box.innerHTML = `<div class="ls" style="color:var(--danger)">⚠️ ${esc(err.message)}</div>`;
         }
       });
@@ -6835,47 +7163,6 @@ document.addEventListener('click', async e => {
       const q = $('pulseTopicInp')?.value.trim() || tr('全球最新科技与开源AI大模型动态', 'Latest global AI & open-source breakthroughs');
       state.pulseTopic = q;
       await openAndLoadPulseSheet(q, state.pulseScope || 'all', false);
-      break;
-    }
-    case 'interpret-pulse-item': {
-      const idx = Number(btn.dataset.idx ?? -1);
-      const it = state.pulseItems && state.pulseItems[idx];
-      if (!it) break;
-      const box = $('pulseAiBox_' + idx);
-      if (!box) break;
-      box.style.display = 'block';
-      box.innerHTML = `<div class="row" style="gap:8px"><div class="spin"></div><span class="ls" id="pulseStage_${idx}">${esc(tr('正在抓取原文并启动 AI 深度思考解读…', 'Fetching article & starting AI deep analysis…'))}</span></div>`;
-      await withBtnBusy(btn, tr('解读中…', 'Analyzing…'), async () => {
-        let mdAcc = '';
-        try {
-          await apiStreamSSE('/api/article/interpret?stream=1', {
-            url: it.url || '',
-            title: it.title || '',
-            original_title: it.original_title || '',
-            source: it.source || '',
-            summary: it.summary || '',
-            published_at: it.published_at || ''
-          }, (ev, payload) => {
-            if (ev === 'stage') {
-              const stEl = $('pulseStage_' + idx);
-              if (stEl) stEl.textContent = typeof payload === 'string' ? payload : (payload?.label || '');
-            } else if (ev === 'content_delta') {
-              const chunk = typeof payload === 'string' ? payload : (payload?.delta || '');
-              if (chunk) {
-                mdAcc += chunk;
-                box.innerHTML = `<div class="md" style="font-size:13px">${renderMD(mdAcc)}<i class="stream-cursor"></i></div>`;
-              }
-            } else if (ev === 'done') {
-              const finalMD = (payload && (payload.analysis_markdown || payload.markdown || payload.summary)) || mdAcc;
-              box.innerHTML = `<div class="md" style="font-size:13px">${renderMD(finalMD || tr('已完成深度解读。', 'Analysis complete.'))}</div>`;
-            } else if (ev === 'error') {
-              throw new Error((payload && payload.error) || '解读失败');
-            }
-          });
-        } catch (err) {
-          box.innerHTML = `<div class="ls" style="color:var(--danger)">⚠️ ${esc(err.message)}</div>`;
-        }
-      });
       break;
     }
     case 'delegate-pulse-item': {

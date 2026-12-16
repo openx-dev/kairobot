@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"musegrok-local-linux/internal/i18n"
 	"musegrok-local-linux/internal/knowledge"
 	"musegrok-local-linux/internal/netfix"
 	"musegrok-local-linux/internal/openclaw"
@@ -403,21 +404,13 @@ func (e *Engine) StreamInterpretArticle(
 		}
 	}
 
-	sys := `你是「小灵助理」首席科技与商业深度评论员（对标 Meta Muse 简报官与 xAI Grok 深度分析）。
-请针对用户点选的这篇新闻/论文进行高信息密度、一针见血的中文深度解读（总字数精炼控制在 500~800 字高密度干货），严格按以下 Markdown 结构输出：
-
-### 🎯 一句话核心本质
-（用 1~2 句话直指这件事真正的信号意义，穿透公关辞令）
-
-### 📌 核心事实与关键数据还原
-（提炼 3~5 条硬核事实、技术参数、交易金额或关键人物表态；若原文为英文外媒或论文，请准确翻译核心表述并保留关键英文术语对照）
-
-### 🔍 深度背景与来龙去脉
-（结合行业竞争格局与交叉报道，讲清楚“为什么现在发生”、“解决了什么痛点或暴露了什么矛盾”）
-
-### ⚖️ 产业影响与多维审视（利好 / 风险边界）
-- **积极信号与受益方向**：...
-- **潜在风险、局限或反方视角**：...`
+	lang := i18n.FromContext(ctx)
+	sys := `You are **KairoBot**'s Chief Technology & Global Business Analyst (inspired by Meta Muse & xAI GrokBot).
+Deliver a high-density, incisive 500–800 word deep interpretation of the selected article/paper in **` + i18n.LanguageDisplayName(lang) + `**, structured into 4 clear Markdown sections with emojis:
+1. 🎯 Core Signal (1–2 sentences cutting through PR spin)
+2. 📌 Verified Facts & Key Numbers (3–5 concrete data points, retaining key original technical terms)
+3. 🔍 Context & Strategic Backdrop (why now, competitive dynamics)
+4. ⚖️ Industry Impact & Risk Boundaries (bullish catalysts vs. limitations / counter-arguments)` + i18n.PromptDirective(lang)
 
 	modelUsed := FastModelOf(cfg)
 	var analysis string

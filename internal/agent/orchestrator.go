@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"musegrok-local-linux/internal/i18n"
 	"musegrok-local-linux/internal/intel"
 	"musegrok-local-linux/internal/knowledge"
 	"musegrok-local-linux/internal/netfix"
@@ -94,31 +95,31 @@ type TurnOptions struct {
 }
 
 type TurnResponse struct {
-	ThreadID        string              `json:"thread_id"`
-	ThreadTitle     string              `json:"thread_title"`
-	PersonaID       string              `json:"persona_id"`
-	PersonaName     string              `json:"persona_name"`
-	Mode            string              `json:"mode"` // auto | deep | council
-	Intent          string              `json:"intent"`
-	Topic           string              `json:"topic"`
-	ReasoningText   string              `json:"reasoning_text,omitempty"`
-	ReplyMarkdown   string              `json:"reply_markdown"`
-	SpokenSummary   string              `json:"spoken_summary"`
+	ThreadID        string                    `json:"thread_id"`
+	ThreadTitle     string                    `json:"thread_title"`
+	PersonaID       string                    `json:"persona_id"`
+	PersonaName     string                    `json:"persona_name"`
+	Mode            string                    `json:"mode"` // auto | deep | council
+	Intent          string                    `json:"intent"`
+	Topic           string                    `json:"topic"`
+	ReasoningText   string                    `json:"reasoning_text,omitempty"`
+	ReplyMarkdown   string                    `json:"reply_markdown"`
+	SpokenSummary   string                    `json:"spoken_summary"`
 	LearnedMemories []string                  `json:"learned_memories,omitempty"`
 	RecalledCount   int                       `json:"recalled_count"`
 	UsedMemories    []store.UsedMemorySummary `json:"used_memories,omitempty"`
 	SpawnedRunID    string                    `json:"spawned_run_id,omitempty"`
 	Steps           []BotStep                 `json:"steps"`
-	Council         []CouncilOpinion    `json:"council,omitempty"`
-	Sources         []SourceRef         `json:"sources,omitempty"`
-	Stock           *StockCard          `json:"stock,omitempty"`
-	Weather         *knowledge.Weather  `json:"weather,omitempty"`
-	Deliverable     *DeliverableCard    `json:"deliverable,omitempty"`
-	WatcherCreated  *store.GoalWatchJob `json:"watcher_created,omitempty"`
-	Journey         *store.JourneyPlan  `json:"journey,omitempty"`
-	Actions         []ActionButton      `json:"actions,omitempty"`
-	FollowUps       []string            `json:"follow_ups,omitempty"`
-	BrainMode       string              `json:"brain_mode"`
+	Council         []CouncilOpinion          `json:"council,omitempty"`
+	Sources         []SourceRef               `json:"sources,omitempty"`
+	Stock           *StockCard                `json:"stock,omitempty"`
+	Weather         *knowledge.Weather        `json:"weather,omitempty"`
+	Deliverable     *DeliverableCard          `json:"deliverable,omitempty"`
+	WatcherCreated  *store.GoalWatchJob       `json:"watcher_created,omitempty"`
+	Journey         *store.JourneyPlan        `json:"journey,omitempty"`
+	Actions         []ActionButton            `json:"actions,omitempty"`
+	FollowUps       []string                  `json:"follow_ups,omitempty"`
+	BrainMode       string                    `json:"brain_mode"`
 }
 
 type PushNotificationItem struct {
@@ -129,6 +130,12 @@ type PushNotificationItem struct {
 }
 
 type ProgressCallback func(event string, data any)
+
+type pulseCacheEntry struct {
+	items    []store.TrackedFeedItem
+	spec     knowledge.TrackerSpec
+	cachedAt time.Time
+}
 
 type Orchestrator struct {
 	store       *store.Engine
@@ -142,6 +149,9 @@ type Orchestrator struct {
 
 	notifMu    sync.Mutex
 	notifQueue []PushNotificationItem
+
+	pulseMu    sync.RWMutex
+	pulseCache map[string]pulseCacheEntry
 }
 
 func (o *Orchestrator) SetRuntimeEngine(rt *runtime.Engine) {
@@ -162,6 +172,7 @@ func NewOrchestrator(st *store.Engine, in *intel.Engine, ws *workstation.Manager
 		oc:          openclaw.NewClient(st.DataDir()),
 		httpClient:  netfix.NewHTTPClient(95 * time.Second),
 		notifQueue:  make([]PushNotificationItem, 0, 16),
+		pulseCache:  make(map[string]pulseCacheEntry),
 	}
 }
 
@@ -204,14 +215,43 @@ func (o *Orchestrator) StreamInterpretNews(
 	return o.intel.StreamInterpretArticle(ctx, req, o.store.GetLLMConfig(), onDelta)
 }
 
+func clonePulseItems(in []store.TrackedFeedItem) []store.TrackedFeedItem {
+	out := make([]store.TrackedFeedItem, len(in))
+	for i, it := range in {
+		cp := it
+		if it.KeyPoints != nil {
+			cp.KeyPoints = append([]string(nil), it.KeyPoints...)
+		}
+		out[i] = cp
+	}
+	return out
+}
+
 func (o *Orchestrator) GlobalPulse(ctx context.Context, topic, scope string, page, limit int) ([]store.TrackedFeedItem, knowledge.TrackerSpec) {
 	if strings.TrimSpace(topic) == "" {
 		topic = "全球与国内科技前沿"
 	}
+	if page < 1 {
+		page = 1
+	}
 	if limit <= 0 {
 		limit = 24
 	}
-	raw, spec := o.kb.GlobalUnifiedSearch(ctx, topic, scope, page, limit)
+	cacheKey := fmt.Sprintf("%s|%s|%d|%d", strings.ToLower(strings.TrimSpace(topic)), strings.ToLower(strings.TrimSpace(scope)), page, limit)
+	o.pulseMu.RLock()
+	if cached, ok := o.pulseCache[cacheKey]; ok && len(cached.items) > 0 && time.Since(cached.cachedAt) < 3*time.Minute {
+		cp := clonePulseItems(cached.items)
+		sp := cached.spec
+		o.pulseMu.RUnlock()
+		return cp, sp
+	}
+	o.pulseMu.RUnlock()
+
+	// Cap upstream feed fetch at 3.8s so unreachable overseas RSS feeds on China Wi-Fi never stall the drawer
+	fetchCtx, cancelFetch := context.WithTimeout(ctx, 3800*time.Millisecond)
+	raw, spec := o.kb.GlobalUnifiedSearch(fetchCtx, topic, scope, page, limit)
+	cancelFetch()
+
 	items := make([]store.TrackedFeedItem, 0, len(raw))
 	for _, it := range raw {
 		items = append(items, store.TrackedFeedItem{
@@ -225,7 +265,47 @@ func (o *Orchestrator) GlobalPulse(ctx context.Context, topic, scope string, pag
 			PublishedAt:   it.Date,
 		})
 	}
-	items = o.intel.TranslateFeedItemsToZH(ctx, items, o.store.GetLLMConfig())
+
+	llmCfg := o.store.GetLLMConfig()
+	// Bound foreground batch translation to 1.8s so cold GlobalPulse always returns in <6s;
+	// finish any remaining translations asynchronously into transCache & pulseCache!
+	transCtx, cancelTrans := context.WithTimeout(ctx, 1800*time.Millisecond)
+	items = o.intel.TranslateFeedItemsToZH(transCtx, items, llmCfg)
+	cancelTrans()
+
+	if len(items) > 0 {
+		o.pulseMu.Lock()
+		o.pulseCache[cacheKey] = pulseCacheEntry{
+			items:    clonePulseItems(items),
+			spec:     spec,
+			cachedAt: time.Now(),
+		}
+		o.pulseMu.Unlock()
+
+		needsBgTrans := false
+		for _, it := range items {
+			if it.Lang == "en" && (it.Title == it.OriginalTitle || knowledge.IsMostlyEnglish(it.Title)) {
+				needsBgTrans = true
+				break
+			}
+		}
+		if needsBgTrans {
+			bgCopy := clonePulseItems(items)
+			bgSpec := spec
+			go func() {
+				bgCtx, bgCancel := context.WithTimeout(context.Background(), 20*time.Second)
+				defer bgCancel()
+				translated := o.intel.TranslateFeedItemsToZH(bgCtx, bgCopy, llmCfg)
+				o.pulseMu.Lock()
+				o.pulseCache[cacheKey] = pulseCacheEntry{
+					items:    clonePulseItems(translated),
+					spec:     bgSpec,
+					cachedAt: time.Now(),
+				}
+				o.pulseMu.Unlock()
+			}()
+		}
+	}
 	return items, spec
 }
 
@@ -264,7 +344,7 @@ func (o *Orchestrator) PingLLM(ctx context.Context, cfg store.LLMConfig) (string
 	if intel.IsPhoneBuiltinRelay(cfg) {
 		pctx, cancel := context.WithTimeout(ctx, 35*time.Second)
 		defer cancel()
-		ans, _, err := o.intel.StreamLLM(pctx, cfg, probeModel, "low", "你是小灵助理连通性检测探针", "请简短回复：小灵内置引擎连通正常", nil)
+		ans, _, err := o.intel.StreamLLM(pctx, cfg, probeModel, "low", "You are KairoBot connectivity probe", "Reply briefly: KairoBot built-in engine online", nil)
 		if err != nil {
 			return "", 0, err
 		}
@@ -778,13 +858,15 @@ func (o *Orchestrator) RunTurnWithOptions(ctx context.Context, threadID string, 
 	// 6. Flagship Built-in LLM Synthesis (deepseek-v4.1-flash-adaptive via StepX @agentbus)
 	t0 := time.Now()
 	reply := ""
+	uiLang := i18n.FromContext(ctx)
+	replyLang := i18n.EffectiveReplyLang(msg, uiLang)
 	if canInvokeLLM(llmCfg) {
 		if in.kind == "conversational" || in.kind == "creative" {
-			notify("stage", "小灵正在思考回复…")
+			notify("stage", i18n.T(replyLang, "stage_thinking"))
 		} else if opts.ImageBase64 != "" {
-			notify("stage", "视觉大模型正在解析图像细节…")
+			notify("stage", i18n.T(replyLang, "stage_vision"))
 		} else {
-			notify("stage", "旗舰大模型正在融合全球+国内信源深度推演…")
+			notify("stage", i18n.T(replyLang, "stage_research"))
 		}
 		gen, reasoning, modelUsed, err := o.streamOrCallLLM(ctx, llmCfg, preset, ps, msg, opts, in, th, prefs, learned, ev, resp, notify)
 		if err == nil && gen != "" {
@@ -802,7 +884,7 @@ func (o *Orchestrator) RunTurnWithOptions(ctx context.Context, threadID string, 
 	// Offline / No-Key Graceful Fallback
 	if reply == "" {
 		if in.kind == "conversational" {
-			reply = conversationalOfflineReply(msg, preset, ps, len(o.store.ListGoals()))
+			reply = conversationalOfflineReply(replyLang, msg, preset, ps, len(o.store.ListGoals()))
 		} else if strings.TrimSpace(opts.AttachmentText) != "" {
 			docTxt := truncateRunes(strings.TrimSpace(opts.AttachmentText), 2400)
 			resp.Steps = append(resp.Steps, BotStep{Bot: "文档解析", Status: "done", Summary: fmt.Sprintf("已解析附件《%s》（%d 字）", opts.AttachmentName, len([]rune(opts.AttachmentText)))})
@@ -829,15 +911,26 @@ func (o *Orchestrator) RunTurnWithOptions(ctx context.Context, threadID string, 
 	return finalResp, nil
 }
 
-func conversationalOfflineReply(msg string, preset store.PersonaPreset, ps store.PersonaState, trackerCnt int) string {
+func conversationalOfflineReply(lang string, msg string, preset store.PersonaPreset, ps store.PersonaState, trackerCnt int) string {
 	var b strings.Builder
+	norm := i18n.Normalize(lang)
+	if norm != i18n.LangZHCN && norm != i18n.LangZHTW {
+		b.WriteString("Hello! I am **KairoBot** (**Kairo**), your sovereign Personal AI Agent OS (inspired by Meta Muse & xAI GrokBot).\n\n")
+		b.WriteString("Here is what I can autonomously handle for you across languages:\n")
+		b.WriteString("1. **✈️ Multi-Day Companion Journeys**: End-to-end itinerary planning, daily weather-aware briefings, and dynamic Plan B rerouting\n")
+		b.WriteString("2. **📅 Sovereign Delegation & Native Actions**: Durable 12-state background runs, verified DOCX/XLSX deliverables, calendar & email orchestration with L3 cryptographic approvals\n")
+		b.WriteString("3. **👥 Multi-Agent Specialist Council**: Parallel multi-perspective analysis for research, finance, shopping, and architecture decisions\n")
+		b.WriteString("4. **🌐 Global Multilingual Intelligence**: Live global + regional feeds with automatic translation and Doze-resilient background trackers (" + strconv.Itoa(trackerCnt) + " active)\n")
+		b.WriteString("5. **🎙️ On-Device Neural Voice & Multimodal**: Offline Sherpa-ONNX speech recognition plus image & document analysis")
+		return b.String()
+	}
 	b.WriteString(preset.Greeting + "\n\n")
-	b.WriteString("作为您手机上的 **Muse × Grok 全能个人助理**，我可以全天候主动帮您打理：\n")
-	b.WriteString("1. **✈️ 多日旅游/差旅随行管家（对标 Muse）**：告诉我「去哪里玩几天」，自动定制行前清单 + 每天早晚主动推送天气穿搭、顺路导航、忌口餐厅推荐与临时改签 Plan B\n")
-	b.WriteString("2. **📅 日程生活代办与本机协同**：一句话写入系统日历、设早起闹钟、拉起高德导航、或联动本机代办查票/打车/找店（敏感操作经 Sentinel 审批）\n")
-	b.WriteString("3. **👥 Grok 多智能体专家会诊**：遇到旅行比选、大件购物、职业规划或投资研判，一键召集四位领域专家并行正反推演\n")
-	b.WriteString("4. **🌐 全球双语情报与全天候追踪**：直连国际与国内信源并自动精译，息屏后台准点唤醒推送（当前运行 " + strconv.Itoa(trackerCnt) + " 项追踪）\n")
-	b.WriteString("5. **🎙️ 离线语音 + 看图读文档**：内置 Paraformer 离线中英语音识别，支持拍菜单/路牌/票据识图与长文档总结")
+	b.WriteString("作为您的国际化主权个人智能体 **KairoBot（Kairo）**，我可以全天候多语言帮您打理：\n")
+	b.WriteString("1. **✈️ 多日旅游/差旅随行管家**：定制行前清单 + 每天早晚主动推送天气穿搭、顺路导航、偏好餐厅与雨天 Plan B\n")
+	b.WriteString("2. **📅 异步任务托付与本机协同**：12 态后台持久推进、原生 DOCX/XLSX 核验产物、邮件/日历/闹钟联动及 S06 密码学安全审批\n")
+	b.WriteString("3. **👥 多智能体专家会诊**：召集多位领域专员并行正反推演复杂决策与全球市场行情\n")
+	b.WriteString("4. **🌐 全球多语言情报与全天候追踪**：直连全球国际与本地信源并自动跨语种精译（当前运行 " + strconv.Itoa(trackerCnt) + " 项追踪）\n")
+	b.WriteString("5. **🎙️ 端侧离线语音 + 看图读文档**：内置离线神经网络语音识别，支持识图与长文档总结")
 	return b.String()
 }
 
@@ -1156,7 +1249,7 @@ func (o *Orchestrator) buildCouncil(ctx context.Context, msg string, in parsedIn
 		var councilSys string
 		switch {
 		case in.kind == "travel" || containsAny(msg, "旅游", "旅行", "行程", "度假", "酒店", "机票", "去玩", "攻略"):
-			councilSys = `你是「小灵助理 · Grok 多智能体随行专家团」。请结合用户需求、个人偏好与实时情报，一次性输出四位出行与生活专家的独立研判。
+			councilSys = `你是「KairoBot · 多智能体随行专家团」。请结合用户需求、个人偏好与实时情报，一次性输出四位出行与生活专家的独立研判。
 严格只输出纯 JSON 数组（共 4 个元素，绝不要输出 Markdown 代码块或多余文字）：
 [
   {"agent":"@Planner 首席行程官","role":"顺路动线与节奏编排","view":"给出最省力不走回头路的核心路线与时间分配建议（100字内）"},
@@ -1165,7 +1258,7 @@ func (o *Orchestrator) buildCouncil(ctx context.Context, msg string, in parsedIn
   {"agent":"@Guardian 气象与应急官","role":"穿衣雨具与备选 Plan B","view":"结合天气给出穿衣备药建议及恶劣天气/体力疲惫替代方案（90字内）"}
 ]`
 		case ev.security == nil && !knowledge.HasFinanceIntent(msg) && in.kind != "news":
-			councilSys = `你是「小灵助理 · Grok 多智能体私人参谋团」。请针对用户的生活/消费/工作/规划议题，一次性输出四位专家的独立犀利视角。
+			councilSys = `你是「KairoBot · 多智能体私人参谋团」。请针对用户的生活/消费/工作/规划议题，一次性输出四位专家的独立犀利视角。
 严格只输出纯 JSON 数组（共 4 个元素，绝不要输出 Markdown 代码块或多余文字）：
 [
   {"agent":"@Strategist 首席参谋","role":"核心结论与最优路径","view":"从第一性原理给出最清晰的高性价比决策建议与优先级（100字内）"},
@@ -1174,7 +1267,7 @@ func (o *Orchestrator) buildCouncil(ctx context.Context, msg string, in parsedIn
   {"agent":"@Executor 行动履约官","role":"立即可执行的下一步","view":"给出今天就能落地的具体执行步骤、日历提醒或跟进方案（90字内）"}
 ]`
 		default:
-			councilSys = `你是「小灵助理」四专家联合会诊委员会。请针对用户议题与实时核验证据，一次性输出四位专家的独立犀利研判。
+			councilSys = `你是「KairoBot」四专家联合会诊委员会。请针对用户议题与实时核验证据，一次性输出四位专家的独立犀利研判。
 严格只输出纯 JSON 数组（共 4 个元素，绝不要输出 Markdown 代码块或多余文字），格式如下：
 [
   {"agent":"@Scout 全球情报官","role":"中外一手事实与催化剂提炼","view":"提炼最关键的 2~3 条国内外事实、数据或进展（100字内）"},
@@ -1183,6 +1276,8 @@ func (o *Orchestrator) buildCouncil(ctx context.Context, msg string, in parsedIn
   {"agent":"@Concierge 行动履约官","role":"操作策略与持续追踪建议","view":"给出清晰可落地的下一步建议或监控指标（90字内）"}
 ]`
 		}
+		replyLang := i18n.EffectiveReplyLang(msg, i18n.FromContext(ctx))
+		councilSys += "\nEnsure agent/role/view text values are written in " + i18n.LanguageDisplayName(replyLang) + "."
 		cctx, cancel := context.WithTimeout(ctx, 28*time.Second)
 		defer cancel()
 		uPrompt := fmt.Sprintf("用户问题：%s\n机主偏好档案：%s\n\n实时核验证据：\n%s", msg, prefStr, evStr)
@@ -1232,8 +1327,9 @@ func (o *Orchestrator) buildCouncil(ctx context.Context, msg string, in parsedIn
 }
 
 func (o *Orchestrator) buildActions(ctx context.Context, msg string, in parsedIntent, prefs []store.MemoryItem, resp *TurnResponse) {
+	actLang := i18n.EffectiveReplyLang(msg, i18n.FromContext(ctx))
 	if in.hasAlarm {
-		resp.Actions = append(resp.Actions, ActionButton{ID: shortID("act"), Kind: "set_alarm", Label: fmt.Sprintf("⏰ 设置 %02d:%02d 闹钟", in.alarmHour, in.alarmMinute), Payload: "小灵助理提醒", Hour: in.alarmHour, Minute: in.alarmMinute})
+		resp.Actions = append(resp.Actions, ActionButton{ID: shortID("act"), Kind: "set_alarm", Label: fmt.Sprintf("⏰ %02d:%02d", in.alarmHour, in.alarmMinute), Payload: i18n.T(actLang, "alarm_label"), Hour: in.alarmHour, Minute: in.alarmMinute})
 		resp.Steps = append(resp.Steps, BotStep{Bot: "系统时钟", Status: "done", Summary: fmt.Sprintf("已就绪 %02d:%02d 闹钟指令", in.alarmHour, in.alarmMinute)})
 	}
 	if containsAny(msg, "写入日历", "加到日历", "添加日程", "记入日历", "安排会议", "会议提醒", "日程提醒") {
@@ -1258,7 +1354,7 @@ func (o *Orchestrator) buildActions(ctx context.Context, msg string, in parsedIn
 			ID:          shortID("act"),
 			Kind:        "add_calendar",
 			Label:       fmt.Sprintf("📅 写入系统日历 (%s %02d:%02d)", dateStr[5:], hr, min),
-			Payload:     calTitle + "||由小灵助理自动创建的日程事项",
+			Payload:     calTitle + "||" + i18n.T(actLang, "calendar_note"),
 			Location:    in.mapDestination,
 			StartAtISO:  startISO,
 			DurationMin: 60,
@@ -1347,22 +1443,23 @@ func (o *Orchestrator) streamOrCallLLM(
 			activeJrn.Title, activeJrn.Destination, activeJrn.CurrentDay, activeJrn.TotalDays, activeJrn.StartDate))
 	}
 
+	replyLang := i18n.EffectiveReplyLang(msg, i18n.FromContext(ctx))
 	var sys string
 	if in.kind == "conversational" || in.kind == "creative" {
-		sys = fmt.Sprintf(`你是「小灵助理」（当前人格模式：%s — %s），运行在机主的 STEPX Neo AI 手机上的全能个人助理（融合 Meta Muse 主动随行生活管家与 xAI Grok 多智能体参谋）。
-表达风格：%s。
-你的核心能力涵盖：
-1. 多日旅游/差旅随行管家（行前准备清单 + 每天早晚主动推送天气穿搭、顺路地图导航、忌口美食推荐与雨天应变 Plan B）；
-2. 日常生活与手机代办（系统日历写入、闹钟倒计时、高德导航、跨应用协同代办、Sentinel 安全审批）；
-3. Grok 四专家联合会诊、全球中英双语实时情报、金融行情分析、拍照看图与长文档精读。
-请自然、聪明、贴心、切题地回应用户的问候或需求；询问身份时请明确说出名字「小灵助理」，简洁灵动不堆砌套话。`, preset.Name, preset.Tagline, preset.Cadence)
+		sys = fmt.Sprintf(`You are **KairoBot** (conversational short name: **Kairo**; active persona: %s — %s), a flagship international sovereign Personal AI Agent OS inspired by Meta Muse & xAI GrokBot.
+Style & Cadence: %s.
+Core Capabilities:
+1. Multi-day companion journeys (pre-trip checklists, daily weather-aware briefings, navigation & Plan B rerouting);
+2. Non-blocking 12-state background task delegation, 7-specialist Digital Team, verified DOCX/XLSX deliverables, and L3 cryptographic approvals (S06);
+3. Global multilingual live intelligence, deep news interpretation, financial & multi-expert council analysis, offline neural speech recognition, and multimodal vision/document QA.
+Respond naturally, warmly, and concisely. When asked who you are, explicitly state your name **KairoBot** (**Kairo**).`, preset.Name, preset.Tagline, preset.Cadence) + i18n.PromptDirective(replyLang)
 	} else {
-		sys = fmt.Sprintf(`你是「小灵助理」（当前人格模式：%s），对标 Meta Muse 与 xAI Grok Bot 的全能个人助理与深度参谋。
-表达风格：%s。
-严格准则：
-1. 结论先行、结构清晰、体贴实用（总篇幅精炼在 450~850 字高价值内容以内，拒绝空话套话），善用 Markdown 小标题与清单。
-2. 自动贴合机主的【长期记忆档案 (Dossiers)】（饮食忌口、同行家人、出行与工作偏好）；若下方附有实时气象或中外核验信源，请自然融合并用 [1][2] 标注信源序号，绝不编造未发生的事实。
-3. 涉及证券行情分析须客观拆解多空因素与风险边界，注明不构成投资建议。`, preset.Name, preset.Cadence)
+		sys = fmt.Sprintf(`You are **KairoBot** (**Kairo**; active persona: %s), a flagship international Personal AI Agent OS & deep research strategist inspired by Meta Muse & xAI GrokBot.
+Style & Cadence: %s.
+Strict Guidelines:
+1. Bottom-line up front (BLUF), sharp structure, high information density (450–850 words of substantive value, zero fluff), using clean Markdown headings and bullet lists.
+2. Naturally incorporate the user's Long-Term Memory Dossiers and verified global/regional sources below using [1][2] inline citations; never fabricate facts.
+3. For financial markets, objectively analyze bull/bear drivers and risk boundaries, noting it is not investment advice.`, preset.Name, preset.Cadence) + i18n.PromptDirective(replyLang)
 	}
 
 	userPayload := msg
@@ -1423,9 +1520,9 @@ func (o *Orchestrator) streamOrCallLLM(
 			}
 			histPrefix.WriteString("【近期多轮对话上下文】\n")
 			for _, hm := range th.Messages[start : len(th.Messages)-1] {
-				roleLbl := "机主"
+				roleLbl := "User"
 				if hm.Role == "assistant" {
-					roleLbl = "小灵助理"
+					roleLbl = "KairoBot"
 				}
 				histPrefix.WriteString(fmt.Sprintf("%s：%s\n", roleLbl, truncateRunes(hm.Content, 500)))
 			}
@@ -1936,7 +2033,7 @@ func (o *Orchestrator) writeDeliverable(msg string, in parsedIntent, reply strin
 	title = title + " · 全球深度研究简报"
 	var b strings.Builder
 	b.WriteString("# " + title + "\n\n")
-	b.WriteString(fmt.Sprintf("> 小灵助理 研究报告 · 生成时间：%s\n\n", time.Now().Format("2006-01-02 15:04")))
+	b.WriteString(fmt.Sprintf("> KairoBot Research Deliverable · %s\n\n", time.Now().Format("2006-01-02 15:04")))
 	b.WriteString(reply + "\n\n")
 	if len(resp.Sources) > 0 {
 		b.WriteString("## 全球与国内核验信源索引\n")

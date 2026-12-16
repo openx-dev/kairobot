@@ -350,7 +350,7 @@ func (c *Client) handshake(w *wsConn, gatewayToken string, scopes []string) erro
 		"maxProtocol": 3,
 		"client": map[string]any{
 			"id":           "openclaw-macos",
-			"displayName":  "Xiaoling Assistant",
+			"displayName":  "KairoBot",
 			"version":      "5.0.0",
 			"platform":     "macos",
 			"deviceFamily": "Mac",

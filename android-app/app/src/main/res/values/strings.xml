@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KairoBot</string>
+    <string name="ch_daemon_name">KairoBot Background Engine</string>
+    <string name="ch_daemon_desc">Zero-idle-wakelock task scheduler and offline neural speech engine</string>
+    <string name="ch_approvals_name">High-Risk Approvals &amp; Human Takeover</string>
+    <string name="ch_approvals_desc">L3 cryptographic approval sheets and verification takeover alerts</string>
+    <string name="ch_runs_name">Delegated Runs &amp; Deliverables</string>
+    <string name="ch_runs_desc">Background run completion, partial delivery, and receipt reconciliation</string>
+    <string name="ch_goals_name">Long-Term Goals &amp; Daily Briefings</string>
+    <string name="ch_goals_desc">Milestone reviews, multi-day companion reminders, and proactive briefings</string>
+    <string name="fgs_title">KairoBot · Sovereign Personal AI OS Online</string>
+    <string name="fgs_sub_active">Advancing %1$d delegated run(s) in background · Anti-freeze active</string>
+    <string name="fgs_sub_idle">Zero idle wakelock · On-device AI &amp; offline voice ready</string>
+    <string name="notif_default_title">KairoBot Notification</string>
+    <string name="notif_pub_approval">Action awaiting your confirmation. Unlock to review.</string>
+    <string name="notif_pub_goal">KairoBot prepared a new briefing or milestone update.</string>
+    <string name="notif_pub_run">A delegated background run updated. Unlock to view.</string>
+    <string name="battery_unrestricted_hint">Please set KairoBot battery usage to Unrestricted in System Settings</string>
+    <string name="biometric_default_title">KairoBot · High-Risk Action Confirmation</string>
+    <string name="calendar_display_name">KairoBot Schedule</string>
+    <string name="share_deliverable_title">Share KairoBot Deliverable</string>
+    <string name="alarm_default_label">KairoBot Reminder</string>
+    <string name="timer_default_label">KairoBot Timer</string>
+    <string name="recovery_title">KairoBot · Connection Recovery</string>
+    <string name="recovery_badge">☁️ Remote Cloud Unreachable</string>
+    <string name="recovery_h1">Unable to Reach KairoBot Remote Server</string>
+    <string name="recovery_desc">Currently in Remote Cloud Sync mode. Check your network or server status, or switch back to On-Device Sovereign Mode in one tap.</string>
+    <string name="recovery_retry">↻ Reconnect to Remote Server</string>
+    <string name="recovery_local">📱 Switch to On-Device Sovereign Mode</string>
+</resources>

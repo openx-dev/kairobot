@@ -58,4 +58,16 @@ func TestPlanUserTurnColloquialEmailSendAndSenderRecipientDistinction(t *testing
 			t.Fatalf("inbox summary must not plan email.send")
 		}
 	}
+
+	// Case 5: Explanatory / connector-readiness questions mentioning "外发邮件" must stay inline Q&A (zero WAIT_INPUT run)
+	for _, metaQ := range []string{
+		"帮我核对当前工作空间是否已就绪真实飞书邮箱连接器，并简要说明外发邮件的安全确认机制。",
+		"请简要介绍外发邮件的 L3 审批机制和防篡改原理",
+		"当前邮箱连接器是否已就绪？外发信件如何保障安全确认？",
+	} {
+		dm := PlanUserTurn(metaQ, nil, 5.0)
+		if dm.NeedsAsyncRun {
+			t.Fatalf("explanatory question %q should stay inline Q&A (NeedsAsyncRun=false), got category=%s steps=%+v", metaQ, dm.Category, dm.InitialPlan.Steps)
+		}
+	}
 }

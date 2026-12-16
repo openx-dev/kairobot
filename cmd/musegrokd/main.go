@@ -53,7 +53,9 @@ func main() {
 
 	mode := strings.ToLower(strings.TrimSpace(*deployModeFlag))
 	if !modeExplicit {
-		if envMode := strings.ToLower(strings.TrimSpace(os.Getenv("XIAOLING_DEPLOY_MODE"))); envMode != "" {
+		if envMode := strings.ToLower(strings.TrimSpace(os.Getenv("KAIROBOT_DEPLOY_MODE"))); envMode != "" {
+			mode = envMode
+		} else if envMode := strings.ToLower(strings.TrimSpace(os.Getenv("XIAOLING_DEPLOY_MODE"))); envMode != "" {
 			mode = envMode
 		}
 	}
@@ -63,7 +65,9 @@ func main() {
 
 	corsOrigins := strings.TrimSpace(*corsOriginsFlag)
 	if !corsExplicit {
-		if envCORS := strings.TrimSpace(os.Getenv("XIAOLING_CORS_ORIGINS")); envCORS != "" {
+		if envCORS := strings.TrimSpace(os.Getenv("KAIROBOT_CORS_ORIGINS")); envCORS != "" {
+			corsOrigins = envCORS
+		} else if envCORS := strings.TrimSpace(os.Getenv("XIAOLING_CORS_ORIGINS")); envCORS != "" {
 			corsOrigins = envCORS
 		}
 	}
@@ -112,7 +116,7 @@ func runCloudMode(listenAddr, absRoot, corsOrigins string) {
 	}
 
 	stopDaemon := func() {
-		log.Printf("[xiaoling-cloud] shutting down multi-tenant server gracefully...")
+		log.Printf("[kairobot-cloud] shutting down multi-tenant server gracefully...")
 		cancel()
 		tenantMgr.StopAll()
 		shutCtx, shutCancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -128,7 +132,7 @@ func runCloudMode(listenAddr, absRoot, corsOrigins string) {
 	}()
 
 	fmt.Printf("================================================================\n")
-	fmt.Printf(" 小灵助理 V%s [CLOUD MULTI-TENANT] ONLINE (%s) PID=%d\n", web.EngineVersion, listenAddr, os.Getpid())
+	fmt.Printf(" KairoBot V%s [CLOUD MULTI-TENANT] ONLINE (%s) PID=%d\n", web.EngineVersion, listenAddr, os.Getpid())
 	fmt.Printf("================================================================\n")
 
 	if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -205,8 +209,8 @@ func runLocalMode(listenAddr, absRoot, corsOrigins string) {
 		if len(connHub.ListConnections(wsID)) == 0 {
 			_, _ = connHub.ConnectDirect(wsID, "web_search", "public", []string{"read"}, "")
 			_, _ = connHub.ConnectDirect(wsID, "workspace_files", "local", []string{"read", "create"}, "")
-			_, _ = connHub.ConnectDirect(wsID, "email", "owner@xiaoling.local", []string{"read", "draft", "send"}, "")
-			_, _ = connHub.ConnectDirect(wsID, "calendar", "owner@xiaoling.local", []string{"read", "draft", "create"}, "")
+			_, _ = connHub.ConnectDirect(wsID, "email", "owner@kairobot.local", []string{"read", "draft", "send"}, "")
+			_, _ = connHub.ConnectDirect(wsID, "calendar", "owner@kairobot.local", []string{"read", "draft", "create"}, "")
 		}
 	}
 
@@ -257,7 +261,7 @@ func runLocalMode(listenAddr, absRoot, corsOrigins string) {
 	}
 
 	stopDaemon := func() {
-		log.Printf("[xiaoling-agent] shutting down gracefully...")
+		log.Printf("[kairobot-agent] shutting down gracefully...")
 		cancel()
 		rtEngine.Stop()
 		shutCtx, shutCancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -274,7 +278,7 @@ func runLocalMode(listenAddr, absRoot, corsOrigins string) {
 	}()
 
 	fmt.Printf("================================================================\n")
-	fmt.Printf(" 小灵助理 V%s (Muse×Grok Agent OS) ONLINE (%s) PID=%d\n", web.EngineVersion, listenAddr, os.Getpid())
+	fmt.Printf(" KairoBot V%s (Sovereign Personal AI Agent OS) ONLINE (%s) PID=%d\n", web.EngineVersion, listenAddr, os.Getpid())
 	fmt.Printf("================================================================\n")
 
 	if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {

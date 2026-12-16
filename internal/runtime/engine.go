@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"musegrok-local-linux/internal/i18n"
 	"musegrok-local-linux/internal/store"
 )
 
@@ -221,12 +222,12 @@ type SubmitMessageRequest struct {
 }
 
 type SubmitMessageResponse struct {
-	Message        store.SideChatMessage     `json:"message"`
-	ReplyMessage   *store.SideChatMessage    `json:"reply_message,omitempty"`
-	Deduplicated   bool                      `json:"deduplicated"`
-	Run            *store.RunRecord          `json:"run,omitempty"`
-	RuleProposal   *store.MemoryProposal     `json:"rule_proposal,omitempty"`
-	UsedMemories   []store.UsedMemorySummary `json:"used_memories,omitempty"`
+	Message      store.SideChatMessage     `json:"message"`
+	ReplyMessage *store.SideChatMessage    `json:"reply_message,omitempty"`
+	Deduplicated bool                      `json:"deduplicated"`
+	Run          *store.RunRecord          `json:"run,omitempty"`
+	RuleProposal *store.MemoryProposal     `json:"rule_proposal,omitempty"`
+	UsedMemories []store.UsedMemorySummary `json:"used_memories,omitempty"`
 }
 
 func (e *Engine) SubmitMessage(ctx context.Context, req SubmitMessageRequest) (*SubmitMessageResponse, error) {
@@ -406,19 +407,41 @@ func (e *Engine) composeQuickQAReply(ctx context.Context, wsID, text string, dec
 		}
 		return "目前尚未有已正式发出的外部邮件记录。您可以直接对我说：**“发个邮件给 xxx@domain.com，告诉他……”**，我会立即为您拟定邮件草稿并弹出 **「✓ 批准并立即发送」** 确认卡片。"
 	}
+	// Grounded connector readiness & L3 security confirmation Q&A
+	if IsExplanatoryOrConnectorMetaQA(text) && containsAnyKw(text, "邮箱", "邮件", "连接器", "安全确认", "审批", "飞书") {
+		mailReady := false
+		var scopes []string
+		if e.tools != nil {
+			if provs := e.tools.ConnectedProviders(wsID); provs != nil {
+				if sc, ok := provs["email"]; ok && len(sc) > 0 {
+					mailReady = true
+					scopes = sc
+				}
+			}
+		}
+		statusLine := "当前工作空间尚未绑定激活的邮箱连接器（可在「我的 → 连接器与权限」中配置 IMAP/SMTP 专用密码并一键探测连通性）。"
+		if mailReady {
+			statusLine = fmt.Sprintf("✅ **当前工作空间 (`%s`) 真实邮箱连接器已就绪**（已激活授权范围：`%s`，凭据通过 AES-256-GCM 主权保险箱加密保护）。", wsID, strings.Join(scopes, " / "))
+		}
+		return statusLine + "\n\n**🛡️ 外发邮件 L3 逐次安全确认机制：**\n1. **L2 草稿先行（零静默外发）**：发起发信请求后，KairoBot 先在本地生成收件人、主题与正文草稿预览，绝不自动对外投递；\n2. **S06 密码学绑定审批**：生成绑定收件人、主题与正文规范化参数的 `proposal_hash`（SHA-256）与一次性防重放令牌 `nonce`；若任何参数发生篡改，旧审批自动失效（`409 APPROVAL_MISMATCH`）；\n3. **确认与真实回执核验**：仅在您点击 **「✓ 批准并立即发送」** 后才通过真实 SMTP TLS 发出，并记录服务商 `Message-ID` 投递回执；点击拒绝则立即终止且确保 **零外部误发**。"
+	}
+	replyLang := i18n.EffectiveReplyLang(text, i18n.FromContext(ctx))
 	if e.model != nil {
 		ans, _, _, err := e.model.Generate(ctx, ModelCallRequest{
 			WorkspaceID:  wsID,
 			Role:         "master_agent",
 			Mode:         "fast",
-			SystemPrompt: "你是小灵助理主 Agent。请简明准确回答用户的知识问题；仅回答无需创建后台异步任务。",
+			SystemPrompt: "You are **KairoBot** (**Kairo**) Master Agent. Answer the user's knowledge question concisely and accurately without creating background runs." + i18n.PromptDirective(replyLang),
 			UserPrompt:   text,
 		})
 		if err == nil && strings.TrimSpace(ans) != "" {
 			return ans
 		}
 	}
-	return fmt.Sprintf("关于「%s」：这是直接知识问答，未创建后台异步任务。如需让我替您整理邮件、排日程、生成可核验的 DOCX/XLSX 报告或持续监控，请直接交代具体目标。", truncateForStep(text, 36))
+	if replyLang != i18n.LangZHCN && replyLang != i18n.LangZHTW {
+		return fmt.Sprintf("Regarding \"%s\": This is a direct knowledge inquiry (no background run created). To delegate email triage, calendar planning, verified DOCX/XLSX deliverables, or scheduled monitoring to **KairoBot**, simply describe your task goal.", truncateForStep(text, 48))
+	}
+	return fmt.Sprintf("关于「%s」：这是直接知识问答，未创建后台异步任务。如需让 **KairoBot** 替您整理邮件、排日程、生成可核验的 DOCX/XLSX 报告或持续监控，请直接交代具体目标。", truncateForStep(text, 36))
 }
 
 type CreateRunInput struct {
@@ -1425,6 +1448,10 @@ func (e *Engine) ControlRun(ctx context.Context, workspaceID, runID, action stri
 			if ap, gErr := e.policy.GetApproval(workspaceID, cur.PendingApprovalID); gErr == nil && ap != nil && strings.EqualFold(ap.Status, "pending") {
 				_, _ = e.policy.DecideApproval(ctx, workspaceID, ap.ID, "reject", ap.ProposalHash, ap.Nonce, ap.Revision)
 			}
+			e.store.UpdateNotificationActionStateByApproval(cur.PendingApprovalID, "handled")
+		}
+		if cur.PendingTakeoverID != "" {
+			e.store.UpdateNotificationActionStateByTakeover(cur.PendingTakeoverID, "handled")
 		}
 		cancelled, err := e.store.MutateRunCAS(workspaceID, runID, expectedVersion, func(r *store.RunRecord) error {
 			r.State = store.RunStateCancelled
@@ -1622,6 +1649,7 @@ func (e *Engine) CompleteTakeoverAndResume(ctx context.Context, workspaceID, tak
 	if err != nil {
 		return nil, nil, err
 	}
+	e.store.UpdateNotificationActionStateByTakeover(takeoverID, "handled")
 	run, err := e.store.GetRun(tk.WorkspaceID, tk.RunID)
 	if err != nil || run.State != store.RunStateWaitExternal {
 		return tk, run, err
@@ -1730,12 +1758,22 @@ func (e *Engine) TriggerEmergencyStop(reason, actor string) (int, error) {
 				break
 			}
 		}
+		if r.PendingApprovalID != "" {
+			e.store.UpdateNotificationActionStateByApproval(r.PendingApprovalID, "handled")
+		}
+		if r.PendingTakeoverID != "" {
+			e.store.UpdateNotificationActionStateByTakeover(r.PendingTakeoverID, "handled")
+		}
 		_, err := e.store.MutateRunCAS(r.WorkspaceID, r.ID, 0, func(rec *store.RunRecord) error {
 			if hasInFlightExternal && rec.State == store.RunStateRunning {
 				rec.State = store.RunStateUnknown
+				rec.PendingApprovalID = ""
+				rec.PendingTakeoverID = ""
 				rec.ResultSummary = "紧急停止已生效（零新写入）；1 项在途外部动作正在核验真实回执，绝不伪造撤回状态"
 			} else if rec.State != store.RunStateUnknown {
 				rec.State = store.RunStateCancelled
+				rec.PendingApprovalID = ""
+				rec.PendingTakeoverID = ""
 				rec.ResultSummary = "全局紧急停止：已终止任务与后续工具写入"
 			}
 			return nil
@@ -1795,8 +1833,139 @@ func (e *Engine) OnConnectorRevoked(workspaceID, connectorID string) {
 	})
 }
 
+// ReconcileStaleAttentionRuns sweeps non-terminal runs whose PendingApprovalID or PendingTakeoverID
+// is no longer pending (e.g. expired after 15m TTL, rejected, consumed, or missing), as well as
+// stale fault-injection drill UNKNOWN runs, ensuring phantom red dots never linger on attention_runs.
+func (e *Engine) ReconcileStaleAttentionRuns(workspaceID string) int {
+	if e == nil || e.store == nil {
+		return 0
+	}
+	now := time.Now()
+	swept := 0
+	for _, r := range e.store.AllRunsRawSnapshot() {
+		if r.State.IsTerminal() {
+			continue
+		}
+		rWs := nonEmptyStrRT(r.WorkspaceID, "personal")
+		if workspaceID != "" && rWs != workspaceID {
+			continue
+		}
+		switch r.State {
+		case store.RunStateWaitApproval:
+			aprID := strings.TrimSpace(r.PendingApprovalID)
+			var ap *ApprovalTicketView
+			if aprID != "" && e.policy != nil {
+				ap, _ = e.policy.GetApproval(rWs, aprID)
+			}
+			if aprID == "" || ap == nil || !strings.EqualFold(ap.Status, "pending") {
+				nextState := store.RunStateExpired
+				summary := "敏感操作审批已超时过期，任务已自动关闭（零外部写入）"
+				notifState := "expired"
+				if ap != nil && strings.EqualFold(ap.Status, "rejected") {
+					nextState = store.RunStateCancelled
+					summary = "敏感操作审批已拒绝，任务已终止（零外部写入）"
+					notifState = "handled"
+				} else if ap != nil && (strings.EqualFold(ap.Status, "approved") || strings.EqualFold(ap.Status, "consumed")) {
+					notifState = "handled"
+				}
+				if aprID != "" {
+					e.store.UpdateNotificationActionStateByApproval(aprID, notifState)
+				}
+				closed, err := e.store.MutateRunCAS(rWs, r.ID, 0, func(rec *store.RunRecord) error {
+					if rec.State != store.RunStateWaitApproval {
+						return nil
+					}
+					rec.State = nextState
+					rec.PendingApprovalID = ""
+					rec.ResultSummary = summary
+					return nil
+				})
+				if err == nil && closed != nil {
+					if closed.LedgerID != "" && e.budget != nil {
+						_ = e.budget.Settle(closed.LedgerID, closed.ActualCost)
+					}
+					swept++
+				}
+			}
+
+		case store.RunStateWaitExternal:
+			tkoID := strings.TrimSpace(r.PendingTakeoverID)
+			stillWaiting := false
+			if tkoID != "" && e.tools != nil {
+				for _, tk := range e.tools.ListTakeovers(rWs, "waiting_user") {
+					if tk.ID == tkoID {
+						stillWaiting = true
+						break
+					}
+				}
+			}
+			if !stillWaiting {
+				if tkoID != "" {
+					e.store.UpdateNotificationActionStateByTakeover(tkoID, "expired")
+				}
+				closed, err := e.store.MutateRunCAS(rWs, r.ID, 0, func(rec *store.RunRecord) error {
+					if rec.State != store.RunStateWaitExternal {
+						return nil
+					}
+					rec.State = store.RunStateExpired
+					rec.PendingTakeoverID = ""
+					rec.ResultSummary = "人工接管会话已结束或超时关闭"
+					return nil
+				})
+				if err == nil && closed != nil {
+					if closed.LedgerID != "" && e.budget != nil {
+						_ = e.budget.Settle(closed.LedgerID, closed.ActualCost)
+					}
+					swept++
+				}
+			}
+
+		case store.RunStateWaitInput:
+			// Sweep false-positive explanatory Q&A WAIT_INPUT runs or abandoned WAIT_INPUT runs (>10m idle)
+			if IsExplanatoryOrConnectorMetaQA(r.Contract.Objective) || now.Sub(r.UpdatedAt) > 10*time.Minute {
+				closed, err := e.store.MutateRunCAS(rWs, r.ID, 0, func(rec *store.RunRecord) error {
+					if rec.State != store.RunStateWaitInput {
+						return nil
+					}
+					rec.State = store.RunStateExpired
+					rec.ResultSummary = "待补充信息会话已超时或转为直接问答说明，已自动关闭"
+					return nil
+				})
+				if err == nil && closed != nil {
+					if closed.LedgerID != "" && e.budget != nil {
+						_ = e.budget.Settle(closed.LedgerID, closed.ActualCost)
+					}
+					swept++
+				}
+			}
+
+		case store.RunStateUnknown:
+			// Clean up historical QA fault-injection drill runs (step_inflight_ext) older than 10 minutes
+			if now.Sub(r.UpdatedAt) > 10*time.Minute && len(r.Plan.Steps) == 1 && r.Plan.Steps[0].StepID == "step_inflight_ext" {
+				closed, err := e.store.MutateRunCAS(rWs, r.ID, 0, func(rec *store.RunRecord) error {
+					if rec.State != store.RunStateUnknown {
+						return nil
+					}
+					rec.State = store.RunStateFailed
+					rec.FailureCategory = "network"
+					rec.ResultSummary = "历史演练在途动作超时未发现外部回执，已安全归档（零重复写入）"
+					return nil
+				})
+				if err == nil && closed != nil {
+					if closed.LedgerID != "" && e.budget != nil {
+						_ = e.budget.Settle(closed.LedgerID, closed.ActualCost)
+					}
+					swept++
+				}
+			}
+		}
+	}
+	return swept
+}
+
 // RecoverInterruptedRuns restores persistent Runs safely on daemon boot (RUN-03, AT-01, AT-03).
 func (e *Engine) RecoverInterruptedRuns(ctx context.Context) int {
+	e.ReconcileStaleAttentionRuns("")
 	if e.policy.IsEmergencyStopped() {
 		return 0
 	}

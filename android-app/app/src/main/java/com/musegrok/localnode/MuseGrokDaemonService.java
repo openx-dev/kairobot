@@ -57,7 +57,7 @@ import java.util.regex.Pattern;
  * - Routes notifications to categorized VISIBILITY_PRIVATE channels with deep-link PendingIntents
  */
 public class MuseGrokDaemonService extends Service {
-    public static final String TAG = "XiaolingDaemonV7";
+    public static final String TAG = "KairoDaemonV8";
     public static final String EXPECTED_VERSION = "7.0.0";
     public static final String DAEMON_LISTEN_ADDR = "127.0.0.1:18765";
     public static final String DAEMON_BASE_URL = "http://" + DAEMON_LISTEN_ADDR;
@@ -361,37 +361,37 @@ public class MuseGrokDaemonService extends Service {
 
         NotificationChannel daemonCh = new NotificationChannel(
                 CH_DAEMON,
-                "小灵助理 后台守护引擎",
+                ctx.getString(R.string.ch_daemon_name),
                 NotificationManager.IMPORTANCE_LOW
         );
-        daemonCh.setDescription("零闲置耗电锁维持小灵助理任务调度与离线语音就绪");
+        daemonCh.setDescription(ctx.getString(R.string.ch_daemon_desc));
         daemonCh.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         nm.createNotificationChannel(daemonCh);
 
         NotificationChannel approvalsCh = new NotificationChannel(
                 CH_APPROVALS,
-                "高敏审批与人工接管请求",
+                ctx.getString(R.string.ch_approvals_name),
                 NotificationManager.IMPORTANCE_HIGH
         );
-        approvalsCh.setDescription("L3 外部动作逐次加密审批单及验证码/登录人工接管提醒");
+        approvalsCh.setDescription(ctx.getString(R.string.ch_approvals_desc));
         approvalsCh.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         nm.createNotificationChannel(approvalsCh);
 
         NotificationChannel runsCh = new NotificationChannel(
                 CH_RUNS,
-                "后台委托任务进度与交付",
+                ctx.getString(R.string.ch_runs_name),
                 NotificationManager.IMPORTANCE_DEFAULT
         );
-        runsCh.setDescription("后台异步任务完成、部分交付、异常与回执核验通知");
+        runsCh.setDescription(ctx.getString(R.string.ch_runs_desc));
         runsCh.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         nm.createNotificationChannel(runsCh);
 
         NotificationChannel goalsCh = new NotificationChannel(
                 CH_GOALS,
-                "长期目标、每日简报与自动化建议",
+                ctx.getString(R.string.ch_goals_name),
                 NotificationManager.IMPORTANCE_LOW
         );
-        goalsCh.setDescription("长期目标复盘、多日随行提醒与低干扰主动服务建议");
+        goalsCh.setDescription(ctx.getString(R.string.ch_goals_desc));
         goalsCh.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         nm.createNotificationChannel(goalsCh);
     }
@@ -404,10 +404,10 @@ public class MuseGrokDaemonService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
         String subtitle = activeRuns > 0
-                ? ("正在后台推进 " + activeRuns + " 项委托任务 · 关屏防冻结保护中")
-                : "待机零唤醒锁 · StepX 端侧模型与离线语音就绪";
+                ? getString(R.string.fgs_sub_active, activeRuns)
+                : getString(R.string.fgs_sub_idle);
         Notification notif = new Notification.Builder(this, CH_DAEMON)
-                .setContentTitle("小灵助理 V7 · 个人 AI 托付平台在线")
+                .setContentTitle(getString(R.string.fgs_title))
                 .setContentText(subtitle)
                 .setSmallIcon(R.drawable.ic_launcher_fg)
                 .setContentIntent(pi)
@@ -944,7 +944,7 @@ public class MuseGrokDaemonService extends Service {
         for (int i = 0; i < items.length(); i++) {
             JSONObject it = items.optJSONObject(i);
             if (it == null) continue;
-            String title = it.optString("title", "小灵助理通知");
+            String title = it.optString("title", ctx.getString(R.string.notif_default_title));
             String body = it.optString("body", it.optString("message", ""));
             String runId = it.optString("run_id", it.optString("runId", ""));
             String approvalId = it.optString("approval_id", it.optString("approvalId", it.optString("ticket_id", "")));
@@ -980,7 +980,7 @@ public class MuseGrokDaemonService extends Service {
                 || catLower.contains("sentinel")
                 || catLower.contains("security")) {
             channelId = CH_APPROVALS;
-            publicSummary = "您有一项待确认操作，解锁后查看详情";
+            publicSummary = ctx.getString(R.string.notif_pub_approval);
         } else if ((goalId != null && !goalId.isEmpty())
                 || catLower.contains("goal")
                 || catLower.contains("journey")
@@ -988,10 +988,10 @@ public class MuseGrokDaemonService extends Service {
                 || catLower.contains("tracker")
                 || catLower.contains("proactive")) {
             channelId = CH_GOALS;
-            publicSummary = "小灵助理有一条新的主动建议或简报";
+            publicSummary = ctx.getString(R.string.notif_pub_goal);
         } else {
             channelId = CH_RUNS;
-            publicSummary = "后台委托任务状态已更新，解锁后查看";
+            publicSummary = ctx.getString(R.string.notif_pub_run);
         }
 
         int notifId = alertIdSeq.incrementAndGet();
@@ -1010,14 +1010,14 @@ public class MuseGrokDaemonService extends Service {
         );
 
         Notification publicVersion = new Notification.Builder(ctx, channelId)
-                .setContentTitle("小灵助理")
+                .setContentTitle(ctx.getString(R.string.app_name))
                 .setContentText(publicSummary)
                 .setSmallIcon(R.drawable.ic_launcher_fg)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .build();
 
         Notification alert = new Notification.Builder(ctx, channelId)
-                .setContentTitle(title != null && !title.isEmpty() ? title : "小灵助理通知")
+                .setContentTitle(title != null && !title.isEmpty() ? title : ctx.getString(R.string.notif_default_title))
                 .setContentText(body != null ? body : "")
                 .setStyle(new Notification.BigTextStyle().bigText(body != null ? body : ""))
                 .setSmallIcon(R.drawable.ic_launcher_fg)

@@ -1,9 +1,9 @@
 # ==============================================================================
-# 小灵助理 V7.1 Cloud Multi-Tenant Reverse Proxy (Caddy v2)
+# KairoBot Cloud Multi-Tenant Reverse Proxy (Caddy v2)
 # Supports Automatic HTTPS, iOS/Android PWA, 50MB Attachments, and Real-Time SSE
 # ==============================================================================
 
-{$XIAOLING_DOMAIN:localhost} {
+{$KAIROBOT_DOMAIN:localhost} {
 	request_body {
 		max_size 55MB
 	}
@@ -13,7 +13,7 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 	}
 
-	reverse_proxy xiaoling-cloud:18765 {
+	reverse_proxy kairobot-cloud:18765 {
 		# Disable response buffering so SSE streams (/api/v1/events, /api/agent/stream) flush immediately
 		flush_interval -1
 		header_up X-Forwarded-Proto {scheme}

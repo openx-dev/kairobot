@@ -313,13 +313,13 @@ func (e *Engine) ExecuteSkill(ctx context.Context, workspaceID, threadID, skillI
 	}
 
 	return e.CreateRun(ctx, CreateRunInput{
-		WorkspaceID:  workspaceID,
-		ThreadID:     threadID,
+		WorkspaceID:   workspaceID,
+		ThreadID:      threadID,
 		TriggerSource: "skill",
-		SkillID:      sk.ID,
-		SkillVersion: ver.Version, // Pinned immutable version!
-		Title:        obj,
-		Contract:     spec,
+		SkillID:       sk.ID,
+		SkillVersion:  ver.Version, // Pinned immutable version!
+		Title:         obj,
+		Contract:      spec,
 		Plan: &store.RunPlan{
 			Revision:  1,
 			Summary:   fmt.Sprintf("按技能《%s》v%s 执行", sk.Name, ver.Version),

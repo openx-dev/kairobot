@@ -200,7 +200,7 @@ func (ic *imapClientConn) loginAndExamineInbox(cfg EmailCredentials) (total int,
 	if _, err := ic.cmdSimple(fmt.Sprintf("LOGIN %s %s", imapQuote(cfg.Username), imapQuote(cfg.Password))); err != nil {
 		return 0, 0, err
 	}
-	_, _ = ic.cmdSimple(`ID ("name" "XiaoLingAssistant" "version" "7.1.0" "vendor" "XiaoLingOS")`)
+	_, _ = ic.cmdSimple(`ID ("name" "KairoBot" "version" "8.0.0" "vendor" "KairoBotOS")`)
 	lines, err := ic.cmdSimple("EXAMINE INBOX")
 	if err != nil {
 		return 0, 0, err

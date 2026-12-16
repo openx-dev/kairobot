@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-XiaoLing Assistant V7.1 — Cloud Multi-Tenant Isolation, Auth, PWA & Cross-Brand Audit Suite
+XiaoLing -> KairoBot V8.0 — Cloud Multi-Tenant Isolation, Auth, PWA & Cross-Brand Audit Suite
 
 Spawns an isolated `musegrokd -mode cloud -cors-origins "*"` instance on an ephemeral local port
 and verifies 12 end-to-end security, multi-tenancy, PWA, BYOK, and Docker deployment gates:
@@ -192,7 +192,7 @@ def main() -> int:
         port = free_port()
         base_url = f"http://127.0.0.1:{port}"
         proc = start_cloud_daemon(bin_path, port, cloud_root)
-        print(f"=== XiaoLing V7.1 Cloud Multi-Tenant Audit Connected to {base_url} ===")
+        print(f"=== KairoBot V8.0 Cloud Multi-Tenant Audit Connected to {base_url} ===")
 
         # ------------------------------------------------------------------
         # Gate 1: Public unauthenticated endpoints & PWA assets
@@ -201,10 +201,11 @@ def main() -> int:
             st, data, hdrs, raw = http_req(base_url, "GET", pub)
             assert st == 200 and len(raw) > 0, f"Public path {pub} returned {st} (len={len(raw)})"
             if pub == "/healthz":
-                assert str(data.get("build_id", "")).startswith("v7.1."), f"Unexpected build_id: {data}"
+                assert str(data.get("build_id", "")).startswith(("v8.0.", "v7.1.")), f"Unexpected build_id: {data}"
+                assert data.get("brand") == "KairoBot", f"Expected brand=KairoBot in /healthz: {data}"
                 assert data.get("deploy_mode") == "cloud", f"Expected deploy_mode=cloud in /healthz: {data}"
             elif pub == "/manifest.json":
-                assert data.get("display") == "standalone", f"Expected standalone PWA manifest: {data}"
+                assert data.get("display") == "standalone" and data.get("short_name") == "KairoBot", f"Expected KairoBot standalone PWA manifest: {data}"
             elif pub == "/apple-touch-icon.png":
                 assert raw.startswith(b"\x89PNG\r\n\x1a\n"), "Expected valid PNG magic bytes for /apple-touch-icon.png"
             elif pub == "/api/v1/auth/status":

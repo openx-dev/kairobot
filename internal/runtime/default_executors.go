@@ -241,7 +241,7 @@ func (d *DefaultToolDispatcher) ExecuteTool(ctx context.Context, req ToolCallReq
 				ActualCost:    0.1,
 			}, nil
 		}
-		msgID := fmt.Sprintf("<msg_%s@mail.xiaoling.local>", genRuntimeID("provider"))
+		msgID := fmt.Sprintf("<msg_%s@mail.kairobot.local>", genRuntimeID("provider"))
 		d.sentReceipts[actID] = msgID
 		simTimeout := d.simulateTimeoutAct[actID]
 		if _, pSim := req.Params["simulate_timeout_after_submit"]; pSim {
@@ -660,7 +660,7 @@ func buildMinimalValidDOCX(title, bodyMD string, evidence []store.EvidenceRef) (
 </Relationships>`)
 
 	var paras strings.Builder
-	paras.WriteString(fmt.Sprintf(`<w:p><w:r><w:t>%s</w:t></w:r></w:p>`, xmlEscapeText(nonEmptyStrRT(title, "小灵助理深度研究报告"))))
+	paras.WriteString(fmt.Sprintf(`<w:p><w:r><w:t>%s</w:t></w:r></w:p>`, xmlEscapeText(nonEmptyStrRT(title, "KairoBot Deep Research Report"))))
 	for _, line := range strings.Split(bodyMD, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" {
@@ -702,13 +702,13 @@ func buildUTF8CSV(rows [][]string, title string) ([]byte, error) {
 
 func buildMinimalValidPDF(title, body string) []byte {
 	safeText := strings.ReplaceAll(strings.ReplaceAll(truncateForStep(title+" - "+body, 120), "(", "["), ")", "]")
-	stream := fmt.Sprintf("BT /F1 12 Tf 48 740 Td (XiaoLing Deliverable: %s) Tj ET", safeText)
+	stream := fmt.Sprintf("BT /F1 12 Tf 48 740 Td (KairoBot Deliverable: %s) Tj ET", safeText)
 	return []byte(fmt.Sprintf("%%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>endobj\n4 0 obj<< /Length %d >>stream\n%s\nendstream\nendobj\n5 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\ntrailer<< /Root 1 0 R >>\n%%%%EOF\n", len(stream), stream))
 }
 
 func buildStructuredMarkdownReport(title, body string, evidence []store.EvidenceRef) string {
 	var b strings.Builder
-	b.WriteString("# " + nonEmptyStrRT(title, "小灵助理交付报告") + "\n\n")
+	b.WriteString("# " + nonEmptyStrRT(title, "KairoBot Deliverable Report") + "\n\n")
 	b.WriteString(fmt.Sprintf("> 生成时间：%s ｜ 状态：已通过证据与结构门禁核验\n\n", time.Now().Format("2006-01-02 15:04:05")))
 	b.WriteString(body + "\n\n")
 	if len(evidence) > 0 {

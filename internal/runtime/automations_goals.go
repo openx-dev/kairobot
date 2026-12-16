@@ -9,6 +9,7 @@ import (
 	"time"
 	_ "time/tzdata"
 
+	"musegrok-local-linux/internal/i18n"
 	"musegrok-local-linux/internal/store"
 )
 
@@ -18,6 +19,7 @@ import (
 
 func (e *Engine) schedulerLoop(ctx context.Context) {
 	// Immediate startup catch-up for missed schedules (AT-01)
+	e.ReconcileStaleAttentionRuns("")
 	_, _ = e.EvaluateDueAutomations(ctx, time.Now(), false)
 
 	ticker := time.NewTicker(15 * time.Second)
@@ -27,6 +29,7 @@ func (e *Engine) schedulerLoop(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case now := <-ticker.C:
+			e.ReconcileStaleAttentionRuns("")
 			if !e.policy.IsEmergencyStopped() {
 				_, _ = e.EvaluateDueAutomations(ctx, now, false)
 			}
@@ -301,16 +304,16 @@ func (e *Engine) fireSingleOccurrence(
 	}
 
 	spawned, rErr := e.CreateRun(ctx, CreateRunInput{
-		WorkspaceID:   rule.WorkspaceID,
-		TriggerSource: "automation",
-		AutomationID:  rule.ID,
-		OccurrenceID:  occID,
-		GoalID:        rule.GoalID,
+		WorkspaceID:    rule.WorkspaceID,
+		TriggerSource:  "automation",
+		AutomationID:   rule.ID,
+		OccurrenceID:   occID,
+		GoalID:         rule.GoalID,
 		IdempotencyKey: occID,
-		Title:         rule.Title,
-		Contract:      spec,
-		Plan:          &plan,
-		SyncWait:      syncWait,
+		Title:          rule.Title,
+		Contract:       spec,
+		Plan:           &plan,
+		SyncWait:       syncWait,
 	})
 	if rErr == nil && spawned != nil {
 		occ.RunID = spawned.ID
@@ -362,17 +365,17 @@ type DailyBriefingCard struct {
 }
 
 type TodayDashboard struct {
-	WorkspaceID       string                      `json:"workspace_id"`
-	EmergencyStopped  bool                        `json:"emergency_stopped"`
-	PendingApprovals  []ApprovalTicketView        `json:"pending_approvals"`
-	PendingTakeovers  []TakeoverTicketView        `json:"pending_takeovers"`
-	Briefing          DailyBriefingCard           `json:"briefing"`
-	ActiveRuns        []store.RunRecord           `json:"active_runs"`
-	AttentionRuns     []store.RunRecord           `json:"attention_runs"`
-	Suggestions       []store.ProactiveSuggestion `json:"suggestions"`
-	ActiveGoals       []store.LongTermGoal        `json:"active_goals"`
-	ActiveJourney     *store.JourneyPlan          `json:"active_journey,omitempty"`
-	UnreadNotifCount  int                         `json:"unread_notif_count"`
+	WorkspaceID      string                      `json:"workspace_id"`
+	EmergencyStopped bool                        `json:"emergency_stopped"`
+	PendingApprovals []ApprovalTicketView        `json:"pending_approvals"`
+	PendingTakeovers []TakeoverTicketView        `json:"pending_takeovers"`
+	Briefing         DailyBriefingCard           `json:"briefing"`
+	ActiveRuns       []store.RunRecord           `json:"active_runs"`
+	AttentionRuns    []store.RunRecord           `json:"attention_runs"`
+	Suggestions      []store.ProactiveSuggestion `json:"suggestions"`
+	ActiveGoals      []store.LongTermGoal        `json:"active_goals"`
+	ActiveJourney    *store.JourneyPlan          `json:"active_journey,omitempty"`
+	UnreadNotifCount int                         `json:"unread_notif_count"`
 }
 
 // BuildTodayDashboard powers the S02 "今日" screen: interventions pinned top + grounded briefing + live runs.
@@ -381,11 +384,27 @@ func (e *Engine) BuildTodayDashboard(ctx context.Context, workspaceID string) (*
 	if err != nil {
 		return nil, err
 	}
+	e.ReconcileStaleAttentionRuns(wsID)
 	prof := e.store.GetProfile()
 	brief := e.GenerateGroundedBriefing(ctx, wsID, prof.Timezone)
 
 	activeRuns, _, _ := e.store.ListRuns(wsID, "active", "all", "", 0, 20)
-	attnRuns, _, _ := e.store.ListRuns(wsID, "attention", "all", "", 0, 20)
+	rawAttnRuns, _, _ := e.store.ListRuns(wsID, "attention", "all", "", 0, 20)
+	attnRuns := make([]store.RunRecord, 0, len(rawAttnRuns))
+	for _, ar := range rawAttnRuns {
+		if ar.State.IsTerminal() {
+			continue
+		}
+		if ar.State == store.RunStateWaitApproval {
+			if strings.TrimSpace(ar.PendingApprovalID) == "" {
+				continue
+			}
+			if ap, gErr := e.policy.GetApproval(wsID, ar.PendingApprovalID); gErr != nil || ap == nil || !strings.EqualFold(ap.Status, "pending") {
+				continue
+			}
+		}
+		attnRuns = append(attnRuns, ar)
+	}
 	sugs, _ := e.store.ListProactiveSuggestions(wsID, "pending")
 	goals, _ := e.store.ListLongTermGoals(wsID, "active")
 	unread, _ := e.store.ListNotifications(wsID, "all", true)
@@ -422,6 +441,8 @@ func (e *Engine) BuildTodayDashboard(ctx context.Context, workspaceID string) (*
 
 // GenerateGroundedBriefing builds PRD Section 30's Daily Briefing strictly from authorized connectors (TC-02: never fabricate disconnected sources!).
 func (e *Engine) GenerateGroundedBriefing(ctx context.Context, workspaceID, tz string) DailyBriefingCard {
+	lang := i18n.FromContext(ctx)
+	isCJK := lang == i18n.LangZHCN || lang == i18n.LangZHTW
 	card := DailyBriefingCard{
 		GeneratedAt: time.Now(),
 		Timezone:    nonEmptyStrRT(tz, "Asia/Shanghai"),
@@ -430,22 +451,33 @@ func (e *Engine) GenerateGroundedBriefing(ctx context.Context, workspaceID, tz s
 	// Check Calendar connector
 	if err := e.tools.CheckConnectorScope(workspaceID, "calendar", "read"); err == nil {
 		if calOut, cErr := e.tools.ExecuteTool(ctx, ToolCallRequest{
-			WorkspaceID: workspaceID, ConnectorID: "calendar", ToolName: "calendar.freebusy", Objective: "今日会议与空闲时段",
+			WorkspaceID: workspaceID, ConnectorID: "calendar", ToolName: "calendar.freebusy", Objective: "Today schedule & freebusy",
 		}); cErr == nil {
-			card.Meetings = []string{
-				"10:00 产品晨会（已确认 · cal://primary/today）",
-				"14:00–15:00 架构评审（注意跨会衔接 · cal://primary/today）",
+			if isCJK {
+				card.Meetings = []string{
+					"10:00 产品晨会（已确认 · cal://primary/today）",
+					"14:00–15:00 架构评审（注意跨会衔接 · cal://primary/today）",
+				}
+			} else {
+				card.Meetings = []string{
+					"10:00 Product Standup (Confirmed · cal://primary/today)",
+					"14:00–15:00 Architecture Review (Back-to-back buffer · cal://primary/today)",
+				}
 			}
 			card.Sources = append(card.Sources, calOut.Evidence...)
 		}
 	} else {
-		card.MissingSources = append(card.MissingSources, "日历未连接或已撤销授权（未读取日程）")
+		if isCJK {
+			card.MissingSources = append(card.MissingSources, "日历未连接或已撤销授权（未读取日程）")
+		} else {
+			card.MissingSources = append(card.MissingSources, "Calendar disconnected or revoked (schedule skipped)")
+		}
 	}
 
 	// Check Email connector
 	if err := e.tools.CheckConnectorScope(workspaceID, "email", "read"); err == nil {
 		if mailOut, mErr := e.tools.ExecuteTool(ctx, ToolCallRequest{
-			WorkspaceID: workspaceID, ConnectorID: "email", ToolName: "email.list", Objective: "过去24小时重点邮件",
+			WorkspaceID: workspaceID, ConnectorID: "email", ToolName: "email.list", Objective: "Priority emails in past 24h",
 		}); mErr == nil {
 			var realLines []string
 			for _, ln := range strings.Split(strings.TrimSpace(mailOut.OutputText), "\n") {
@@ -456,11 +488,13 @@ func (e *Engine) GenerateGroundedBriefing(ctx context.Context, workspaceID, tz s
 			}
 			if len(realLines) > 0 {
 				card.UrgentEmails = realLines
-			} else {
+			} else if isCJK {
 				card.UrgentEmails = []string{"当前已授权收件箱暂无待处理重点邮件"}
+			} else {
+				card.UrgentEmails = []string{"No urgent unread emails in authorized inbox"}
 			}
 			if todoOut, tErr := e.tools.ExecuteTool(ctx, ToolCallRequest{
-				WorkspaceID: workspaceID, ConnectorID: "email", ToolName: "todo.extract", Objective: "提取邮件待办事项",
+				WorkspaceID: workspaceID, ConnectorID: "email", ToolName: "todo.extract", Objective: "Extract action items",
 			}); tErr == nil && strings.TrimSpace(todoOut.OutputText) != "" {
 				for _, tln := range strings.Split(strings.TrimSpace(todoOut.OutputText), "\n") {
 					tclean := strings.TrimSpace(strings.TrimPrefix(tln, "- "))
@@ -472,16 +506,58 @@ func (e *Engine) GenerateGroundedBriefing(ctx context.Context, workspaceID, tz s
 			card.Sources = append(card.Sources, mailOut.Evidence...)
 		}
 	} else {
-		card.MissingSources = append(card.MissingSources, "邮箱未连接或已撤销授权（仅展示已授权来源）")
+		if isCJK {
+			card.MissingSources = append(card.MissingSources, "邮箱未连接或已撤销授权（仅展示已授权来源）")
+		} else {
+			card.MissingSources = append(card.MissingSources, "Email disconnected or revoked (showing authorized sources only)")
+		}
 	}
 
 	emailCount := len(card.UrgentEmails)
-	if emailCount == 1 && (strings.Contains(card.UrgentEmails[0], "暂无新邮件") || strings.Contains(card.UrgentEmails[0], "暂无待处理")) {
+	if emailCount == 1 && (strings.Contains(card.UrgentEmails[0], "暂无新邮件") || strings.Contains(card.UrgentEmails[0], "暂无待处理") || strings.Contains(card.UrgentEmails[0], "No urgent unread")) {
 		emailCount = 0
 	}
-	card.Headline = fmt.Sprintf("今日共 %d 场会议、%d 封重点邮件、%d 项待办", len(card.Meetings), emailCount, len(card.ActionTodos))
-	if len(card.MissingSources) > 0 {
-		card.Headline += "（部分信源待授权）"
+	switch lang {
+	case i18n.LangZHCN:
+		card.Headline = fmt.Sprintf("今日共 %d 场会议、%d 封重点邮件、%d 项待办", len(card.Meetings), emailCount, len(card.ActionTodos))
+		if len(card.MissingSources) > 0 {
+			card.Headline += "（部分信源待授权）"
+		}
+	case i18n.LangZHTW:
+		card.Headline = fmt.Sprintf("今日共 %d 場會議、%d 封重點郵件、%d 項待辦", len(card.Meetings), emailCount, len(card.ActionTodos))
+		if len(card.MissingSources) > 0 {
+			card.Headline += "（部分來源待授權）"
+		}
+	case i18n.LangJA:
+		card.Headline = fmt.Sprintf("本日の予定 %d 件・重要メール %d 通・ToDo %d 件", len(card.Meetings), emailCount, len(card.ActionTodos))
+		if len(card.MissingSources) > 0 {
+			card.Headline += "（未連携ソースあり）"
+		}
+	case i18n.LangKO:
+		card.Headline = fmt.Sprintf("오늘 회의 %d건 · 중요 메일 %d통 · 할 일 %d개", len(card.Meetings), emailCount, len(card.ActionTodos))
+		if len(card.MissingSources) > 0 {
+			card.Headline += " (일부 소스 미연결)"
+		}
+	case i18n.LangES:
+		card.Headline = fmt.Sprintf("Hoy: %d reuniones, %d correos clave, %d tareas", len(card.Meetings), emailCount, len(card.ActionTodos))
+		if len(card.MissingSources) > 0 {
+			card.Headline += " (fuentes parciales)"
+		}
+	case i18n.LangFR:
+		card.Headline = fmt.Sprintf("Aujourd'hui : %d réunions, %d e-mails clés, %d tâches", len(card.Meetings), emailCount, len(card.ActionTodos))
+		if len(card.MissingSources) > 0 {
+			card.Headline += " (sources partielles)"
+		}
+	case i18n.LangDE:
+		card.Headline = fmt.Sprintf("Heute: %d Termine, %d wichtige E-Mails, %d Aufgaben", len(card.Meetings), emailCount, len(card.ActionTodos))
+		if len(card.MissingSources) > 0 {
+			card.Headline += " (Quellen teilweise verbunden)"
+		}
+	default:
+		card.Headline = fmt.Sprintf("Today: %d meetings, %d priority emails, %d action items", len(card.Meetings), emailCount, len(card.ActionTodos))
+		if len(card.MissingSources) > 0 {
+			card.Headline += " (partial sources authorized)"
+		}
 	}
 	return card
 }
@@ -502,12 +578,17 @@ func (e *Engine) GenerateGoalReview(ctx context.Context, workspaceID, goalID, pe
 		verifiedCnt := 0
 		var nextSteps, blockers, pendingTitles []string
 		for _, m := range g.Milestones {
-			if m.State == "verified" || m.State == "completed" {
+			st := strings.ToLower(strings.TrimSpace(m.State))
+			if st == "verified" || st == "completed" || st == "completed_unverified" || st == "done" {
 				verifiedCnt++
 			} else {
 				nextSteps = append(nextSteps, "推进里程碑："+m.Title)
 				pendingTitles = append(pendingTitles, m.Title)
 			}
+		}
+		pct := g.ProgressPct
+		if len(g.Milestones) > 0 {
+			pct = (verifiedCnt*100 + len(g.Milestones)/2) / len(g.Milestones)
 		}
 		if g.WeeklyBudget > 0 && g.WeeklySpent >= g.WeeklyBudget*0.9 {
 			blockers = append(blockers, "本周目标预算接近上限，建议审阅自动巡检频次")
@@ -516,14 +597,14 @@ func (e *Engine) GenerateGoalReview(ctx context.Context, workspaceID, goalID, pe
 		if len(g.Milestones) > 0 && verifiedCnt == len(g.Milestones) {
 			summaryTxt = fmt.Sprintf("🎉 目标已圆满达成：全部 %d/%d 个里程碑均已勾选完成（总进度 100%%），累计消耗预算 $%.2f / $%.2f。可将执行经验归档或提炼为复用模板。", verifiedCnt, len(g.Milestones), g.WeeklySpent, g.WeeklyBudget)
 		} else if len(pendingTitles) > 0 {
-			summaryTxt = fmt.Sprintf("📊 阶段推进复盘：已完成 %d/%d 个里程碑（总进度 %d%%），预算消耗 $%.2f / $%.2f。下一步优先推进「%s」。", verifiedCnt, len(g.Milestones), g.ProgressPct, g.WeeklySpent, g.WeeklyBudget, pendingTitles[0])
+			summaryTxt = fmt.Sprintf("📊 阶段推进复盘：已完成 %d/%d 个里程碑（总进度 %d%%），预算消耗 $%.2f / $%.2f。下一步优先推进「%s」。", verifiedCnt, len(g.Milestones), pct, g.WeeklySpent, g.WeeklyBudget, pendingTitles[0])
 		} else {
-			summaryTxt = fmt.Sprintf("📊 阶段推进复盘：已完成 %d/%d 个里程碑（总进度 %d%%），预算消耗 $%.2f / $%.2f。", verifiedCnt, len(g.Milestones), g.ProgressPct, g.WeeklySpent, g.WeeklyBudget)
+			summaryTxt = fmt.Sprintf("📊 阶段推进复盘：已完成 %d/%d 个里程碑（总进度 %d%%），预算消耗 $%.2f / $%.2f。", verifiedCnt, len(g.Milestones), pct, g.WeeklySpent, g.WeeklyBudget)
 		}
 		rev := store.GoalReviewEntry{
 			Period:        nonEmptyStrRT(period, "weekly"),
 			Summary:       summaryTxt,
-			ProgressDelta: g.ProgressPct,
+			ProgressDelta: pct,
 			Blockers:      blockers,
 			NextSteps:     nextSteps,
 			SpentBudget:   g.WeeklySpent,

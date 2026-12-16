@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KairoBot</string>
+    <string name="ch_daemon_name">Moteur d’Arrière-Plan KairoBot</string>
+    <string name="ch_daemon_desc">Planificateur sans consommation au repos et voix hors ligne</string>
+    <string name="ch_approvals_name">Approbations Critiques et Reprise Manuelle</string>
+    <string name="ch_approvals_desc">Approbations cryptographiques L3 et alertes de vérification</string>
+    <string name="ch_runs_name">Tâches Déléguées et Livrables</string>
+    <string name="ch_runs_desc">Achèvement des tâches, livraisons partielles et vérification des reçus</string>
+    <string name="ch_goals_name">Objectifs Long Terme et Briefing Quotidien</string>
+    <string name="ch_goals_desc">Bilans d’étapes, suivi de voyage et suggestions proactives</string>
+    <string name="fgs_title">KairoBot · OS IA Personnel Souverain en Ligne</string>
+    <string name="fgs_sub_active">%1$d tâche(s) déléguée(s) en cours en arrière-plan</string>
+    <string name="fgs_sub_idle">Zéro wakelock au repos · IA locale et voix hors ligne prêtes</string>
+    <string name="notif_default_title">Notification KairoBot</string>
+    <string name="notif_pub_approval">Action en attente de confirmation. Déverrouillez pour vérifier.</string>
+    <string name="notif_pub_goal">KairoBot a préparé un nouveau briefing ou conseil.</string>
+    <string name="notif_pub_run">Mise à jour d’une tâche déléguée. Déverrouillez pour voir.</string>
+    <string name="battery_unrestricted_hint">Veuillez définir la batterie de KairoBot sur « Non restreinte »</string>
+    <string name="biometric_default_title">KairoBot · Confirmation d’Action Critique</string>
+    <string name="calendar_display_name">Agenda KairoBot</string>
+    <string name="share_deliverable_title">Partager le Livrable KairoBot</string>
+    <string name="alarm_default_label">Rappel KairoBot</string>
+    <string name="timer_default_label">Minuteur KairoBot</string>
+    <string name="recovery_title">KairoBot · Récupération de Connexion</string>
+    <string name="recovery_badge">☁️ Cloud Distant Inaccessible</string>
+    <string name="recovery_h1">Impossible de joindre le serveur distant KairoBot</string>
+    <string name="recovery_desc">Mode synchronisation cloud actif. Vérifiez le réseau ou basculez vers le mode local souverain en un geste.</string>
+    <string name="recovery_retry">↻ Reconnecter au Serveur Distant</string>
+    <string name="recovery_local">📱 Basculer en Mode Local Souverain</string>
+</resources>

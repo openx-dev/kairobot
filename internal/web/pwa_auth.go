@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"musegrok-local-linux/internal/i18n"
 	"musegrok-local-linux/internal/router"
 	"musegrok-local-linux/internal/store"
 )
@@ -114,7 +115,8 @@ func ComputeNeedsBYOKSetup(stepxDetected bool, st *store.Engine, mr *router.Mode
 		}
 	}
 	if st == nil {
-		return strings.TrimSpace(os.Getenv("XIAOLING_CLOUD_LLM_API_KEY")) == ""
+		return strings.TrimSpace(os.Getenv("KAIROBOT_CLOUD_LLM_API_KEY")) == "" &&
+			strings.TrimSpace(os.Getenv("XIAOLING_CLOUD_LLM_API_KEY")) == ""
 	}
 	cfg := st.GetLLMConfig()
 	prov := strings.ToLower(strings.TrimSpace(cfg.Provider))
@@ -335,7 +337,7 @@ func (d *CloudDispatcher) applyCORS(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Access-Control-Allow-Credentials", "true")
 		}
 	}
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Workspace-ID, X-Xiaoling-QA-Faults")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Workspace-ID, X-App-Lang, X-Kairobot-QA-Faults, X-Xiaoling-QA-Faults")
 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS")
 }
 
@@ -345,6 +347,8 @@ func (d *CloudDispatcher) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
+	lang := i18n.FromRequest(r)
+	r = r.WithContext(i18n.WithContext(r.Context(), lang))
 
 	path := r.URL.Path
 	switch path {
@@ -385,12 +389,12 @@ func (d *CloudDispatcher) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(path, "/api/") || path == "/mcp" || strings.HasPrefix(path, "/mcp/") || path == "/sse" || path == "/messages" {
 		tok := ExtractCloudToken(r)
 		if tok == "" || d.auth == nil {
-			writeV1Error(w, r, http.StatusUnauthorized, "AUTH_REQUIRED", "请先登录云端小灵账号", false, "请登录或注册小灵云端账号后继续")
+			writeV1Error(w, r, http.StatusUnauthorized, "AUTH_REQUIRED", i18n.T(lang, "auth_required"), false, i18n.T(lang, "auth_required"))
 			return
 		}
 		user, tenantHandler, _, err := d.auth.ResolveSession(tok)
 		if err != nil || user == nil || tenantHandler == nil {
-			writeV1Error(w, r, http.StatusUnauthorized, "AUTH_REQUIRED", "请先登录云端小灵账号", false, "登录会话已失效，请重新登录")
+			writeV1Error(w, r, http.StatusUnauthorized, "AUTH_REQUIRED", i18n.T(lang, "auth_required"), false, i18n.T(lang, "auth_expired"))
 			return
 		}
 		reqWithUser := r.WithContext(withCloudUserContext(r.Context(), *user))
@@ -407,15 +411,17 @@ func (d *CloudDispatcher) handleCloudHealth(w http.ResponseWriter, r *http.Reque
 		activeRuns = d.auth.ActiveRunCount()
 	}
 	writeJSON(w, r, http.StatusOK, map[string]any{
-		"ok":          true,
-		"service":     "xiaoling-agent",
-		"version":     EngineVersion,
-		"build_id":    EngineBuildID,
-		"deploy_mode": "cloud",
-		"active_runs": activeRuns,
-		"pid":         os.Getpid(),
-		"arch":        runtime.GOOS + "/" + runtime.GOARCH,
-		"uptime":      time.Since(d.startedAt).Round(time.Second).String(),
+		"ok":                  true,
+		"brand":               i18n.BrandName,
+		"service":             "kairobot-agent",
+		"version":             EngineVersion,
+		"build_id":            EngineBuildID,
+		"deploy_mode":         "cloud",
+		"supported_languages": i18n.SupportedLanguages,
+		"active_runs":         activeRuns,
+		"pid":                 os.Getpid(),
+		"arch":                runtime.GOOS + "/" + runtime.GOARCH,
+		"uptime":              time.Since(d.startedAt).Round(time.Second).String(),
 	})
 }
 
@@ -537,16 +543,16 @@ func (d *CloudDispatcher) handleCloudAuthLogout(w http.ResponseWriter, r *http.R
 // ============================================================================
 
 const pwaManifestJSON = `{
-  "name": "小灵助理 · 主权个人智能体 OS",
-  "short_name": "小灵助理",
-  "description": "小灵助理 V7.1 — 本机主权与云端多租户协同个人 AI 智能体系统",
+  "name": "KairoBot · Sovereign Personal AI Agent OS",
+  "short_name": "KairoBot",
+  "description": "KairoBot — Delegable, Auditable, On-Device + Cloud Sovereign Personal AI Agent OS",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#0b1120",
   "theme_color": "#0b1120",
-  "lang": "zh-CN",
+  "lang": "en-US",
   "icons": [
     {
       "src": "/icon.svg",
@@ -585,7 +591,7 @@ const pwaIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512
 `
 
 // Network-first pass-through Service Worker: never intercepts or caches /api/*, SSE streams, or MCP endpoints.
-const pwaServiceWorkerJS = `const CACHE_NAME = 'xiaoling-shell-v7.1';
+const pwaServiceWorkerJS = `const CACHE_NAME = 'kairobot-shell-v8.0';
 const SHELL_ASSETS = ['/', '/manifest.json', '/icon.svg', '/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

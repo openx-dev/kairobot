@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KairoBot</string>
+    <string name="ch_daemon_name">Motor en Segundo Plano de KairoBot</string>
+    <string name="ch_daemon_desc">Planificador sin consumo en reposo y voz neuronal sin conexión</string>
+    <string name="ch_approvals_name">Aprobaciones Críticas y Asistencia</string>
+    <string name="ch_approvals_desc">Solicitudes criptográficas L3 y alertas de verificación manual</string>
+    <string name="ch_runs_name">Tareas Delegadas y Entregables</string>
+    <string name="ch_runs_desc">Finalización de tareas, entregas parciales y verificación de recibos</string>
+    <string name="ch_goals_name">Objetivos a Largo Plazo y Resumen Diario</string>
+    <string name="ch_goals_desc">Revisión de hitos, itinerarios y sugerencias proactivas</string>
+    <string name="fgs_title">KairoBot · SO de IA Personal Soberano en Línea</string>
+    <string name="fgs_sub_active">Ejecutando %1$d tarea(s) delegada(s) en segundo plano</string>
+    <string name="fgs_sub_idle">Cero wakelock en reposo · IA local y voz sin conexión listas</string>
+    <string name="notif_default_title">Notificación de KairoBot</string>
+    <string name="notif_pub_approval">Acción pendiente de confirmación. Desbloquea para revisar.</string>
+    <string name="notif_pub_goal">KairoBot preparó un nuevo resumen o sugerencia.</string>
+    <string name="notif_pub_run">Estado de tarea delegada actualizado. Desbloquea para ver.</string>
+    <string name="battery_unrestricted_hint">Configura la batería de KairoBot como Sin restricciones en Ajustes</string>
+    <string name="biometric_default_title">KairoBot · Confirmación de Acción Crítica</string>
+    <string name="calendar_display_name">Agenda KairoBot</string>
+    <string name="share_deliverable_title">Compartir Entregable de KairoBot</string>
+    <string name="alarm_default_label">Recordatorio KairoBot</string>
+    <string name="timer_default_label">Temporizador KairoBot</string>
+    <string name="recovery_title">KairoBot · Recuperación de Conexión</string>
+    <string name="recovery_badge">☁️ Nube Remota Inaccesible</string>
+    <string name="recovery_h1">No se puede conectar al servidor remoto de KairoBot</string>
+    <string name="recovery_desc">Modo de sincronización en la nube activo. Revisa tu conexión o vuelve al modo local soberano en un toque.</string>
+    <string name="recovery_retry">↻ Reconectar al Servidor Remoto</string>
+    <string name="recovery_local">📱 Cambiar a Modo Local Soberano</string>
+</resources>

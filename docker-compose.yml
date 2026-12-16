@@ -1,9 +1,9 @@
 services:
-  xiaoling-cloud:
+  kairobot-cloud:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: xiaoling-cloud
+    container_name: kairobot-cloud
     restart: unless-stopped
     command:
       - "-mode"
@@ -13,19 +13,20 @@ services:
       - "-root"
       - "/data"
       - "-cors-origins"
-      - "${XIAOLING_CORS_ORIGINS:-*}"
+      - "${KAIROBOT_CORS_ORIGINS:-*}"
     environment:
-      TZ: "${TZ:-Asia/Shanghai}"
+      TZ: "${TZ:-UTC}"
+      KAIROBOT_DEPLOY_MODE: "cloud"
       XIAOLING_DEPLOY_MODE: "cloud"
-      XIAOLING_CORS_ORIGINS: "${XIAOLING_CORS_ORIGINS:-*}"
-      XIAOLING_CLOUD_LLM_PROVIDER: "${XIAOLING_CLOUD_LLM_PROVIDER:-}"
-      XIAOLING_CLOUD_LLM_BASE_URL: "${XIAOLING_CLOUD_LLM_BASE_URL:-}"
-      XIAOLING_CLOUD_LLM_MODEL: "${XIAOLING_CLOUD_LLM_MODEL:-}"
-      XIAOLING_CLOUD_LLM_API_KEY: "${XIAOLING_CLOUD_LLM_API_KEY:-}"
+      KAIROBOT_CORS_ORIGINS: "${KAIROBOT_CORS_ORIGINS:-*}"
+      KAIROBOT_CLOUD_LLM_PROVIDER: "${KAIROBOT_CLOUD_LLM_PROVIDER:-}"
+      KAIROBOT_CLOUD_LLM_BASE_URL: "${KAIROBOT_CLOUD_LLM_BASE_URL:-}"
+      KAIROBOT_CLOUD_LLM_MODEL: "${KAIROBOT_CLOUD_LLM_MODEL:-}"
+      KAIROBOT_CLOUD_LLM_API_KEY: "${KAIROBOT_CLOUD_LLM_API_KEY:-}"
     ports:
-      - "${XIAOLING_HTTP_BIND:-127.0.0.1:18765}:18765"
+      - "${KAIROBOT_HTTP_BIND:-127.0.0.1:18765}:18765"
     volumes:
-      - xiaoling_data:/data
+      - kairobot_data:/data
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:18765/healthz"]
       interval: 30s
@@ -35,13 +36,13 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    container_name: xiaoling-caddy
+    container_name: kairobot-caddy
     restart: unless-stopped
     depends_on:
-      xiaoling-cloud:
+      kairobot-cloud:
         condition: service_healthy
     environment:
-      XIAOLING_DOMAIN: "${XIAOLING_DOMAIN:-localhost}"
+      KAIROBOT_DOMAIN: "${KAIROBOT_DOMAIN:-localhost}"
     ports:
       - "80:80"
       - "443:443"
@@ -52,6 +53,6 @@ services:
       - caddy_config:/config
 
 volumes:
-  xiaoling_data:
+  kairobot_data:
   caddy_data:
   caddy_config:

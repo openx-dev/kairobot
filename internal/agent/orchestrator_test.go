@@ -83,7 +83,7 @@ func TestBuiltinFlagshipModelRoutingVisionCouncilAndStream(t *testing.T) {
 		fl, _ := w.(http.Flusher)
 		chunks := []string{
 			`{"choices":[{"delta":{"reasoning_content":"先确认用户身份问候意图；"}}]}`,
-			`{"choices":[{"delta":{"content":"你好！我是小灵助理，已直连手机内置最强模型 deepseek-v4.1-flash-adaptive，具备全球双语实时情报、单篇新闻 AI 深度解读与全天候准点追踪能力。"}}]}`,
+			`{"choices":[{"delta":{"content":"你好！我是 KairoBot（Kairo），已直连内置最强模型 deepseek-v4.1-flash-adaptive，具备全球多语种实时情报、单篇新闻 AI 深度解读与全天候准点追踪能力。"}}]}`,
 		}
 		for _, c := range chunks {
 			_, _ = fmt.Fprintf(w, "data: %s\n\n", c)
@@ -135,7 +135,7 @@ func TestBuiltinFlagshipModelRoutingVisionCouncilAndStream(t *testing.T) {
 	if resp.BrainMode != store.DefaultBuiltinModel {
 		t.Fatalf("expected BrainMode=%q, got %q", store.DefaultBuiltinModel, resp.BrainMode)
 	}
-	if !strings.Contains(resp.ReplyMarkdown, "小灵助理") || contentDeltas < 1 {
+	if !strings.Contains(resp.ReplyMarkdown, "KairoBot") || contentDeltas < 1 {
 		t.Fatalf("unexpected conversational reply: %q", resp.ReplyMarkdown)
 	}
 
@@ -241,7 +241,6 @@ func TestMuseMultiDayJourneyAndDailyFollowUp(t *testing.T) {
 		t.Fatalf("expected Day 1 HighlightPOI updated to 成都博物馆, got %q", replanResp.Journey.Days[0].HighlightPOI)
 	}
 }
-
 
 func TestAttachmentIsolationAndVisionFallback(t *testing.T) {
 	tmp := t.TempDir()

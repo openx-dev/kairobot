@@ -22,13 +22,13 @@ type ResearchClaim struct {
 
 // SourceConflict surfaces contradictory figures or dates across independent sources rather than masking uncertainty (ART-01, TEAM-06).
 type SourceConflict struct {
-	MetricOrTopic string   `json:"metric_or_topic"`
-	SourceA       string   `json:"source_a"`
-	ValueA        string   `json:"value_a"`
-	SourceB       string   `json:"source_b"`
-	ValueB        string   `json:"value_b"`
-	Status        string   `json:"status"` // UNVERIFIED_DISCREPANCY
-	Note          string   `json:"note"`
+	MetricOrTopic string `json:"metric_or_topic"`
+	SourceA       string `json:"source_a"`
+	ValueA        string `json:"value_a"`
+	SourceB       string `json:"source_b"`
+	ValueB        string `json:"value_b"`
+	Status        string `json:"status"` // UNVERIFIED_DISCREPANCY
+	Note          string `json:"note"`
 }
 
 // GroundedResearchBundle packages deduplicated sources, structured claims, and detected discrepancies.

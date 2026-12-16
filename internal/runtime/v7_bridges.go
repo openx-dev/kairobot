@@ -521,7 +521,7 @@ func (b *v7ConnectorBridge) RestoreConnector(workspaceID, connectorID string, sc
 		}
 	}
 	if !hasActive {
-		_, _ = b.hub.ConnectDirect(workspaceID, connectorID, "restored@xiaoling.local", scopes, "")
+		_, _ = b.hub.ConnectDirect(workspaceID, connectorID, "restored@kairobot.local", scopes, "")
 	}
 	if b.pol != nil {
 		syncActiveConnectorStandingGrants(b.pol, b.hub, workspaceID)
@@ -872,7 +872,7 @@ func (b *v7ArtifactBridge) BuildAndVerifyDeliverable(ctx context.Context, req Ar
 	}
 
 	docSpec := artifacts.DocumentSpec{
-		Title:            nonEmptyStrRT(req.Title, "小灵助理研究交付报告"),
+		Title:            nonEmptyStrRT(req.Title, "KairoBot Research Deliverable"),
 		ExecutiveSummary: truncateForStep(nonEmptyStrRT(req.BodyMD, req.Title), 240),
 		Sections: []artifacts.DocSection{
 			{Heading: "核心分析与核验结论", Paragraphs: strings.Split(nonEmptyStrRT(req.BodyMD, "已完成多源交叉核验。"), "\n\n")},
@@ -902,7 +902,7 @@ func (b *v7ArtifactBridge) BuildAndVerifyDeliverable(ctx context.Context, req Ar
 		}
 		data, err = artifacts.BuildXLSX(artifacts.WorkbookSpec{
 			Title:  docSpec.Title,
-			Author: "XiaoLing V7",
+			Author: "KairoBot",
 			Sheets: []artifacts.SheetSpec{{
 				Name:           "核验数据汇总",
 				Headers:        headers,

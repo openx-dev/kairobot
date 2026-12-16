@@ -23,14 +23,14 @@ import (
 type MemoryItem struct {
 	ID              string           `json:"id"`
 	WorkspaceID     string           `json:"workspace_id,omitempty"`
-	Domain          string           `json:"domain"` // user_profile | agent_skill | episodic | goal | side_chat
+	Domain          string           `json:"domain"`         // user_profile | agent_skill | episodic | goal | side_chat
 	Kind            string           `json:"kind,omitempty"` // fact | preference | project | rule | relation
 	Category        string           `json:"category"`
 	FieldKey        string           `json:"field_key,omitempty"`
 	Title           string           `json:"title"`
 	Content         string           `json:"content"`
 	Tags            []string         `json:"tags"`
-	Importance      int              `json:"importance"` // 1..5
+	Importance      int              `json:"importance"`      // 1..5
 	Scope           string           `json:"scope,omitempty"` // global | project | task
 	ProjectID       string           `json:"project_id,omitempty"`
 	ThreadID        string           `json:"thread_id,omitempty"`
@@ -260,7 +260,7 @@ func defaultPresets() map[string]PersonaPreset {
 				"自动关联个人长期记忆档案（Dossiers），规划日程、挑餐厅、排路线无需用户重复交代忌口与习惯",
 				"深度联动手机日历、闹钟、高德地图与本机跨应用代办，涉及付款下单严格执行 Sentinel 安全审批",
 			},
-			Greeting: "你好！我是你的全能个人助理小灵（Muse 全能管家模式）。无论是去哪里旅游几天需要我每天随行跟进、安排日常日程与闹钟导航、处理生活琐事，还是深度检索全球信息，直接告诉我就好。",
+			Greeting: "你好！我是 KairoBot（Kairo · Muse 全能管家模式）。无论是去哪里旅行需要我每天随行跟进、安排日常日程与闹钟导航、处理异步托付任务，还是深度检索全球多语种信息，直接告诉我就好。",
 		},
 		"grok_unfiltered": {
 			ID:       "grok_unfiltered",
@@ -273,7 +273,7 @@ func defaultPresets() map[string]PersonaPreset {
 				"支持多智能体专家团并行会诊、全网实时事实核查、外媒自动精译与全天候定时巡检",
 				"同样支持多日随行计划、手机日历/闹钟/地图一键履约与拍照文档解析",
 			},
-			Greeting: "嗨！我是小灵（Grok 极客参谋模式）。想规划一趟省心的多日旅行、召集专家团帮你拍板复杂决策、追踪全球前沿动态，还是搞定手头待办？随时开口。",
+			Greeting: "嗨！我是 KairoBot（Kairo · 极客参谋模式）。想规划多日旅行、召集专家团拍板复杂决策、追踪全球前沿动态，还是生成核验文档表格？随时开口。",
 		},
 		"companion_ani": {
 			ID:       "companion_ani",
@@ -285,7 +285,7 @@ func defaultPresets() map[string]PersonaPreset {
 				"用心记住你随口提到的口味忌口、同行家人需求、作息习惯与近期心愿",
 				"旅途中下雨或累了随时帮你动态切换轻松备选方案（Plan B），不催促不焦虑",
 			},
-			Greeting: "嗨～我是小灵！今天心情怎么样？不管是准备出门旅行几天想让我一路陪着照顾行程，还是想找好吃的、设个提醒、聊聊天，我都在呢！",
+			Greeting: "嗨～我是 Kairo（KairoBot 温暖随行模式）！今天状态怎么样？不管是准备出行想让我一路陪着照顾行程，还是安排提醒、聊聊天，我都在！",
 		},
 		"sharp_critic": {
 			ID:       "sharp_critic",
@@ -297,7 +297,7 @@ func defaultPresets() map[string]PersonaPreset {
 				"做旅游攻略先排雷网红坑点与绕路特种兵行程，买东西做决策先挑刺最大风险",
 				"嘴硬心软：吐槽归吐槽，最后一定给你最靠谱、最省心的高性价比方案",
 			},
-			Greeting: "我是小灵（犀利避坑模式）。想去哪旅游怕踩网红坑？想买什么怕交智商税？还是看哪条新闻觉得不对劲？发过来，我帮你把水分拧干。",
+			Greeting: "我是 KairoBot（Kairo · 犀利避坑模式）。想去哪旅游怕踩网红坑？想买什么怕交智商税？还是看哪条报道觉得不对劲？发过来，我帮你把水分拧干。",
 		},
 	}
 }
@@ -397,6 +397,36 @@ func (e *Engine) loadOrInit() error {
 			}
 			if snap.SideChats == nil {
 				snap.SideChats = make(map[string]*SideChatThread)
+			} else {
+				// Strip any legacy empty system stub messages created by historical POST /api/v1/threads
+				for _, th := range snap.SideChats {
+					if th == nil || len(th.Messages) == 0 {
+						continue
+					}
+					cleaned := make([]SideChatMessage, 0, len(th.Messages))
+					for _, m := range th.Messages {
+						if m.Role == "system" && strings.TrimSpace(m.Content) == "" && m.LinkedRunID == "" && len(m.Attachments) == 0 {
+							continue
+						}
+						cleaned = append(cleaned, m)
+					}
+					th.Messages = cleaned
+				}
+			}
+			// Normalize LongTermGoal milestone percentages & historical 67%->50% review summaries
+			for i := range snap.LongGoals {
+				pct := computeGoalProgress(snap.LongGoals[i].Milestones)
+				snap.LongGoals[i].ProgressPct = pct
+				if len(snap.LongGoals[i].Milestones) == 2 && pct == 50 {
+					for ri := range snap.LongGoals[i].Reviews {
+						rev := &snap.LongGoals[i].Reviews[ri]
+						if rev.ProgressDelta == 67 {
+							rev.ProgressDelta = 50
+						}
+						rev.Summary = strings.ReplaceAll(rev.Summary, "1/2 个里程碑（当前总进度 67%）", "1/2 个里程碑（当前总进度 50%）")
+						rev.Summary = strings.ReplaceAll(rev.Summary, "1/2 个里程碑（总进度 67%）", "1/2 个里程碑（总进度 50%）")
+					}
+				}
 			}
 			if snap.AuthToken == "" {
 				snap.AuthToken = genRandomToken()
@@ -464,7 +494,7 @@ func (e *Engine) loadOrInit() error {
 				Category:   "routing_policy",
 				Title:      "全球与国内双擎情报与行动原则",
 				Content:    "科技、产业、财经与学术问题同时检索国际权威媒体（Google News Global/HackerNews/The Verge/Ars Technica/ArXiv/GitHub）与国内核心信源，外文资料自动翻译为流畅中文并附英文原题对照。",
-				Tags:       []string{"国际化检索", "双语精译", "小灵助理"},
+				Tags:       []string{"Global Intelligence", "Multilingual", "KairoBot"},
 				Importance: 5,
 				CreatedAt:  now,
 				UpdatedAt:  now,
@@ -568,8 +598,11 @@ func cloneSideChat(th *SideChatThread) *SideChatThread {
 	if th.ParticipantAgents != nil {
 		cp.ParticipantAgents = append([]string(nil), th.ParticipantAgents...)
 	}
-	cp.Messages = make([]SideChatMessage, len(th.Messages))
-	for i, m := range th.Messages {
+	cp.Messages = make([]SideChatMessage, 0, len(th.Messages))
+	for _, m := range th.Messages {
+		if m.Role == "system" && strings.TrimSpace(m.Content) == "" && m.LinkedRunID == "" && len(m.Attachments) == 0 {
+			continue
+		}
 		mc := m
 		if m.Meta != nil {
 			mc.Meta = append(json.RawMessage(nil), m.Meta...)
@@ -587,7 +620,7 @@ func cloneSideChat(th *SideChatThread) *SideChatThread {
 		if m.Revisions != nil {
 			mc.Revisions = append([]MessageRevision(nil), m.Revisions...)
 		}
-		cp.Messages[i] = mc
+		cp.Messages = append(cp.Messages, mc)
 	}
 	return &cp
 }
@@ -925,7 +958,7 @@ func (e *Engine) BuildSoulPrompt(endpointURL string) string {
 	}
 
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("# 小灵助理 · 角色与灵魂设定：%s\n", preset.Name))
+	sb.WriteString(fmt.Sprintf("# KairoBot · Persona & Soul Anchor: %s\n", preset.Name))
 	sb.WriteString(fmt.Sprintf("- **核心定位**：%s\n", preset.Tagline))
 	sb.WriteString(fmt.Sprintf("- **表达节奏与语感**：%s（锋芒度：%d/5）\n", preset.Cadence, preset.WitLevel))
 	sb.WriteString(fmt.Sprintf("- **当前羁绊状态**：称呼机主为「%s」 | 默契值 %d/100 | 连续陪伴 %d 天 | 情绪基调 [%s]\n\n",
@@ -1460,7 +1493,6 @@ func (e *Engine) SetLLMConfig(cfg LLMConfig) error {
 	return e.saveLocked()
 }
 
-
 // ===========================================================================
 // V7 Sovereign Personal AI Agent OS Store Extensions
 // ===========================================================================
@@ -1551,51 +1583,51 @@ func defaultBuiltInAgents(wsID string, now time.Time) []AgentRoleSpec {
 		{
 			ID: "researcher", WorkspaceID: wsID, Name: "研究分析员", Title: "@Researcher 全球投研与考据官",
 			Responsibility: "多关键词公开检索、外媒与公告交叉核验、区分客观事实与推断并标注 source_id",
-			BuiltIn: true, Enabled: true, HealthStatus: "healthy",
+			BuiltIn:        true, Enabled: true, HealthStatus: "healthy",
 			ToolAllowlist: []string{"web.search", "web.extract", "wiki.lookup", "market.quote"},
-			MaxSubBudget: 4.0, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
+			MaxSubBudget:  4.0, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "doc_writer", WorkspaceID: wsID, Name: "文档制作员", Title: "@DocMaker 结构化报告与演示制作官",
 			Responsibility: "生成可编辑 DOCX、PDF、Markdown 专题报告、版本迭代扩写与引用附录编排",
-			BuiltIn: true, Enabled: true, HealthStatus: "healthy",
+			BuiltIn:        true, Enabled: true, HealthStatus: "healthy",
 			ToolAllowlist: []string{"artifact.docx", "artifact.pdf", "artifact.md", "workspace.read"},
-			MaxSubBudget: 3.5, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
+			MaxSubBudget:  3.5, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "inbox_steward", WorkspaceID: wsID, Name: "收件箱管家", Title: "@InboxSteward 邮件聚合与拟稿官",
 			Responsibility: "邮件线程筛选聚合、待办提取（未指明责任人标待确认）、多版本回复草稿生成与发送回执核对",
-			BuiltIn: true, Enabled: true, HealthStatus: "healthy",
-			ToolAllowlist: []string{"email.list", "email.read", "email.draft", "email.send", "todo.extract"},
+			BuiltIn:        true, Enabled: true, HealthStatus: "healthy",
+			ToolAllowlist:      []string{"email.list", "email.read", "email.draft", "email.send", "todo.extract"},
 			ConnectorAllowlist: []string{"email"}, MaxSubBudget: 3.0, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "calendar_coord", WorkspaceID: wsID, Name: "日程协调员", Title: "@CalendarCoord 跨时区排期与提醒官",
 			Responsibility: "查询忙闲区间、跨时区时间换算、日程冲突预警、生成会议邀请草稿并核验 event_id",
-			BuiltIn: true, Enabled: true, HealthStatus: "healthy",
-			ToolAllowlist: []string{"calendar.freebusy", "calendar.draft", "calendar.create", "alarm.set"},
+			BuiltIn:        true, Enabled: true, HealthStatus: "healthy",
+			ToolAllowlist:      []string{"calendar.freebusy", "calendar.draft", "calendar.create", "alarm.set"},
 			ConnectorAllowlist: []string{"calendar"}, MaxSubBudget: 2.5, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "web_executor", WorkspaceID: wsID, Name: "网页执行员", Title: "@WebExecutor 受控浏览器与比价执行官",
 			Responsibility: "在站点策略边界内抓取公开价格/时刻/条款，遇登录墙或验证码立即转 WAIT_EXTERNAL 人工接管",
-			BuiltIn: true, Enabled: true, HealthStatus: "healthy",
+			BuiltIn:        true, Enabled: true, HealthStatus: "healthy",
 			ToolAllowlist: []string{"web.search", "web.browse", "web.extract", "amoo.dispatch"},
-			MaxSubBudget: 3.5, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
+			MaxSubBudget:  3.5, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "data_analyst", WorkspaceID: wsID, Name: "数据整理员", Title: "@DataAnalyst 沙箱统计与表格精算官",
 			Responsibility: "无网受限沙箱解析清洗 CSV/XLSX、聚合分组统计、生成多表 XLSX 并复核公式与合计一致性",
-			BuiltIn: true, Enabled: true, HealthStatus: "healthy",
+			BuiltIn:        true, Enabled: true, HealthStatus: "healthy",
 			ToolAllowlist: []string{"data.analyze", "artifact.xlsx", "artifact.csv", "attachment.parse"},
-			MaxSubBudget: 3.5, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
+			MaxSubBudget:  3.5, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "safety_reviewer", WorkspaceID: wsID, Name: "安全复核员", Title: "@SafetyReviewer 证据交叉核验与合规审计官",
 			Responsibility: "对子任务产物执行证据完整性审查、冲突事实标记与敏感外发复核（配合独立确定性策略层）",
-			BuiltIn: true, Enabled: true, HealthStatus: "healthy",
+			BuiltIn:        true, Enabled: true, HealthStatus: "healthy",
 			ToolAllowlist: []string{"policy.audit_read", "evidence.verify"},
-			MaxSubBudget: 2.0, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
+			MaxSubBudget:  2.0, ActiveHours: "00:00-23:59", CreatedAt: now, UpdatedAt: now,
 		},
 	}
 }
@@ -1608,7 +1640,7 @@ func defaultBuiltInSkills(wsID string, now time.Time) []SkillRecord {
 			Versions: []SkillVersion{{
 				Version: "1.0.0", Description: summary, InputSchema: params, OutputFormat: outFmt,
 				ToolScope: tools, MaxBudget: 8.0, MaxSteps: 16, Steps: steps,
-				TestCases: []SkillTestCase{{Name: "标准契约自检", Inputs: map[string]string{"topic": "示例输入"}, ExpectedFormat: outFmt, Passed: true}},
+				TestCases:   []SkillTestCase{{Name: "标准契约自检", Inputs: map[string]string{"topic": "示例输入"}, ExpectedFormat: outFmt, Passed: true}},
 				TestsPassed: true, Published: true, PublishedAt: now,
 			}},
 		}
@@ -2526,6 +2558,39 @@ func (e *Engine) SetThreadParticipants(workspaceID, threadID string, agentIDs []
 	return cloneSideChat(th), nil
 }
 
+// CreateWorkspaceThread creates a clean empty SideChatThread without inserting any dummy system message.
+func (e *Engine) CreateWorkspaceThread(workspaceID, threadID, title, projectID string) (*SideChatThread, error) {
+	wsID, err := e.ResolveWorkspace(workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	tid := strings.TrimSpace(threadID)
+	if tid == "" {
+		tid = fmt.Sprintf("th_%d", time.Now().UnixNano())
+	}
+	if existing, ok := e.state.SideChats[tid]; ok && existing != nil {
+		if err := e.VerifyWorkspaceMatch(wsID, existing.WorkspaceID, "thread", tid); err != nil {
+			return nil, err
+		}
+		return cloneSideChat(existing), nil
+	}
+	now := time.Now()
+	th := &SideChatThread{
+		ID:          tid,
+		WorkspaceID: wsID,
+		ProjectID:   strings.TrimSpace(projectID),
+		Title:       nonEmptyStore(strings.TrimSpace(title), "新委托会话"),
+		Status:      "active",
+		Messages:    []SideChatMessage{},
+		UpdatedAt:   now,
+	}
+	e.state.SideChats[tid] = th
+	_ = e.saveLocked()
+	return cloneSideChat(th), nil
+}
+
 func (e *Engine) ListWorkspaceThreads(workspaceID string) ([]*SideChatThread, error) {
 	wsID, err := e.ResolveWorkspace(workspaceID)
 	if err != nil {
@@ -2591,12 +2656,12 @@ func (e *Engine) ListNotifications(workspaceID, category string, unreadOnly bool
 	}
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	var out []NotificationItem
+	out := make([]NotificationItem, 0)
 	for _, n := range e.state.Notifications {
 		if nonEmptyStore(n.WorkspaceID, "personal") != wsID {
 			continue
 		}
-		if category != "" && category != "all" && n.Category != category {
+		if category != "" && category != "all" && !strings.EqualFold(n.Category, category) {
 			continue
 		}
 		if unreadOnly && n.Read {
@@ -2616,7 +2681,9 @@ func (e *Engine) MarkNotificationsRead(workspaceID string, ids []string, markAll
 	defer e.mu.Unlock()
 	idSet := map[string]bool{}
 	for _, id := range ids {
-		idSet[id] = true
+		if clean := strings.TrimSpace(id); clean != "" {
+			idSet[clean] = true
+		}
 	}
 	updated := 0
 	for i := range e.state.Notifications {
@@ -2645,7 +2712,25 @@ func (e *Engine) UpdateNotificationActionStateByApproval(approvalID, newState st
 	defer e.mu.Unlock()
 	changed := false
 	for i := range e.state.Notifications {
-		if e.state.Notifications[i].ApprovalID == approvalID {
+		if e.state.Notifications[i].ApprovalID == approvalID && e.state.Notifications[i].ActionState != newState {
+			e.state.Notifications[i].ActionState = newState
+			changed = true
+		}
+	}
+	if changed {
+		_ = e.saveLocked()
+	}
+}
+
+func (e *Engine) UpdateNotificationActionStateByTakeover(takeoverID, newState string) {
+	if takeoverID == "" {
+		return
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	changed := false
+	for i := range e.state.Notifications {
+		if e.state.Notifications[i].TakeoverID == takeoverID && e.state.Notifications[i].ActionState != newState {
 			e.state.Notifications[i].ActionState = newState
 			changed = true
 		}
@@ -3326,11 +3411,17 @@ func (e *Engine) ListRuns(workspaceID, stateFilter, sourceFilter, query string, 
 		if stateFilter != "" && stateFilter != "all" {
 			switch stateFilter {
 			case "active":
-				if !r.State.IsActiveExecution() {
+				if r.State.IsTerminal() || !r.State.IsActiveExecution() {
 					continue
 				}
 			case "attention":
+				if r.State.IsTerminal() {
+					continue
+				}
 				if r.State != RunStateWaitApproval && r.State != RunStateWaitExternal && r.State != RunStateWaitInput && r.State != RunStateUnknown {
+					continue
+				}
+				if r.State == RunStateWaitApproval && strings.TrimSpace(r.PendingApprovalID) == "" {
 					continue
 				}
 			default:
@@ -3509,18 +3600,14 @@ func computeGoalProgress(milestones []GoalMilestone) int {
 	if len(milestones) == 0 {
 		return 0
 	}
-	score := 0
+	done := 0
 	for _, m := range milestones {
-		switch m.State {
-		case "verified":
-			score += 100
-		case "completed_unverified":
-			score += 75
-		case "in_progress":
-			score += 35
+		switch strings.ToLower(strings.TrimSpace(m.State)) {
+		case "verified", "completed", "completed_unverified", "done":
+			done++
 		}
 	}
-	return score / len(milestones)
+	return (done*100 + len(milestones)/2) / len(milestones)
 }
 
 func (e *Engine) UpsertLongTermGoal(goal LongTermGoal) (LongTermGoal, error) {

@@ -54,6 +54,7 @@ type EmailFilter struct {
 	SenderContains string     `json:"sender_contains,omitempty"`
 	SubjectQuery   string     `json:"subject_query,omitempty"`
 	Limit          int        `json:"limit,omitempty"`
+	ForceLive      bool       `json:"force_live,omitempty"`
 }
 
 // EmailDraftVersion captures an immutable revision of a composed email draft (ACT-02).
@@ -124,9 +125,11 @@ type ExtractedTodo struct {
 }
 
 type EmailWorkspace struct {
-	Messages []EmailMessage          `json:"messages"`
-	Drafts   map[string]*EmailDraft  `json:"drafts"`
-	Receipts map[string]*SendReceipt `json:"receipts"` // keyed by ActionID
+	Messages        []EmailMessage          `json:"messages"`
+	Drafts          map[string]*EmailDraft  `json:"drafts"`
+	Receipts        map[string]*SendReceipt `json:"receipts"` // keyed by ActionID
+	LastIMAPSyncAt  time.Time               `json:"last_imap_sync_at,omitempty"`
+	LastIMAPAccount string                  `json:"last_imap_account,omitempty"`
 }
 
 type smtpCredentials struct {
@@ -158,7 +161,7 @@ func (h *Hub) ensureSeededInbox(workspaceID string) {
 			MessageID:   "<msg-client-a-01@partner.example>",
 			ThreadID:    "thd_client_a_q4",
 			From:        "客户A · 林总监 <lin@client-a.example>",
-			To:          []string{"me@xiaoling.local"},
+			To:          []string{"me@kairobot.local"},
 			Subject:     "关于 Q4 交付方案与报价明细确认",
 			Body:        "你好，附件是我们初步整理的 Q4 需求范围。请在本周三之前反馈最终版排期表与数据核对清单，交付负责人暂未指定，开会时间待定。",
 			Attachments: []string{"Q4_Scope_v1.xlsx"},
@@ -170,7 +173,7 @@ func (h *Hub) ensureSeededInbox(workspaceID string) {
 			MessageID:  "<msg-ops-02@cloud.example>",
 			ThreadID:   "thd_invoice_dec",
 			From:       "财务归档中心 <billing@vendor.example>",
-			To:         []string{"me@xiaoling.local"},
+			To:         []string{"me@kairobot.local"},
 			Subject:    "12月云算力账单与发票核对提醒",
 			Body:       "您好，本月算力账单已出账，请由张敏负责在 2026-12-10 前完成报销单归档。",
 			ReceivedAt: now.Add(-14 * time.Hour),
@@ -194,6 +197,8 @@ func (h *Hub) purgeSeededDemoEmails(workspaceID string) {
 		fromLow := strings.ToLower(m.From)
 		if strings.Contains(m.MessageID, "@partner.example>") ||
 			strings.Contains(m.MessageID, "@cloud.example>") ||
+			strings.HasSuffix(fromLow, "@kairobot.local") ||
+			strings.HasSuffix(fromLow, "@kairobot.cloud") ||
 			strings.HasSuffix(fromLow, "@xiaoling.local") ||
 			strings.HasSuffix(fromLow, "@xiaoling.cloud") {
 			continue
@@ -275,30 +280,45 @@ func (h *Hub) SearchEmailThreads(workspaceID, connectionID string, filter EmailF
 		if rawSecret, rErr := resolver(conn.CredentialHandle); rErr == nil && strings.Contains(rawSecret, "imap_host") {
 			var ec EmailCredentials
 			if json.Unmarshal([]byte(rawSecret), &ec) == nil && strings.TrimSpace(ec.IMAPHost) != "" {
-				fetchLim := filter.Limit * 2
-				if fetchLim < 15 {
-					fetchLim = 15
-				}
-				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-				liveMsgs, fErr := FetchIMAPInbox(ctx, ec, fetchLim)
-				cancel()
-				if fErr == nil {
-					usedLiveIMAP = true
-					h.RecordProviderOutcome(ws, conn.ID, true)
-					h.mu.Lock()
-					ew := h.getOrCreateEmailWSLocked(ws)
-					var sentOnly []EmailMessage
-					activeAddr := strings.ToLower(strings.TrimSpace(nonEmpty(ec.From, ec.Username)))
-					for _, em := range ew.Messages {
-						fromLow := strings.ToLower(strings.TrimSpace(em.From))
-						if em.Direction == "SENT" && (activeAddr == "" || strings.Contains(fromLow, activeAddr)) && !isPlaceholderAccount(fromLow) {
-							sentOnly = append(sentOnly, em)
-						}
+				activeAddr := strings.ToLower(strings.TrimSpace(nonEmpty(ec.From, ec.Username)))
+				// Short-lived 30s IMAP cache prevents back-to-back email.list + todo.extract / rapid /today polls
+				// from opening redundant SSL IMAP handshakes, while ForceLive always pulls live immediately.
+				if !filter.ForceLive {
+					h.mu.RLock()
+					if ew, ok := h.state.Emails[ws]; ok && ew != nil && !ew.LastIMAPSyncAt.IsZero() &&
+						ew.LastIMAPAccount == activeAddr && time.Since(ew.LastIMAPSyncAt) < 30*time.Second {
+						msgs = append(msgs, ew.Messages...)
+						usedLiveIMAP = true
 					}
-					ew.Messages = append(append([]EmailMessage(nil), liveMsgs...), sentOnly...)
-					_ = h.saveStateLocked()
-					msgs = append(msgs, ew.Messages...)
-					h.mu.Unlock()
+					h.mu.RUnlock()
+				}
+				if !usedLiveIMAP {
+					fetchLim := filter.Limit * 2
+					if fetchLim < 15 {
+						fetchLim = 15
+					}
+					ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+					liveMsgs, fErr := FetchIMAPInbox(ctx, ec, fetchLim)
+					cancel()
+					if fErr == nil {
+						usedLiveIMAP = true
+						h.RecordProviderOutcome(ws, conn.ID, true)
+						h.mu.Lock()
+						ew := h.getOrCreateEmailWSLocked(ws)
+						var sentOnly []EmailMessage
+						for _, em := range ew.Messages {
+							fromLow := strings.ToLower(strings.TrimSpace(em.From))
+							if em.Direction == "SENT" && (activeAddr == "" || strings.Contains(fromLow, activeAddr)) && !isPlaceholderAccount(fromLow) {
+								sentOnly = append(sentOnly, em)
+							}
+						}
+						ew.Messages = append(append([]EmailMessage(nil), liveMsgs...), sentOnly...)
+						ew.LastIMAPSyncAt = time.Now().UTC()
+						ew.LastIMAPAccount = activeAddr
+						_ = h.saveStateLocked()
+						msgs = append(msgs, ew.Messages...)
+						h.mu.Unlock()
+					}
 				}
 			}
 		}

@@ -11,14 +11,14 @@ import (
 
 // TurnClassification distinguishes Q&A / Knowledge turns from Actionable Delegated Runs (CHAT-04, AGT-01..05).
 type TurnClassification struct {
-	NeedsAsyncRun       bool              `json:"needs_async_run"`
-	IsRuleCorrection    bool              `json:"is_rule_correction"`
-	RuleScope           string            `json:"rule_scope,omitempty"` // task | global
-	RuleText            string            `json:"rule_text,omitempty"`
-	DirectAssignedAgent string            `json:"direct_assigned_agent,omitempty"` // TEAM-04 @role mention
-	Category            string            `json:"category"`                        // qa | inbox | schedule | research | spreadsheet | travel | multi_agent | file_ops | monitor
-	Contract            store.GoalSpec    `json:"contract"`
-	InitialPlan         store.RunPlan     `json:"initial_plan"`
+	NeedsAsyncRun       bool           `json:"needs_async_run"`
+	IsRuleCorrection    bool           `json:"is_rule_correction"`
+	RuleScope           string         `json:"rule_scope,omitempty"` // task | global
+	RuleText            string         `json:"rule_text,omitempty"`
+	DirectAssignedAgent string         `json:"direct_assigned_agent,omitempty"` // TEAM-04 @role mention
+	Category            string         `json:"category"`                        // qa | inbox | schedule | research | spreadsheet | travel | multi_agent | file_ops | monitor
+	Contract            store.GoalSpec `json:"contract"`
+	InitialPlan         store.RunPlan  `json:"initial_plan"`
 }
 
 var (
@@ -97,10 +97,15 @@ func PlanUserTurn(msg string, attachments []store.AttachmentRef, defaultMaxBudge
 		return out
 	}
 
-	// 3b. Conversational delivery/task status follow-ups ("邮件发送了吗", "不行呀邮件没发送成功") stay inline Q&A backed by live Run state!
+	// 3b. Conversational delivery/task status follow-ups ("邮件发送了吗", "不行呀邮件没发送成功")
+	// and explanatory / connector-readiness questions ("是否已就绪真实飞书邮箱连接器，并简要说明外发邮件的安全确认机制")
+	// stay inline Q&A backed by live Run & Connector state!
 	isMailStatusFollowup := !reEmailAddr.MatchString(trimmed) && len(attachments) == 0 &&
 		containsAnyKw(trimmed, "发送了吗", "发了吗", "发出去", "发成功", "没发送成功", "没发成功", "没发出去", "收到没", "发了没", "怎么没发", "为什么没发")
 	if isMailStatusFollowup {
+		return out
+	}
+	if len(attachments) == 0 && IsExplanatoryOrConnectorMetaQA(trimmed) {
 		return out
 	}
 
@@ -108,9 +113,17 @@ func PlanUserTurn(msg string, attachments []store.AttachmentRef, defaultMaxBudge
 	wantsXLSX := containsAnyKw(lower, "xlsx", "excel", "spreadsheet", "table", "表格", "台账", "数据表", "汇总表", "报销单")
 	wantsDOCX := containsAnyKw(lower, "docx", "word", "research report", "report", "研究报告", "专题报告", "投研报告", "深度报告")
 	wantsPDF := containsAnyKw(lower, "pdf")
-	wantsEmailSend := reEmailSendIntent.MatchString(trimmed) ||
+	// Mask noun-phrase occurrences like "外发邮件" / "群发机制" so discussing outbound-email mechanisms never false-triggers wantsEmailSend
+	sendCheckText := strings.NewReplacer(
+		"外发邮件", "outbound_mail_concept",
+		"外发信件", "outbound_mail_concept",
+		"邮件外发", "outbound_mail_concept",
+		"发邮件机制", "outbound_mail_concept",
+		"发信机制", "outbound_mail_concept",
+	).Replace(trimmed)
+	wantsEmailSend := reEmailSendIntent.MatchString(sendCheckText) ||
 		containsAnyKw(lower, "send email", "reply to") ||
-		containsAnyKw(trimmed, "回信", "发邮件", "发个邮件", "发封邮件", "发一封邮件", "写邮件", "写封邮件", "写一封邮件", "发送邮件", "发给客户", "回复客户", "群发")
+		containsAnyKw(sendCheckText, "回信", "发邮件", "发个邮件", "发封邮件", "发一封邮件", "写邮件", "写封邮件", "写一封邮件", "发送邮件", "发给客户", "回复客户", "群发")
 	explicitEmailRead := containsAnyKw(lower, "inbox", "unread", "check email", "read email", "summarize email") ||
 		containsAnyKw(trimmed, "收件箱", "未读", "查收", "查看邮件", "看下邮件", "看看邮件", "查一下邮件", "读取邮件", "整理过去", "整理邮件", "简报") ||
 		(!wantsEmailSend && containsAnyKw(trimmed, "邮件")) ||
@@ -452,6 +465,32 @@ func extractEmailComposeFields(text string) (fromHint string, recipient string, 
 		body = trimmed
 	}
 	return fromHint, recipient, subject, body
+}
+
+// IsExplanatoryOrConnectorMetaQA detects informational / mechanism-explanation / connector-status questions
+// (e.g. "帮我核对当前工作空间是否已就绪真实飞书邮箱连接器，并简要说明外发邮件的安全确认机制")
+// so they receive an immediate grounded inline Q&A response instead of spawning a WAIT_INPUT email-send Run.
+func IsExplanatoryOrConnectorMetaQA(text string) bool {
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" || reEmailAddr.MatchString(trimmed) {
+		return false
+	}
+	lower := strings.ToLower(trimmed)
+	// Never intercept explicit deliverable, inbox-summary, or send-to-recipient commands
+	if containsAnyKw(lower, "xlsx", "excel", "spreadsheet", "docx", "pdf", "send email", "reply to") {
+		return false
+	}
+	if containsAnyKw(trimmed,
+		"表格", "台账", "汇总表", "研究报告", "专题报告", "投研报告", "深度报告",
+		"收件箱", "未读邮件", "查看邮件", "查收", "整理过去", "整理邮件", "工作简报", "生成简报",
+		"发给", "寄给", "发送给", "写给", "回复给", "回给", "发个邮件", "发封邮件", "发一封邮件", "写封邮件",
+		"客户 A", "客户A", "原线程", "创建会议", "安排会议", "写入日历", "行程", "自由行") {
+		return false
+	}
+	asksMetaExplanation := containsAnyKw(trimmed,
+		"说明", "简要说明", "介绍", "解释", "机制", "原理", "确认机制", "安全确认", "审批机制", "安全策略",
+		"是否已就绪", "是否就绪", "连接器", "如何保障", "怎么工作", "如何工作", "什么流程", "为什么需要")
+	return asksMetaExplanation
 }
 
 func containsAnyKw(s string, kws ...string) bool {

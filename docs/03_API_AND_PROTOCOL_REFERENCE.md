@@ -1,6 +1,6 @@
 # 03 · HTTP v1 API、SSE 事件流、JavaBridge 与 MCP 协议完整字典
 
-本文档提供小灵助理 V7.0 前后端通信、原生桥接与外部生态集成的完整接口契约，供二次开发、自定义客户端接入（如 iOS / 小程序 / 桌面插件）或联调排障直接查阅。
+本文档提供 **KairoBot v8.0** 前后端通信（含 `X-App-Lang` 8 语种协商）、原生桥接（`KairoNative` / `JavaBridge`）与外部生态集成的完整接口契约，供二次开发、自定义客户端接入（如 iOS / 小程序 / 桌面插件）或联调排障直接查阅。
 
 ---
 
@@ -134,13 +134,14 @@
 - `JavaBridge.hasNativeTts()` / `JavaBridge.speak(text, rate, pitch)` / `JavaBridge.stopSpeak()`：调用系统低延迟语音合成播报并支持随时打断。
 - `JavaBridge.requestDeviceCredential(title, subtitle, callbackId)`：在高风险 `L3` 审批放行前唤起手机指纹/面容/锁屏密码核验。
 - `JavaBridge.notifyRunState(activeRunCount)`：通知原生后台服务动态获取或释放 `PARTIAL_WAKE_LOCK` 与加急 `JobService`。
-- `JavaBridge.downloadFromDaemon(urlOrPath, filenameHint, openAfterSave)`：从本机 `127.0.0.1:18765` 安全拉取交付文件或导出数据，通过 `MediaStore.Downloads` 免存储权限直存手机系统公共目录 `Download/XiaoLing/<文件名>`；当 `openAfterSave=true` 时自动调起外部 Office/文档应用查看（无对应查看器时自动回退系统分享面板）。
+- `KairoNative.downloadFromDaemon(urlOrPath, filenameHint, openAfterSave)`（兼容别名 `JavaBridge`）：从本机 `127.0.0.1:18765` 安全拉取交付文件或导出数据，通过 `MediaStore.Downloads` 免存储权限直存手机系统公共目录 `Download/KairoBot/<文件名>`；当 `openAfterSave=true` 时自动调起外部 Office/文档应用查看（无对应查看器时自动回退系统分享面板）。
+- `KairoNative.setAppLocale(langTag)`：实时同步 Android 原生 `TextToSpeech` 语音播报语种（支持 `en-US` / `zh-CN` / `zh-TW` / `ja-JP` / `ko-KR` / `es-ES` / `fr-FR` / `de-DE`）。
 - `JavaBridge.shareArtifactFile(pathOrId, filenameHint)`：通过 `ArtifactFileProvider` 签发临时只读 `content://` URI 并拉起 Android 原生系统分享面板（微信/飞书/QQ/文件管理）。
 
 ### 3.2 原生回调前端 (`Native -> JS`)
 - `window.onNativeDownloadComplete(jsonEvent)`：原生文件落盘完成后回调前端（包含 `ok`、`filename`、`sizeHuman`、`savedPath`），驱动单卡片保存成功提示与预览顶栏横幅。
 - `window.onNativeVoicePartial(partialText)` / `window.onNativeVoiceVolume(level0to100)` / `window.onNativeVoiceResult(finalText, autoSend)`：实时语音识别流式上屏与音量波形驱动。
-- `window.onNativeShareReceived(jsonPayload)`：接收外部 App 通过系统「分享 → 小灵助理」传入的文本或文件元信息，弹出分拣抽屉（**绝不自动执行**）。
+- `window.onNativeShareReceived(jsonPayload)`：接收外部 App 通过系统「分享 → KairoBot」传入的文本或文件元信息，弹出分拣抽屉（**绝不自动执行**）。
 - `window.onNativeDeepLink(jsonPayload)`：点击系统通知栏待审批或任务完成通知时，精准打开对应的 `S06` 审批单或 `Run` 详情抽屉。
 - `window.onDeviceCredentialResult(callbackId, verifiedBoolean)`：返回生物识别/锁屏验证结果。
 
@@ -148,12 +149,12 @@
 
 ## 4. 标准 MCP (Model Context Protocol) 接入方式
 
-小灵守护进程原生暴露标准 MCP 端点，任何支持 MCP 的外部客户端（如 Claude Desktop、Cursor、Windsurf、自研 Agent）均可直接挂载：
+KairoBot 守护进程原生暴露标准 MCP 端点，任何支持 MCP 的外部客户端（如 Claude Desktop、Cursor、Windsurf、自研 Agent）均可直接挂载：
 
 ```json
 {
   "mcpServers": {
-    "xiaoling-local-os": {
+    "kairobot-local-os": {
       "url": "http://127.0.0.1:18765/mcp"
     }
   }

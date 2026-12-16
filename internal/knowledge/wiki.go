@@ -15,7 +15,7 @@ type WikiSummary struct {
 	URL     string `json:"url"`
 }
 
-const wikiUA = "XiaolingAssistant/5.0 (StepX NEO Personal Intelligence)"
+const wikiUA = "KairoBot/8.0 (Sovereign Personal Intelligence)"
 
 func (c *Client) WikiSearch(ctx context.Context, q string, max int) ([]Item, error) {
 	wctx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)

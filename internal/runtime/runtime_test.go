@@ -430,7 +430,6 @@ func TestHardGatesAT01ThroughAT10AndFullV7Stack(t *testing.T) {
 	rt.ResumeAfterEmergencyStop("admin_test")
 }
 
-
 func TestMultiDeliverableDocxAndXlsxSec31Journey(t *testing.T) {
 	ctx := context.Background()
 	rt, _, _, _, _, av := newTestFullV7Runtime(t)

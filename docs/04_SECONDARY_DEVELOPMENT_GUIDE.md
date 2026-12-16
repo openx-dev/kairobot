@@ -1,6 +1,6 @@
 # 04 · 保姆级二次开发实战指南 (Secondary Development Cookbook)
 
-本指南面向希望基于小灵助理（XiaoLing Assistant V7.0）进行**垂直行业定制、企业内网私有化改造、新增业务系统连接器、定制专属数字专员或硬件白标预装**的研发人员。
+本指南面向希望基于 **KairoBot v8.0** 进行**全球多语言垂直行业定制、企业内网私有化改造、新增业务系统连接器、定制专属数字专员或硬件白标预装**的研发人员。
 
 得益于项目的**「纯 Go 标准库微内核 + 接口解耦桥接 (`internal/runtime/interfaces.go`) + 单文件零构建前端 (`internal/web/assets/index.html`)」**设计，绝大多数二次开发只需修改 1～3 个文件即可闭环生效。
 
@@ -21,7 +21,7 @@
 
 ## 实战一：新增外部业务连接器（以「飞书 / 钉钉群通知与审批工单」为例）
 
-小灵助理中所有外部工具遵循统一的**命名后缀自动分级约定**（见 `internal/runtime/v7_bridges.go` 中 `actionTypeForTool`）：
+KairoBot 中所有外部工具遵循统一的**命名后缀自动分级约定**（见 `internal/runtime/v7_bridges.go` 中 `actionTypeForTool`）：
 - 工具名以 **`.read`** 结尾 → 自动映射为 `read`（`L1` 私有读，校验连接器 `read` scope 后放行）；
 - 工具名以 **`.draft`** 结尾 → 自动映射为 `draft`（`L2` 可逆草稿写）；
 - 工具名以 **`.send`** 或 **`.delete`** 结尾 → **自动映射为 `L3` 高风险外发动作**，无需额外编写拦截逻辑，系统会自动挂起 `Run` 至 `WAIT_APPROVAL` 并弹出 `S06` 密码学防篡改审批单！
@@ -203,7 +203,7 @@ curl -X POST http://127.0.0.1:18765/api/v1/agents \
 
 ## 实战五：定制企业专属 Word (`.docx`) 与 Excel (`.xlsx`) 交付报表模板
 
-小灵助理不依赖任何臃肿的外部 Office 组件，直接在 `internal/artifacts/builders.go` 中通过纯 Go 标准库生成符合 ECMA-376 标准且自带结构核验的文档：
+KairoBot 不依赖任何臃肿的外部 Office 组件，直接在 `internal/artifacts/builders.go` 中通过纯 Go 标准库生成符合 ECMA-376 标准且自带结构核验的文档：
 
 - **定制企业 Word 报告红头、页眉或品牌色 (`BuildDOCX`)**：
   打开 `internal/artifacts/builders.go`，定位 `buildWordDocumentXML(spec DocumentSpec)`：
@@ -241,7 +241,7 @@ curl -X POST http://127.0.0.1:18765/api/v1/agents \
 
 ## 实战七：预置行业场景模板 (`Scene Templates`) 与版本化技能 (`Skills`)
 
-如果您希望把小灵助理改造为「电商运营助理」或「科研文献助理」，最快的方式是替换首页的 **12 大场景模板**：
+如果您希望把 KairoBot 改造为「跨境电商运营助理」或「科研文献助理」，最快的方式是替换首页的 **12 大多语言场景模板**：
 1. **后端模板源**：修改 `internal/runtime/skills_templates.go` 中的 `BuiltinSceneTemplates()`，配置行业专属的 `ID`、`Title`、`RequiredConnectors`、`DefaultDeliverables`（如 `["xlsx", "docx"]`）与结构化 `Prompt`；
 2. **前端离线兜底模板**：同步更新 `internal/web/assets/index.html` 中的 `DEFAULT_SCENE_TEMPLATES` 数组；
 3. **提炼预置技能包**：先在本地跑通一次高质量的多步骤复杂任务，在任务详情抽屉点击 **「✨ 提炼技能」**（自动将邮箱、姓名等脱敏替换为 `{{recipient_email}}`、`{{topic}}` 参数占位符并生成干跑测试用例），随后从 `<root>/data/` 导出生成的技能 JSON 固化为出厂预置技能。
@@ -250,14 +250,14 @@ curl -X POST http://127.0.0.1:18765/api/v1/agents \
 
 ## 实战八：Android 原生壳白标定制（改包名、改品牌名、换图标、扩展硬件桥）
 
-当您需要将小灵打包为自有品牌的独立 App 或手机厂商系统级预装应用时，按以下清单逐项修改即可：
+当您需要将 KairoBot 打包为自有品牌的独立 App 或手机厂商系统级预装应用时，按以下清单逐项修改即可：
 
 | 定制项 | 修改文件位置 | 操作说明 |
 | :--- | :--- | :--- |
 | **1. 修改应用包名 (`applicationId`)** | `android-app/app/build.gradle`<br/>`AndroidManifest.xml` | 修改 `applicationId "com.yourbrand.agent"`，并同步更新 `AndroidManifest.xml` 中 `ArtifactFileProvider` 的 `android:authorities="com.yourbrand.agent.fileprovider"`（避免与原版安装冲突） |
-| **2. 修改桌面应用名称与通知文案** | `AndroidManifest.xml`<br/>`MainActivity.java`<br/>`MuseGrokDaemonService.java`<br/>`internal/web/assets/index.html` | 将 `android:label="小灵助理"` 与前端 `I18N['zh-CN'].app_name` 替换为您的品牌名称 |
+| **2. 修改桌面应用名称与 8 语种通知文案** | `android-app/app/src/main/res/values*/strings.xml`<br/>`internal/i18n/i18n.go`<br/>`internal/web/assets/index.html` | 修改 `strings.xml` 中 `@string/app_name`、`i18n.BrandName` 与前端 `I18N[*].app_name` 为您的品牌名称 |
 | **3. 更换自适应桌面图标** | `android-app/app/src/main/res/drawable/ic_launcher_fg.xml`<br/>`ic_launcher_bg.xml` | 替换前景与背景矢量 VectorDrawable 即可同时适配圆形、圆角矩形及 Android 13+ 主题图标 |
 | **4. 修改本机守护进程监听端口** | `MuseGrokDaemonService.java`<br/>`MainActivity.java`<br/>`cmd/musegrokd/main.go` | 默认使用 `127.0.0.1:18765`；若设备端口冲突，统一修改 `DAEMON_PORT` 常量与 `--listen` 参数即可 |
 | **5. 替换离线语音识别模型** | `android-app/app/src/main/assets/asr/`<br/>`SherpaVoiceEngine.java` | 当前内置中英混合 `Paraformer int8` 流式模型；可无缝替换为任意 Sherpa-ONNX 兼容的多语种 Zipformer / SenseVoice ONNX 模型与 `tokens.txt` |
 | **6. 扩展 Android 原生硬件能力** | `MainActivity.java` (`JavaBridge` 内部类) | 在 `JavaBridge` 类中新增带 `@JavascriptInterface` 注解的方法（例如蓝牙外设控制、NFC 读取、拍照识图），前端直接通过 `getNative().yourNewMethod()` 即可安全调用 |
-| **7. 使用正式商用证书签名发布** | `scripts/gen_keystore.sh` + 环境变量 | 执行 `XIAOLING_KEYSTORE_PASS='您的强密码' XIAOLING_KEY_ALIAS='brand' ./scripts/gen_keystore.sh` 生成专属 `.jks`，再运行 `make apk` 自动完成 V1+V2+V3 全方案签名 |
+| **7. 使用正式商用证书签名发布** | `scripts/gen_keystore.sh` + 环境变量 | 执行 `KAIROBOT_KEYSTORE_PASS='您的强密码' KAIROBOT_KEY_ALIAS='brand' ./scripts/gen_keystore.sh` 生成专属 `.jks`，再运行 `make apk` 自动完成 V1+V2+V3 全方案签名 |

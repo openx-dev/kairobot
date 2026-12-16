@@ -1,15 +1,17 @@
 # Runtime data & local state
+.kairobot-data/
 .xiaoling-data/
 data/
 workspace/
 *.pid
 *.log
 
-# Build outputs
+# Build outputs & local evaluation reports
 dist/
 *.apk
 *.aab
 *.apks
+*.docx
 cmd/musegrokd/musegrokd
 cmd/kbprobe/kbprobe
 

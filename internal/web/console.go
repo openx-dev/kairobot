@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"musegrok-local-linux/internal/agent"
+	"musegrok-local-linux/internal/i18n"
 	"musegrok-local-linux/internal/intel"
 	"musegrok-local-linux/internal/knowledge"
 	"musegrok-local-linux/internal/mcp"
@@ -34,7 +35,7 @@ import (
 )
 
 const EngineVersion = "7.0.0"
-const EngineBuildID = "v7.1.2-feishu-send-verified"
+const EngineBuildID = "v8.0.0-kairobot-i18n"
 
 //go:embed assets/index.html
 var consoleHTML []byte
@@ -152,6 +153,7 @@ func (c *Console) GuardMiddleware(next http.Handler) http.Handler {
 				return
 			}
 		}
+		r = r.WithContext(i18n.WithContext(r.Context(), i18n.FromRequest(r)))
 		next.ServeHTTP(w, r)
 	})
 }
@@ -202,17 +204,19 @@ func (c *Console) handleHealth(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, r, http.StatusOK, map[string]any{
-		"ok":               true,
-		"service":          "xiaoling-agent",
-		"version":          EngineVersion,
-		"build_id":         EngineBuildID,
-		"deploy_mode":      c.DeployMode(),
-		"active_runs":      c.ActiveRunCount(),
-		"pid":              os.Getpid(),
-		"arch":             runtime.GOOS + "/" + runtime.GOARCH,
-		"uptime":           time.Since(c.startedAt).Round(time.Second).String(),
-		"next_due_minutes": c.store.NextDueMinutes(),
-		"state_mode":       stateMode,
+		"ok":                  true,
+		"brand":               i18n.BrandName,
+		"service":             "kairobot-agent",
+		"version":             EngineVersion,
+		"build_id":            EngineBuildID,
+		"deploy_mode":         c.DeployMode(),
+		"supported_languages": i18n.SupportedLanguages,
+		"active_runs":         c.ActiveRunCount(),
+		"pid":                 os.Getpid(),
+		"arch":                runtime.GOOS + "/" + runtime.GOARCH,
+		"uptime":              time.Since(c.startedAt).Round(time.Second).String(),
+		"next_due_minutes":    c.store.NextDueMinutes(),
+		"state_mode":          stateMode,
 	})
 }
 
@@ -1197,7 +1201,7 @@ func setLocalCORS(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Workspace-ID, X-Xiaoling-QA-Faults")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Workspace-ID, X-App-Lang, X-Kairobot-QA-Faults, X-Xiaoling-QA-Faults")
 }
 
 func (c *Console) handleIndexHTML(w http.ResponseWriter, r *http.Request) {

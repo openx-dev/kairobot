@@ -583,7 +583,7 @@ func (m *Manager) buildTenantStack(user web.CloudUser) (*TenantStack, error) {
 		return nil, fmt.Errorf("init tenant workstation: %w", err)
 	}
 
-	acctEmail := user.Username + "@xiaoling.cloud"
+	acctEmail := user.Username + "@kairobot.cloud"
 	connHub := wsManager.ConnectorHub()
 	connHub.SetCredentialResolver(func(handle string) (string, error) {
 		h := strings.TrimSpace(handle)
@@ -672,8 +672,17 @@ func (m *Manager) buildTenantStack(user web.CloudUser) (*TenantStack, error) {
 	}, nil
 }
 
+func firstEnv(keys ...string) string {
+	for _, k := range keys {
+		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 func injectCloudDefaultLLMIfNeeded(st *store.Engine, mr *router.ModelRouter) {
-	apiKey := strings.TrimSpace(os.Getenv("XIAOLING_CLOUD_LLM_API_KEY"))
+	apiKey := firstEnv("KAIROBOT_CLOUD_LLM_API_KEY", "XIAOLING_CLOUD_LLM_API_KEY")
 	if apiKey == "" || st == nil || mr == nil {
 		return
 	}
@@ -684,9 +693,9 @@ func injectCloudDefaultLLMIfNeeded(st *store.Engine, mr *router.ModelRouter) {
 		return
 	}
 
-	rawProv := strings.TrimSpace(os.Getenv("XIAOLING_CLOUD_LLM_PROVIDER"))
-	baseURL := strings.TrimSpace(os.Getenv("XIAOLING_CLOUD_LLM_BASE_URL"))
-	modelName := strings.TrimSpace(os.Getenv("XIAOLING_CLOUD_LLM_MODEL"))
+	rawProv := firstEnv("KAIROBOT_CLOUD_LLM_PROVIDER", "XIAOLING_CLOUD_LLM_PROVIDER")
+	baseURL := firstEnv("KAIROBOT_CLOUD_LLM_BASE_URL", "XIAOLING_CLOUD_LLM_BASE_URL")
+	modelName := firstEnv("KAIROBOT_CLOUD_LLM_MODEL", "XIAOLING_CLOUD_LLM_MODEL")
 
 	provLower := strings.ToLower(rawProv)
 	provider := rawProv

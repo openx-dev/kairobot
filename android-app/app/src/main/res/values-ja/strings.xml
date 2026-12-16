@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KairoBot</string>
+    <string name="ch_daemon_name">KairoBot バックグラウンドエンジン</string>
+    <string name="ch_daemon_desc">待機時ゼロ電力消費でタスク実行とオフライン音声認識を維持します</string>
+    <string name="ch_approvals_name">重要操作の承認と手動引き継ぎ</string>
+    <string name="ch_approvals_desc">L3 暗号署名付き承認リクエストおよび認証引き継ぎ通知</string>
+    <string name="ch_runs_name">委任タスクの進捗と成果物</string>
+    <string name="ch_runs_desc">バックグラウンドタスク完了、部分納品、受領確認の通知</string>
+    <string name="ch_goals_name">長期目標とデイリーブリーフィング</string>
+    <string name="ch_goals_desc">マイルストーン振り返り、旅程サポート、プロアクティブ提案</string>
+    <string name="fgs_title">KairoBot · 主権型パーソナル AI OS 稼働中</string>
+    <string name="fgs_sub_active">バックグラウンドで %1$d 件の委任タスクを実行中 · 凍結防止有効</string>
+    <string name="fgs_sub_idle">待機時ゼロWakeLock · オンデバイスAIとオフライン音声準備完了</string>
+    <string name="notif_default_title">KairoBot 通知</string>
+    <string name="notif_pub_approval">承認待ちの操作があります。ロック解除して確認してください。</string>
+    <string name="notif_pub_goal">KairoBot から新しいブリーフィングまたは提案があります。</string>
+    <string name="notif_pub_run">委任タスクの状態が更新されました。ロック解除して表示。</string>
+    <string name="battery_unrestricted_hint">システム設定 → バッテリーで KairoBot を「制限なし」に設定してください</string>
+    <string name="biometric_default_title">KairoBot · 高リスク操作の確認</string>
+    <string name="calendar_display_name">KairoBot スケジュール</string>
+    <string name="share_deliverable_title">KairoBot の成果物を共有</string>
+    <string name="alarm_default_label">KairoBot リマインダー</string>
+    <string name="timer_default_label">KairoBot タイマー</string>
+    <string name="recovery_title">KairoBot · 接続復旧</string>
+    <string name="recovery_badge">☁️ リモートクラウドに接続できません</string>
+    <string name="recovery_h1">KairoBot リモートサーバーに接続できません</string>
+    <string name="recovery_desc">現在リモートクラウド同期モードです。ネットワークを確認するか、ワンタップで端末ローカル独立モードに切り替えてください。</string>
+    <string name="recovery_retry">↻ リモートサーバーに再接続</string>
+    <string name="recovery_local">📱 端末ローカル独立モードへ切替</string>
+</resources>

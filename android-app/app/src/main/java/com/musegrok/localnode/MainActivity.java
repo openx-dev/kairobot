@@ -94,7 +94,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 public class MainActivity extends Activity {
-    private static final String TAG = "XiaolingMainV7";
+    private static final String TAG = "KairoMainV8";
     private static final int REQ_NOTIF_PERMS = 902;
     private static final int REQ_AUDIO_PERM = 903;
     private static final int REQ_FILE_CHOOSER = 904;
@@ -199,6 +199,7 @@ public class MainActivity extends Activity {
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
 
         NativeBridge bridge = new NativeBridge();
+        webView.addJavascriptInterface(bridge, "KairoNative");
         webView.addJavascriptInterface(bridge, "JavaBridge");
         webView.addJavascriptInterface(bridge, "XiaolingNative");
         webView.addJavascriptInterface(bridge, "NovaNative");
@@ -540,7 +541,7 @@ public class MainActivity extends Activity {
                 appDetails.setData(Uri.parse("package:" + getPackageName()));
                 startActivity(appDetails);
             } catch (Throwable e) {
-                Toast.makeText(MainActivity.this, "请在系统设置 -> 电池中将小灵助理设为无限制", Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, getString(R.string.battery_unrestricted_hint), Toast.LENGTH_LONG).show();
             }
         });
         return true;
@@ -558,14 +559,14 @@ public class MainActivity extends Activity {
     private void renderRemoteRecoveryPage(WebView view, String remoteUrl, String errDesc) {
         if (view == null) return;
         String safeUrlJs = JSONObject.quote(remoteUrl != null ? remoteUrl : "");
-        String safeUrlHtml = escapeHtmlText(remoteUrl != null && !remoteUrl.isEmpty() ? remoteUrl : "未配置地址");
-        String safeErrHtml = escapeHtmlText(errDesc != null && !errDesc.isEmpty() ? errDesc : "网络连接超时或远端服务暂不可达");
-        String html = "<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'/>"
+        String safeUrlHtml = escapeHtmlText(remoteUrl != null && !remoteUrl.isEmpty() ? remoteUrl : "N/A");
+        String safeErrHtml = escapeHtmlText(errDesc != null && !errDesc.isEmpty() ? errDesc : "Connection timeout / unreachable");
+        String html = "<!doctype html><html><head><meta charset='utf-8'/>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'/>"
-                + "<title>小灵助理 · 连接恢复</title>"
+                + "<title>" + escapeHtmlText(getString(R.string.recovery_title)) + "</title>"
                 + "<style>"
                 + "*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}"
-                + "body{min-height:100vh;background:#090D16;color:#F4F7FD;font-family:-apple-system,'PingFang SC','HarmonyOS Sans SC','MiSans',sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}"
+                + "body{min-height:100vh;background:#090D16;color:#F4F7FD;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}"
                 + ".box{width:100%;max-width:420px;background:#121A2D;border:1px solid rgba(56,189,248,.35);border-radius:20px;padding:24px 20px;box-shadow:0 16px 44px rgba(0,0,0,.55)}"
                 + ".badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.45);color:#FBBF24;font-size:12px;font-weight:800;margin-bottom:14px}"
                 + "h1{font-size:19px;font-weight:800;line-height:1.35;margin-bottom:10px}"
@@ -576,15 +577,15 @@ public class MainActivity extends Activity {
                 + ".btn-sec{background:#19243D;border-color:rgba(255,255,255,.15);color:#F4F7FD;margin-bottom:0}"
                 + "</style></head><body>"
                 + "<div class='box'>"
-                + "<div class='badge'>☁️ 远端云服务暂不可达</div>"
-                + "<h1>无法连接到小灵远端服务器</h1>"
-                + "<p>当前处于「远端云端同步模式」，请检查手机网络或云服务器状态；您也可以随时一键切回手机本机离线独立模式，绝不卡死。</p>"
-                + "<div class='meta'>远端地址：" + safeUrlHtml + "<br/>诊断信息：" + safeErrHtml + "</div>"
-                + "<button class='btn btn-pri' id='btnRetry'>↻ 重新连接远端服务器</button>"
-                + "<button class='btn btn-sec' id='btnLocal'>📱 一键切回本机离线独立模式</button>"
+                + "<div class='badge'>" + escapeHtmlText(getString(R.string.recovery_badge)) + "</div>"
+                + "<h1>" + escapeHtmlText(getString(R.string.recovery_h1)) + "</h1>"
+                + "<p>" + escapeHtmlText(getString(R.string.recovery_desc)) + "</p>"
+                + "<div class='meta'>URL: " + safeUrlHtml + "<br/>Diagnostics: " + safeErrHtml + "</div>"
+                + "<button class='btn btn-pri' id='btnRetry'>" + escapeHtmlText(getString(R.string.recovery_retry)) + "</button>"
+                + "<button class='btn btn-sec' id='btnLocal'>" + escapeHtmlText(getString(R.string.recovery_local)) + "</button>"
                 + "</div>"
                 + "<script>"
-                + "var B=window.JavaBridge||window.XiaolingNative;"
+                + "var B=window.KairoNative||window.JavaBridge||window.XiaolingNative;"
                 + "document.getElementById('btnRetry').addEventListener('click',function(){"
                 + "  if(B&&B.switchConnectionMode){B.switchConnectionMode('remote'," + safeUrlJs + ",'');}else{location.reload();}"
                 + "});"
@@ -1284,7 +1285,7 @@ public class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void requestDeviceCredentialInternal(String title, String subtitle, String callbackId) {
-        final String safeTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : "小灵助理 · 高风险操作确认";
+        final String safeTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : getString(R.string.biometric_default_title);
         final String safeSubtitle = (subtitle != null && !subtitle.trim().isEmpty())
                 ? subtitle.trim()
                 : "请验证机主锁屏凭据或生物识别以继续";
@@ -1543,17 +1544,17 @@ public class MainActivity extends Activity {
         try {
             Uri calUri = CalendarContract.Calendars.CONTENT_URI.buildUpon()
                     .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
-                    .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, "XiaolingLocal")
+                    .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, "KairoBotLocal")
                     .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
                     .build();
             ContentValues cv = new ContentValues();
-            cv.put(CalendarContract.Calendars.ACCOUNT_NAME, "XiaolingLocal");
+            cv.put(CalendarContract.Calendars.ACCOUNT_NAME, "KairoBotLocal");
             cv.put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL);
-            cv.put(CalendarContract.Calendars.NAME, "xiaoling_assistant");
-            cv.put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, "小灵助理日程");
+            cv.put(CalendarContract.Calendars.NAME, "kairobot_schedule");
+            cv.put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, getString(R.string.calendar_display_name));
             cv.put(CalendarContract.Calendars.CALENDAR_COLOR, 0xFF3B82F6);
             cv.put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER);
-            cv.put(CalendarContract.Calendars.OWNER_ACCOUNT, "XiaolingLocal");
+            cv.put(CalendarContract.Calendars.OWNER_ACCOUNT, "KairoBotLocal");
             cv.put(CalendarContract.Calendars.VISIBLE, 1);
             cv.put(CalendarContract.Calendars.SYNC_EVENTS, 1);
             cv.put(CalendarContract.Calendars.CALENDAR_TIME_ZONE, TimeZone.getDefault().getID());
@@ -1574,7 +1575,7 @@ public class MainActivity extends Activity {
                         .setData(CalendarContract.Events.CONTENT_URI)
                         .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, beginMs)
                         .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endMs)
-                        .putExtra(CalendarContract.Events.TITLE, title != null && !title.isEmpty() ? title : "小灵助理日程")
+                        .putExtra(CalendarContract.Events.TITLE, title != null && !title.isEmpty() ? title : getString(R.string.calendar_display_name))
                         .putExtra(CalendarContract.Events.DESCRIPTION, description != null ? description : "");
                 if (location != null && !location.trim().isEmpty()) {
                     intent.putExtra(CalendarContract.Events.EVENT_LOCATION, location.trim());
@@ -1798,7 +1799,7 @@ public class MainActivity extends Activity {
         public void copy(String text) {
             mainHandler.post(() -> {
                 ClipboardManager cm = getSystemService(ClipboardManager.class);
-                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("小灵助理", text != null ? text : ""));
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text != null ? text : ""));
             });
         }
 
@@ -2023,7 +2024,7 @@ public class MainActivity extends Activity {
         public String insertCalendarEvent(String payloadJson) {
             JSONObject out = new JSONObject();
             try {
-                String title = "小灵助理日程";
+                String title = getString(R.string.calendar_display_name);
                 String description = "";
                 String location = "";
                 String timezone = TimeZone.getDefault().getID();
@@ -2130,7 +2131,7 @@ public class MainActivity extends Activity {
                     String relPath = "";
                     String downloadUrl = "";
                     String mimeType = "";
-                    String chooserTitle = "分享小灵助理交付物";
+                    String chooserTitle = getString(R.string.share_deliverable_title);
 
                     if (pathOrPayloadJson != null && pathOrPayloadJson.trim().startsWith("{")) {
                         JSONObject j = new JSONObject(pathOrPayloadJson);
@@ -2181,7 +2182,7 @@ public class MainActivity extends Activity {
                                 : (activeBase + (downloadUrl.startsWith("/") ? "" : "/") + downloadUrl);
                         URL u = new URL(fullUrl);
                         if (!isAllowedActiveOriginUrl(u)) {
-                            throw new SecurityException("仅允许分享当前配置的小灵服务生成的交付物");
+                            throw new SecurityException("Only KairoBot deliverables from active origin may be shared");
                         }
                         HttpURLConnection conn = openActiveHttpConnection(u, 4000, 25_000);
                         if (conn.getResponseCode() != 200) {
@@ -2267,13 +2268,27 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setAppLocale(final String langTag) {
+            mainHandler.post(() -> {
+                TextToSpeech engine = tts;
+                if (engine != null && ttsReady && langTag != null && !langTag.trim().isEmpty()) {
+                    try {
+                        Locale loc = Locale.forLanguageTag(langTag.trim().replace('_', '-'));
+                        engine.setLanguage(loc);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void speak(final String text, final float pitch, final float rate) {
             mainHandler.post(() -> {
                 TextToSpeech engine = tts;
                 if (engine != null && ttsReady && text != null && !text.isEmpty()) {
                     engine.setPitch(pitch > 0 ? pitch : 1.0f);
                     engine.setSpeechRate(rate > 0 ? rate : 1.05f);
-                    engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "xiaoling_utt");
+                    engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kairobot_utt");
                 }
             });
         }
@@ -2302,7 +2317,7 @@ public class MainActivity extends Activity {
                     Intent i = new Intent(AlarmClock.ACTION_SET_ALARM);
                     i.putExtra(AlarmClock.EXTRA_HOUR, hour);
                     i.putExtra(AlarmClock.EXTRA_MINUTES, minute);
-                    i.putExtra(AlarmClock.EXTRA_MESSAGE, label != null ? label : "小灵助理提醒");
+                    i.putExtra(AlarmClock.EXTRA_MESSAGE, label != null ? label : getString(R.string.alarm_default_label));
                     i.putExtra(AlarmClock.EXTRA_SKIP_UI, false);
                     startActivity(i);
                 } catch (Exception e) {
@@ -2317,7 +2332,7 @@ public class MainActivity extends Activity {
                 try {
                     Intent i = new Intent(AlarmClock.ACTION_SET_TIMER);
                     i.putExtra(AlarmClock.EXTRA_LENGTH, Math.max(10, seconds));
-                    i.putExtra(AlarmClock.EXTRA_MESSAGE, label != null ? label : "小灵助理倒计时");
+                    i.putExtra(AlarmClock.EXTRA_MESSAGE, label != null ? label : getString(R.string.timer_default_label));
                     i.putExtra(AlarmClock.EXTRA_SKIP_UI, false);
                     startActivity(i);
                 } catch (Exception e) {
@@ -2342,7 +2357,7 @@ public class MainActivity extends Activity {
         public void openMap(String destination) {
             mainHandler.post(() -> {
                 try {
-                    Uri amapUri = Uri.parse("androidamap://poi?sourceApplication=XiaolingAssistant&keywords=" + Uri.encode(destination));
+                    Uri amapUri = Uri.parse("androidamap://poi?sourceApplication=KairoBot&keywords=" + Uri.encode(destination));
                     Intent amap = new Intent(Intent.ACTION_VIEW, amapUri);
                     amap.setPackage("com.autonavi.minimap");
                     startActivity(amap);
@@ -2363,7 +2378,7 @@ public class MainActivity extends Activity {
             mainHandler.post(() -> {
                 ClipboardManager cm = getSystemService(ClipboardManager.class);
                 if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("XiaolingTask", prompt));
+                    cm.setPrimaryClip(ClipData.newPlainText("KairoBotTask", prompt));
                 }
                 String[] actions = new String[]{
                         "com.stepos.ailauncher.action.OPEN_CHAT_SHEET",
@@ -2511,7 +2526,7 @@ public class MainActivity extends Activity {
                         : (activeBase + (rawUrl.startsWith("/") ? "" : "/") + rawUrl);
                 URL u = new URL(fullUrl);
                 if (!isAllowedActiveOriginUrl(u)) {
-                    throw new SecurityException("仅允许从当前配置的小灵服务安全下载文件");
+                    throw new SecurityException("Only active KairoBot service origin downloads are permitted");
                 }
 
                 HttpURLConnection conn = openActiveHttpConnection(u, 4000, 30_000);
@@ -2535,7 +2550,7 @@ public class MainActivity extends Activity {
                     }
                 }
                 if (resolvedName.isEmpty()) {
-                    resolvedName = "xiaoling_deliverable.bin";
+                    resolvedName = "kairobot_deliverable.bin";
                 }
                 String safeName = sanitizeFileName(resolvedName);
                 String finalMime = (mimeHint != null && !mimeHint.isEmpty())
@@ -2562,15 +2577,15 @@ public class MainActivity extends Activity {
                 }
                 conn.disconnect();
 
-                // Save into Android public Downloads/XiaoLing folder via MediaStore (API 29+, zero permission required)
-                String savedDisplayPath = "Download/XiaoLing/" + safeName;
+                // Save into Android public Downloads/KairoBot folder via MediaStore (API 29+, zero permission required)
+                String savedDisplayPath = "Download/KairoBot/" + safeName;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     try {
                         ContentResolver cr = getContentResolver();
                         ContentValues cv = new ContentValues();
                         cv.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
                         cv.put(MediaStore.MediaColumns.MIME_TYPE, finalMime);
-                        cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/XiaoLing");
+                        cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/KairoBot");
                         cv.put(MediaStore.MediaColumns.IS_PENDING, 1);
                         Uri dlUri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
                         if (dlUri != null) {

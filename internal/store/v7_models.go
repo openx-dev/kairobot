@@ -196,10 +196,10 @@ type NotificationItem struct {
 	Category    string    `json:"category"` // approval | takeover | task_done | task_failed | goal_review | system
 	Title       string    `json:"title"`
 	Body        string    `json:"body"` // redacted summary (never full email/payment/token)
-	RunID       string    `json:"run_id,omitempty"`
-	ApprovalID  string    `json:"approval_id,omitempty"`
-	TakeoverID  string    `json:"takeover_id,omitempty"`
-	ThreadID    string    `json:"thread_id,omitempty"`
+	RunID       string    `json:"run_id"`
+	ApprovalID  string    `json:"approval_id"`
+	TakeoverID  string    `json:"takeover_id"`
+	ThreadID    string    `json:"thread_id"`
 	Read        bool      `json:"read"`
 	ActionState string    `json:"action_state,omitempty"` // active | handled | expired
 	CreatedAt   time.Time `json:"created_at"`
@@ -300,33 +300,33 @@ type ActionReceipt struct {
 }
 
 type PlanStep struct {
-	StepID       string        `json:"step_id"`
-	Index        int           `json:"index"`
-	Title        string        `json:"title"`
-	Description  string        `json:"description,omitempty"`
-	AssignedRole string        `json:"assigned_role"` // researcher | doc_writer | inbox_steward | calendar_coord | web_executor | data_analyst | safety_reviewer
-	ToolName     string        `json:"tool_name"`
-	ConnectorID  string        `json:"connector_id,omitempty"`
-	RiskLevel    string        `json:"risk_level"` // L0 | L1 | L2 | L3 | L4
-	DependsOn    []string      `json:"depends_on,omitempty"`
-	Idempotent   bool          `json:"idempotent"`
-	EstCost      float64       `json:"est_cost"`
+	StepID       string         `json:"step_id"`
+	Index        int            `json:"index"`
+	Title        string         `json:"title"`
+	Description  string         `json:"description,omitempty"`
+	AssignedRole string         `json:"assigned_role"` // researcher | doc_writer | inbox_steward | calendar_coord | web_executor | data_analyst | safety_reviewer
+	ToolName     string         `json:"tool_name"`
+	ConnectorID  string         `json:"connector_id,omitempty"`
+	RiskLevel    string         `json:"risk_level"` // L0 | L1 | L2 | L3 | L4
+	DependsOn    []string       `json:"depends_on,omitempty"`
+	Idempotent   bool           `json:"idempotent"`
+	EstCost      float64        `json:"est_cost"`
 	Params       map[string]any `json:"params,omitempty"`
-	State        string        `json:"state"` // pending | running | waiting_approval | waiting_external | succeeded | failed | skipped | unknown
-	Summary      string        `json:"summary,omitempty"`
-	OutputText   string        `json:"output_text,omitempty"`
-	Evidence     []EvidenceRef `json:"evidence,omitempty"`
-	ActionID     string        `json:"action_id,omitempty"`
-	ApprovalID   string        `json:"approval_id,omitempty"`
-	TakeoverID   string        `json:"takeover_id,omitempty"`
-	ReceiptID    string        `json:"receipt_id,omitempty"`
-	ArtifactID   string        `json:"artifact_id,omitempty"`
-	SubRunID     string        `json:"sub_run_id,omitempty"`
-	ErrorCode    string        `json:"error_code,omitempty"`
-	ErrorMessage string        `json:"error_message,omitempty"`
-	StartedAt    *time.Time    `json:"started_at,omitempty"`
-	CompletedAt  *time.Time    `json:"completed_at,omitempty"`
-	DurationMs   int64         `json:"duration_ms,omitempty"`
+	State        string         `json:"state"` // pending | running | waiting_approval | waiting_external | succeeded | failed | skipped | unknown
+	Summary      string         `json:"summary,omitempty"`
+	OutputText   string         `json:"output_text,omitempty"`
+	Evidence     []EvidenceRef  `json:"evidence,omitempty"`
+	ActionID     string         `json:"action_id,omitempty"`
+	ApprovalID   string         `json:"approval_id,omitempty"`
+	TakeoverID   string         `json:"takeover_id,omitempty"`
+	ReceiptID    string         `json:"receipt_id,omitempty"`
+	ArtifactID   string         `json:"artifact_id,omitempty"`
+	SubRunID     string         `json:"sub_run_id,omitempty"`
+	ErrorCode    string         `json:"error_code,omitempty"`
+	ErrorMessage string         `json:"error_message,omitempty"`
+	StartedAt    *time.Time     `json:"started_at,omitempty"`
+	CompletedAt  *time.Time     `json:"completed_at,omitempty"`
+	DurationMs   int64          `json:"duration_ms,omitempty"`
 }
 
 type RunPlan struct {
@@ -529,7 +529,7 @@ type AutomationRule struct {
 	WorkspaceID          string                 `json:"workspace_id"`
 	GoalID               string                 `json:"goal_id,omitempty"`
 	Title                string                 `json:"title"`
-	ActionMode           string                 `json:"action_mode"` // reminder | task_run
+	ActionMode           string                 `json:"action_mode"`  // reminder | task_run
 	TriggerKind          string                 `json:"trigger_kind"` // once | daily | weekly | monthly | workdays | interval | condition
 	Timezone             string                 `json:"timezone"`     // IANA timezone e.g. Asia/Shanghai, America/New_York
 	DSTPolicy            string                 `json:"dst_policy"`   // preserve_wall_clock
@@ -587,19 +587,19 @@ type SkillStepTemplate struct {
 }
 
 type SkillVersion struct {
-	Version        string              `json:"version"` // e.g. "1.0.0" — immutable once published!
-	Description    string              `json:"description"`
-	InputSchema    []SkillParamSpec    `json:"input_schema"`
-	OutputFormat   string              `json:"output_format"` // docx | xlsx | md | briefing | calendar_event | email_draft
-	ToolScope      []string            `json:"tool_scope"`
-	MaxBudget      float64             `json:"max_budget"`
-	MaxSteps       int                 `json:"max_steps"`
-	Steps          []SkillStepTemplate `json:"steps"`
-	TestCases      []SkillTestCase     `json:"test_cases,omitempty"`
-	TestsPassed    bool                `json:"tests_passed"`
-	Published      bool                `json:"published"`
-	SourceRunID    string              `json:"source_run_id,omitempty"`
-	PublishedAt    time.Time           `json:"published_at"`
+	Version      string              `json:"version"` // e.g. "1.0.0" — immutable once published!
+	Description  string              `json:"description"`
+	InputSchema  []SkillParamSpec    `json:"input_schema"`
+	OutputFormat string              `json:"output_format"` // docx | xlsx | md | briefing | calendar_event | email_draft
+	ToolScope    []string            `json:"tool_scope"`
+	MaxBudget    float64             `json:"max_budget"`
+	MaxSteps     int                 `json:"max_steps"`
+	Steps        []SkillStepTemplate `json:"steps"`
+	TestCases    []SkillTestCase     `json:"test_cases,omitempty"`
+	TestsPassed  bool                `json:"tests_passed"`
+	Published    bool                `json:"published"`
+	SourceRunID  string              `json:"source_run_id,omitempty"`
+	PublishedAt  time.Time           `json:"published_at"`
 }
 
 type SkillRecord struct {
@@ -626,16 +626,16 @@ type DemoActionNode struct {
 }
 
 type DemoRecordingSession struct {
-	ID              string           `json:"id"`
-	WorkspaceID     string           `json:"workspace_id"`
-	Title           string           `json:"title"`
-	Status          string           `json:"status"` // recording | paused_secret | completed | discarded
-	Nodes           []DemoActionNode `json:"nodes"`
-	SkippedSecrets  int              `json:"skipped_secrets"`
-	PendingWrites   []string         `json:"pending_writes,omitempty"`
-	GeneratedSkill  string           `json:"generated_skill_id,omitempty"`
-	StartedAt       time.Time        `json:"started_at"`
-	CompletedAt     *time.Time       `json:"completed_at,omitempty"`
+	ID             string           `json:"id"`
+	WorkspaceID    string           `json:"workspace_id"`
+	Title          string           `json:"title"`
+	Status         string           `json:"status"` // recording | paused_secret | completed | discarded
+	Nodes          []DemoActionNode `json:"nodes"`
+	SkippedSecrets int              `json:"skipped_secrets"`
+	PendingWrites  []string         `json:"pending_writes,omitempty"`
+	GeneratedSkill string           `json:"generated_skill_id,omitempty"`
+	StartedAt      time.Time        `json:"started_at"`
+	CompletedAt    *time.Time       `json:"completed_at,omitempty"`
 }
 
 type SceneTemplate struct {

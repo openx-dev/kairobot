@@ -18,14 +18,14 @@ import (
 )
 
 var (
-	ErrEmergencyStopped  = errors.New("POLICY_DENIED: global emergency stop is active")
-	ErrApprovalMismatch  = errors.New("APPROVAL_MISMATCH: proposal_hash, revision, or nonce does not match")
-	ErrApprovalExpired   = errors.New("APPROVAL_EXPIRED: approval ticket has expired or was already consumed")
-	ErrBudgetExhausted   = errors.New("BUDGET_EXHAUSTED: run or parent budget limit reached")
-	ErrScopeRequired     = errors.New("SCOPE_REQUIRED: connector not connected or missing required scope")
-	ErrArtifactInvalid   = errors.New("ARTIFACT_INVALID: deliverable failed structural or checksum verification")
-	ErrTakeoverRequired  = errors.New("WAIT_EXTERNAL: site requires user authentication, MFA, or CAPTCHA verification")
-	ErrResourceLocked    = errors.New("RESOURCE_BUSY: workspace file is currently locked by another agent")
+	ErrEmergencyStopped = errors.New("POLICY_DENIED: global emergency stop is active")
+	ErrApprovalMismatch = errors.New("APPROVAL_MISMATCH: proposal_hash, revision, or nonce does not match")
+	ErrApprovalExpired  = errors.New("APPROVAL_EXPIRED: approval ticket has expired or was already consumed")
+	ErrBudgetExhausted  = errors.New("BUDGET_EXHAUSTED: run or parent budget limit reached")
+	ErrScopeRequired    = errors.New("SCOPE_REQUIRED: connector not connected or missing required scope")
+	ErrArtifactInvalid  = errors.New("ARTIFACT_INVALID: deliverable failed structural or checksum verification")
+	ErrTakeoverRequired = errors.New("WAIT_EXTERNAL: site requires user authentication, MFA, or CAPTCHA verification")
+	ErrResourceLocked   = errors.New("RESOURCE_BUSY: workspace file is currently locked by another agent")
 )
 
 // ---------------------------------------------------------------------------
@@ -75,11 +75,11 @@ type ApprovalTicketView struct {
 }
 
 type PolicyDecision struct {
-	Effect       string              `json:"effect"`     // PERMIT | REQUIRE_APPROVAL | REQUIRE_TAKEOVER | DENY
-	RiskLevel    string              `json:"risk_level"` // L0 | L1 | L2 | L3 | L4
-	ErrorCode    string              `json:"error_code,omitempty"`
-	Reason       string              `json:"reason"`
-	Approval     *ApprovalTicketView `json:"approval,omitempty"`
+	Effect    string              `json:"effect"`     // PERMIT | REQUIRE_APPROVAL | REQUIRE_TAKEOVER | DENY
+	RiskLevel string              `json:"risk_level"` // L0 | L1 | L2 | L3 | L4
+	ErrorCode string              `json:"error_code,omitempty"`
+	Reason    string              `json:"reason"`
+	Approval  *ApprovalTicketView `json:"approval,omitempty"`
 }
 
 type PolicyGate interface {
@@ -163,14 +163,14 @@ type ToolDispatcher interface {
 }
 
 type ArtifactBuildRequest struct {
-	WorkspaceID string              `json:"workspace_id"`
-	RunID       string              `json:"run_id"`
-	Format      string              `json:"format"` // md | docx | xlsx | csv | pdf
-	Title       string              `json:"title"`
-	BodyMD      string              `json:"body_md"`
-	Rows        [][]string          `json:"rows,omitempty"`
-	Evidence    []store.EvidenceRef `json:"evidence,omitempty"`
-	ForceCorrupt bool               `json:"force_corrupt,omitempty"` // for AT-09 negative gate test
+	WorkspaceID  string              `json:"workspace_id"`
+	RunID        string              `json:"run_id"`
+	Format       string              `json:"format"` // md | docx | xlsx | csv | pdf
+	Title        string              `json:"title"`
+	BodyMD       string              `json:"body_md"`
+	Rows         [][]string          `json:"rows,omitempty"`
+	Evidence     []store.EvidenceRef `json:"evidence,omitempty"`
+	ForceCorrupt bool                `json:"force_corrupt,omitempty"` // for AT-09 negative gate test
 }
 
 type ArtifactMetaView struct {
@@ -233,11 +233,11 @@ func canonicalProposalHash(in ActionProposalInput) string {
 }
 
 type DefaultPolicyGate struct {
-	mu          sync.Mutex
-	filePath    string
-	emergency   bool
-	stopReason  string
-	approvals   map[string]*ApprovalTicketView
+	mu         sync.Mutex
+	filePath   string
+	emergency  bool
+	stopReason string
+	approvals  map[string]*ApprovalTicketView
 }
 
 func NewDefaultPolicyGate(dataDir string) *DefaultPolicyGate {
@@ -548,10 +548,10 @@ func (g *DefaultPolicyGate) CheckOutboundDLP(target, payload string) (bool, stri
 // ---------------------------------------------------------------------------
 
 type DefaultBudgetGate struct {
-	mu          sync.Mutex
+	mu           sync.Mutex
 	workspaceCap float64
-	parentCaps  map[string]float64
-	entries     map[string]*BudgetLedgerEntry
+	parentCaps   map[string]float64
+	entries      map[string]*BudgetLedgerEntry
 }
 
 func NewDefaultBudgetGate(defaultWorkspaceCap float64) *DefaultBudgetGate {

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ==============================================================================
-# Stage 1: Pure-Go Static Builder (Zero CGO)
+# Stage 1: Pure-Go Static Builder (Zero CGO) — KairoBot Microkernel
 # ==============================================================================
 FROM golang:1.24-alpine AS builder
 
@@ -12,7 +12,7 @@ COPY internal ./internal
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/musegrokd ./cmd/musegrokd
 
 # ==============================================================================
-# Stage 2: Minimal Hardened Multi-Tenant Runtime
+# Stage 2: Minimal Hardened Multi-Tenant Runtime (8-Language Cloud + PWA)
 # ==============================================================================
 FROM alpine:3.20
 
@@ -20,7 +20,8 @@ RUN apk add --no-cache ca-certificates tzdata \
     && mkdir -p /data \
     && chmod 0700 /data
 
-ENV TZ=Asia/Shanghai \
+ENV TZ=UTC \
+    KAIROBOT_DEPLOY_MODE=cloud \
     XIAOLING_DEPLOY_MODE=cloud
 
 COPY --from=builder /out/musegrokd /usr/local/bin/musegrokd

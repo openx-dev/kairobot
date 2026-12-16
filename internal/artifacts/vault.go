@@ -132,17 +132,17 @@ type vaultDiskState struct {
 
 // Vault manages isolated per-run staging directories, deliverable quality gates, versioned storage, and tickets.
 type Vault struct {
-	mu               sync.RWMutex
-	rootDir          string
-	runsDir          string
-	blobsDir         string
-	indexFile        string
-	hmacSecret       []byte
-	maxRunBytes      int64
-	maxRunFiles      int
-	tickets          map[string]DownloadTicket
-	state            vaultDiskState
-	auditHook        AuditHook
+	mu          sync.RWMutex
+	rootDir     string
+	runsDir     string
+	blobsDir    string
+	indexFile   string
+	hmacSecret  []byte
+	maxRunBytes int64
+	maxRunFiles int
+	tickets     map[string]DownloadTicket
+	state       vaultDiskState
+	auditHook   AuditHook
 }
 
 // NewVault initializes the isolated ArtifactVault and per-run sandbox root inside baseDir.

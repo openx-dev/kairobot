@@ -1,6 +1,6 @@
 # 02 · 全栈技术架构深潜 (Architecture Deep Dive)
 
-本文档从系统分层、模块依赖、核心状态机、安全控制面、前端单页架构及 Android 原生宿主机制六个维度，完整拆解小灵助理 V7.0 的工程设计。
+本文档从系统分层、模块依赖、多语言国际化（`internal/i18n`）、核心状态机、安全控制面、前端单页架构及 Android 原生宿主机制等维度，完整拆解 **KairoBot v8.0** 的工程设计。
 
 ---
 
@@ -75,7 +75,8 @@ flowchart TB
 | `internal/knowledge` | `knowledge.Client` | 内置百科、全球双语新闻 RSS/API、实时金融行情、天气预报与网页正文干净抽取器。 |
 | `internal/workstation`| `workstation.Manager` | 管理隔离工作区文件读写锁（防止多专员并发写同一文件冲突）、绑定 `ConnectorHub` 与 `ArtifactVault`，并运行轻量级周期巡检调度。 |
 | `internal/sentinel` | `sentinel.Gatekeeper` | 文件路径规范化校验器（阻断 `../` 符号链接逃逸）与危险命令静态拦截器。 |
-| `internal/mcp` | `mcp.Server` | 完整实现 Model Context Protocol 服务端（支持最新 `/mcp` Streamable HTTP JSON-RPC 2.0 与兼容 `/sse` + `/messages`），允许 Cursor / Claude Desktop 等外部客户端安全调用小灵工具。 |
+| `internal/mcp` | `mcp.Server` | 完整实现 Model Context Protocol 服务端（支持最新 `/mcp` Streamable HTTP JSON-RPC 2.0 与兼容 `/sse` + `/messages`），允许 Cursor / Claude Desktop 等外部客户端安全调用 KairoBot 工具。 |
+| `internal/i18n` | `i18n` | 全栈 8 语种规范化、请求语言协商（`X-App-Lang` / `Accept-Language`）、输入语种混合检测与大模型目标语种回复指令生成。 |
 | `internal/openclaw` | `openclaw.Client` | 支持 Ed25519 设备密钥对签名认证的本地网关 WebSocket v3 协议客户端。 |
 | `internal/netfix` | `netfix.InitAndroidLinuxNetworking` | 解决 Android Linux 容器下 `/etc/resolv.conf` 缺失导致静态编译 Go 程序 DNS 解析失败的底层痛点，支持从 Android 原生 `ConnectivityManager` 动态同步活跃 DNS 服务器。 |
 
@@ -108,7 +109,7 @@ stateDiagram-v2
 ```
 
 **为什么 `UNKNOWN` 态对生产级 Agent 至关重要？**
-当 Agent 调用 `email.send` 把请求发出后遇到网络断开或网关 `504` 超时，此时邮件可能已经发出，也可能没有发出。普通框架如果做自动重试，会导致给客户连发两封一模一样的邮件；如果直接标失败，又会误导用户以为没发出去。小灵助理遇到此类提交后超时强制转入 **`UNKNOWN`** 态，冻结自动重试，并在界面提供「🔍 核对发送回执」按钮，通过 `action_id`（映射为确定性 `Message-ID`）向发件箱查询真实状态，严格保证 **At-Most-Once / Exactly-Once 外部副作用**。
+当 Agent 调用 `email.send` 把请求发出后遇到网络断开或网关 `504` 超时，此时邮件可能已经发出，也可能没有发出。普通框架如果做自动重试，会导致给客户连发两封一模一样的邮件；如果直接标失败，又会误导用户以为没发出去。KairoBot 遇到此类提交后超时强制转入 **`UNKNOWN`** 态，冻结自动重试，并在界面提供「🔍 核对发送回执」按钮，通过 `action_id`（映射为确定性 `Message-ID`）向发件箱查询真实状态，严格保证 **At-Most-Once / Exactly-Once 外部副作用**。
 
 ---
 
@@ -126,7 +127,7 @@ stateDiagram-v2
 
 ## 5. 核心机制三：Android 原生宿主与端侧离线语音引擎 (`android-app/`)
 
-在 Android 真机上运行时，小灵助理并非套壳远程网页，而是**把整套 Linux/Android `arm64` 守护引擎装进了手机本地应用沙箱**：
+在 Android 真机上运行时，KairoBot 并非套壳远程网页，而是**把整套 Linux/Android `arm64` 守护引擎装进了手机本地应用沙箱**（同时原生内置 8 语种资源与 `locales_config.xml` 系统级分应用语言偏好）：
 
 1. **二进制免解压执行技巧 (`libmusegrokd.so`)**：
    Android 10+ (`targetSdk >= 29`) 禁止应用从可写数据目录直接 `execve` 二进制文件（`W^X` 安全限制），但允许执行 APK 安装时由系统解压到只读 `nativeLibraryDir` 下的 `.so` 文件。因此构建脚本将 Go 静态编译产物命名为 `jniLibs/arm64-v8a/libmusegrokd.so`（配合 `useLegacyPackaging = true`），由 `MuseGrokDaemonService` 通过 `ProcessBuilder` 直接在本地拉起并附加看门狗自动重启。

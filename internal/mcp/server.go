@@ -102,6 +102,9 @@ func (s *Server) authorizeMCP(w http.ResponseWriter, r *http.Request, allowQuery
 		got = strings.TrimSpace(authHdr[7:])
 	}
 	if got == "" {
+		got = strings.TrimSpace(r.Header.Get("X-Kairobot-Token"))
+	}
+	if got == "" {
 		got = strings.TrimSpace(r.Header.Get("X-Xiaoling-Token"))
 	}
 	if got == "" && allowQueryToken {
@@ -110,7 +113,7 @@ func (s *Server) authorizeMCP(w http.ResponseWriter, r *http.Request, allowQuery
 	if len(got) == len(want) && subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1 {
 		return true
 	}
-	w.Header().Set("WWW-Authenticate", `Bearer realm="xiaoling-mcp"`)
+	w.Header().Set("WWW-Authenticate", `Bearer realm="kairobot-mcp"`)
 	writeJSON(w, r, http.StatusUnauthorized, rpcErr(nil, -32001, "AUTH_REQUIRED: valid Bearer AuthToken is required to access MCP"))
 	return false
 }
@@ -340,10 +343,10 @@ func (s *Server) dispatchRPC(ctx context.Context, r *http.Request, req JSONRPCRe
 					"resources": map[string]any{"listChanged": true},
 				},
 				"serverInfo": map[string]any{
-					"name":    "xiaoling-assistant-mcp",
-					"version": "5.0.0",
+					"name":    "kairobot-mcp",
+					"version": "8.0.0",
 				},
-				"instructions": "小灵助理 V5.0 (Muse × Grok 级国际化个人智能体引擎)，提供全球+国内实时双语情报检索、单篇新闻 AI 深度解读、四专家并行会诊、本地隔离工作站、系统级定时追踪、长期记忆档案与 Sentinel 安全审批。",
+				"instructions": "KairoBot (Sovereign Multilingual Personal AI Agent OS) — provides global live intelligence, deep article interpretation, multi-agent specialist council, isolated workspace deliverables, durable automations, memory sovereignty, and L3 cryptographic approvals.",
 			},
 		}, true
 
@@ -385,7 +388,7 @@ func (s *Server) dispatchRPC(ctx context.Context, r *http.Request, req JSONRPCRe
 			ID:      req.ID,
 			Result: map[string]any{
 				"prompts": []map[string]any{
-					{"name": "xiaoling_soul", "description": "导出当前小灵助理激活人格与长期记忆档案提示词"},
+					{"name": "kairobot_soul", "description": "Export KairoBot active persona & long-term memory dossier prompt"},
 					{"name": "muse_daily_briefing", "description": "结合本机长期记忆、追踪动态与全球科技热点生成私人早间简报"},
 				},
 			},
@@ -405,7 +408,7 @@ func (s *Server) dispatchRPC(ctx context.Context, r *http.Request, req JSONRPCRe
 			JSONRPC: "2.0",
 			ID:      req.ID,
 			Result: map[string]any{
-				"description": "Xiaoling Dynamic Prompt",
+				"description": "KairoBot Dynamic Prompt",
 				"messages": []map[string]any{
 					{"role": "user", "content": map[string]any{"type": "text", "text": promptText}},
 				},
@@ -894,7 +897,7 @@ func setLocalCORS(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Vary", "Origin")
 	}
 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Xiaoling-Token, X-Workspace-Id, Mcp-Session-Id, Accept")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Kairobot-Token, X-Xiaoling-Token, X-Workspace-Id, X-App-Lang, Mcp-Session-Id, Accept")
 	w.Header().Set("Access-Control-Expose-Headers", "Mcp-Session-Id")
 }
 

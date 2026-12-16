@@ -78,7 +78,7 @@ func NewManager(workspaceDir string, gk *sentinel.Gatekeeper, st *store.Engine, 
 	}
 	readmePath := filepath.Join(workspaceDir, "README.md")
 	if _, err := os.Stat(readmePath); os.IsNotExist(err) {
-		_ = os.WriteFile(readmePath, []byte("# 小灵助理 本地数字工作台\n\n- `artifacts/`：深度研究报告、新闻深度解读与追踪汇编\n- `snapshots/`：精读原文存档\n- `notes/`：个人结构化笔记\n"), 0o644)
+		_ = os.WriteFile(readmePath, []byte("# KairoBot Sovereign Workspace\n\n- `artifacts/`: Deep research reports, verified DOCX/XLSX deliverables & digests\n- `snapshots/`: Saved full-text article snapshots\n- `notes/`: Structured personal notes\n"), 0o644)
 	}
 	vault, err := artifacts.NewVault(workspaceDir)
 	if err != nil {

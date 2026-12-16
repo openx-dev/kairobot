@@ -83,7 +83,6 @@ func TestStoreDeepCopyConcurrencyAndCorruptBackup(t *testing.T) {
 	}
 }
 
-
 func TestV7SovereignMemoryConflictTimezoneAndBranching(t *testing.T) {
 	tmp := t.TempDir()
 	eng, err := NewEngine(tmp)

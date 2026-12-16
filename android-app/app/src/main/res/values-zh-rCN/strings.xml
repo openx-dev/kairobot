@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KairoBot</string>
+    <string name="ch_daemon_name">KairoBot 后台守护引擎</string>
+    <string name="ch_daemon_desc">零闲置耗电锁维持 KairoBot 任务调度与离线语音就绪</string>
+    <string name="ch_approvals_name">高敏审批与人工接管请求</string>
+    <string name="ch_approvals_desc">L3 外部动作逐次加密审批单及验证码/登录人工接管提醒</string>
+    <string name="ch_runs_name">后台委托任务进度与交付</string>
+    <string name="ch_runs_desc">后台异步任务完成、部分交付、异常与回执核验通知</string>
+    <string name="ch_goals_name">长期目标、每日简报与自动化建议</string>
+    <string name="ch_goals_desc">长期目标复盘、多日随行提醒与低干扰主动服务建议</string>
+    <string name="fgs_title">KairoBot · 主权个人 AI 操作系统在线</string>
+    <string name="fgs_sub_active">正在后台推进 %1$d 项委托任务 · 关屏防冻结保护中</string>
+    <string name="fgs_sub_idle">待机零唤醒锁 · 端侧大模型与离线语音就绪</string>
+    <string name="notif_default_title">KairoBot 通知</string>
+    <string name="notif_pub_approval">您有一项待确认操作，解锁后查看详情</string>
+    <string name="notif_pub_goal">KairoBot 有一条新的主动建议或简报</string>
+    <string name="notif_pub_run">后台委托任务状态已更新，解锁后查看</string>
+    <string name="battery_unrestricted_hint">请在系统设置 -> 电池中将 KairoBot 设为无限制</string>
+    <string name="biometric_default_title">KairoBot · 高风险操作确认</string>
+    <string name="calendar_display_name">KairoBot 日程</string>
+    <string name="share_deliverable_title">分享 KairoBot 交付物</string>
+    <string name="alarm_default_label">KairoBot 提醒</string>
+    <string name="timer_default_label">KairoBot 倒计时</string>
+    <string name="recovery_title">KairoBot · 连接恢复</string>
+    <string name="recovery_badge">☁️ 远端云服务暂不可达</string>
+    <string name="recovery_h1">无法连接到 KairoBot 远端服务器</string>
+    <string name="recovery_desc">当前处于「远端云端同步模式」，请检查手机网络或云服务器状态；您也可以一键切回本机离线独立模式。</string>
+    <string name="recovery_retry">↻ 重新连接远端服务器</string>
+    <string name="recovery_local">📱 一键切回本机离线独立模式</string>
+</resources>

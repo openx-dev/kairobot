@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"musegrok-local-linux/internal/i18n"
 	"musegrok-local-linux/internal/intel"
 	"musegrok-local-linux/internal/knowledge"
 	"musegrok-local-linux/internal/store"
@@ -319,7 +320,7 @@ func buildDayServiceActions(planTitle, dest string, day store.JourneyDayPlan, to
 		ID:      shortID("svc"),
 		Kind:    "set_alarm",
 		Label:   alarmLbl,
-		Payload: fmt.Sprintf("小灵随行提醒：Day %d %s", day.DayIndex, day.Title),
+		Payload: fmt.Sprintf("KairoBot Companion: Day %d %s", day.DayIndex, day.Title),
 		Hour:    alarmHr,
 		Minute:  alarmMin,
 	})
@@ -470,7 +471,7 @@ func (o *Orchestrator) CreateAndBootstrapJourney(
 		if notify != nil {
 			notify("stage", fmt.Sprintf("正在由手机内置 DeepSeek 为您定制 %d 天分阶段随行计划与每日服务清单…", inReq.TotalDays))
 		}
-		sysPrompt := `你是「小灵助理 · Muse 首席随行管家」。请根据用户的出行/目标需求、实时天气与个人偏好档案，定制一份高可执行性、顺路不折腾、每天提供差异化管家服务的多日随行计划。
+		sysPrompt := `你是「KairoBot · Muse 首席随行管家」。请根据用户的出行/目标需求、实时天气与个人偏好档案，定制一份高可执行性、顺路不折腾、每天提供差异化管家服务的多日随行计划。` + i18n.PromptDirective(i18n.EffectiveReplyLang(inReq.Destination+" "+inReq.Preferences, i18n.FromContext(ctx))) + `
 严格只输出合法 JSON 对象（绝不要输出 Markdown 代码块标记或多余文字），JSON 结构如下：
 {
   "title": "简明计划标题（如：京都 4 日人文慢游随行计划）",
@@ -670,7 +671,7 @@ func fallbackDayPlan(dest, kind string, dayIdx, totalDays int, dateStr, role str
 			Title:       fmt.Sprintf("第 %d 天核心执行与打卡复盘", dayIdx),
 			Morning:     "晨间状态唤醒与今日核心指标确认，完成首阶段 30 分钟专注动作。",
 			Afternoon:   "午间节奏把控与关键补给核查，避免中途疲劳掉线。",
-			Evening:     "晚间 15 分钟复盘今日完成度，由小灵助理动态微调明日强度。",
+			Evening:     "晚间 15 分钟复盘今日完成度，由 KairoBot 动态微调明日强度。",
 			DiningPicks: []string{"高蛋白清爽均衡正餐，控制精制糖与夜宵摄入"},
 			LocalTips:   []string{"完成比完美更重要，若遇突发事务可一键切换 15 分钟轻量保底版"},
 			PlanB:       "时间紧张时执行 15 分钟极简核心动作，保持连续不断签。",
@@ -802,12 +803,12 @@ func (o *Orchestrator) GenerateJourneyDailyFollowUp(
 	var briefing string
 	llmCfg := o.store.GetLLMConfig()
 	if canInvokeLLM(llmCfg) {
-		sysPrompt := `你是「小灵助理 · Muse 专属随行管家」。你正在用户的多日行程/目标期间每天主动跟进，为不同天数阶段提供截然不同、贴心周全的当期专属服务：
+		sysPrompt := `你是「KairoBot · Muse 专属随行管家」。你正在用户的多日行程/目标期间每天主动跟进，为不同天数阶段提供截然不同、贴心周全的当期专属服务：
 - 若当前为【行前筹备 Day 0】：重点核查实时目的地天气穿衣、未勾选的必带证件物品、往返票务酒店确认与明早出发闹钟；
 - 若当前为【Day 1 抵达首日】：重点提供机场/车站接驳指引、寄存行李贴士、首日下午不赶路的适应动线与第一顿地道晚餐推荐；
 - 若当前为【中间深度游览日】：重点提供今日错峰入园提醒、早中晚顺路导航动线、结合忌口的餐厅推荐、实时天气雨具提示与雨天/疲惫 Plan B；
 - 若当前为【最后一天返程收官日】：重点提供退房防遗漏清点（证件/充电器）、正宗伴手礼防坑指南、以及去机场/高铁站的预留出发时间！
-请用温暖干练的 Markdown 输出（350~550字干货，含清晰小标题与勾选要点），直接给机主最实用的当日行动指引！`
+请用温暖干练的 Markdown 输出（350~550字干货，含清晰小标题与勾选要点），直接给用户最实用的当日行动指引！` + i18n.PromptDirective(i18n.FromContext(ctx))
 
 		var localAlerts strings.Builder
 		for i, n := range localNews {
@@ -951,7 +952,7 @@ func (o *Orchestrator) ReplanJourneyDay(
 	}
 	var parsed replanSchema
 	if canInvokeLLM(llmCfg) {
-		sys := `你是「小灵助理 · Muse 随行应变管家」。机主在旅途/计划执行中提出了临时变更需求（如降雨改室内、体力累了改轻松慢游、或临时更换目的地景点）。
+		sys := `你是「KairoBot · Muse 随行应变管家」。用户在旅途/计划执行中提出了临时变更需求（如降雨改室内、体力累了改轻松慢游、或临时更换目的地景点）。` + i18n.PromptDirective(i18n.EffectiveReplyLang(changeRequest, i18n.FromContext(ctx))) + `
 请基于原定当日安排与机主偏好，动态重排这一天的行程，严格只输出纯 JSON 对象（不要包含 Markdown 代码块包裹）：
 {
   "title": "调整后的当日主题",

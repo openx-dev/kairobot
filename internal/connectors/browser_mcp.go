@@ -66,13 +66,13 @@ func MaskBrowserSensitiveText(raw string) string {
 
 // ControlledWebResult holds either extracted clean page state or a required TakeoverSession.
 type ControlledWebResult struct {
-	URL            string           `json:"url"`
-	Title          string           `json:"title"`
-	Markdown       string           `json:"markdown"`
-	FetchedAt      string           `json:"fetched_at"`
-	UntrustedTag   string           `json:"untrusted_tag"` // Always marked untrusted external data (SEC-01)
-	Takeover       *TakeoverSession `json:"takeover,omitempty"`
-	CommandEpoch   int              `json:"command_epoch"`
+	URL          string           `json:"url"`
+	Title        string           `json:"title"`
+	Markdown     string           `json:"markdown"`
+	FetchedAt    string           `json:"fetched_at"`
+	UntrustedTag string           `json:"untrusted_tag"` // Always marked untrusted external data (SEC-01)
+	Takeover     *TakeoverSession `json:"takeover,omitempty"`
+	CommandEpoch int              `json:"command_epoch"`
 }
 
 func defaultSitePolicy() SitePolicy {
@@ -81,9 +81,9 @@ func defaultSitePolicy() SitePolicy {
 			"metadata.google.internal": "禁止访问云厂商内部元数据端点",
 		},
 		RequireTakeoverDomains: map[string]string{
-			"alipay.com":     "支付与金融站点强制转由机主本人操作 (VM-05)",
+			"alipay.com":        "支付与金融站点强制转由机主本人操作 (VM-05)",
 			"pay.weixin.qq.com": "微信支付页面强制转由机主本人操作 (VM-05)",
-			"paypal.com":     "跨境支付站点强制转由机主本人操作 (VM-05)",
+			"paypal.com":        "跨境支付站点强制转由机主本人操作 (VM-05)",
 		},
 	}
 }
@@ -144,7 +144,7 @@ func (h *Hub) ControlledBrowse(ctx context.Context, workspaceID, runID, targetUR
 		if err != nil {
 			return nil, err
 		}
-		req.Header.Set("User-Agent", "XiaolingControlledBrowser/7.0")
+		req.Header.Set("User-Agent", "KairoBotControlledBrowser/8.0")
 		resp, err := hc.Do(req)
 		if err != nil {
 			return nil, &ConnectorError{
@@ -269,11 +269,11 @@ func (h *Hub) ListTakeovers(workspaceID string, onlyWaiting bool) []*TakeoverSes
 
 // ExternalMCPToolSpec declares a single approved tool on a managed external MCP/REST connector (CON-05, ECO-02).
 type ExternalMCPToolSpec struct {
-	Name            string         `json:"name"`
-	Description     string         `json:"description"`
-	RiskLevel       string         `json:"risk_level"` // L0 | L1 | L2 | L3 (L4 rejected!)
-	InputSchemaJSON string         `json:"input_schema_json"`
-	PinnedSchemaSHA string         `json:"pinned_schema_sha"`
+	Name            string `json:"name"`
+	Description     string `json:"description"`
+	RiskLevel       string `json:"risk_level"` // L0 | L1 | L2 | L3 (L4 rejected!)
+	InputSchemaJSON string `json:"input_schema_json"`
+	PinnedSchemaSHA string `json:"pinned_schema_sha"`
 }
 
 // ExternalMCPConn represents a registered remote MCP/REST connector with pinned schemas & domain allowlist (CON-05, ECO-02).

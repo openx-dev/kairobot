@@ -52,10 +52,14 @@ func genTraceID() string {
 }
 
 func qaFaultsAllowed(r *http.Request) bool {
-	if os.Getenv("XIAOLING_ENABLE_QA_FAULTS") == "1" {
+	if os.Getenv("KAIROBOT_ENABLE_QA_FAULTS") == "1" || os.Getenv("XIAOLING_ENABLE_QA_FAULTS") == "1" {
 		return true
 	}
-	return r != nil && isLoopbackRemote(r.RemoteAddr) && strings.TrimSpace(r.Header.Get("X-Xiaoling-QA-Faults")) == "1"
+	if r == nil || !isLoopbackRemote(r.RemoteAddr) {
+		return false
+	}
+	return strings.TrimSpace(r.Header.Get("X-Kairobot-QA-Faults")) == "1" ||
+		strings.TrimSpace(r.Header.Get("X-Xiaoling-QA-Faults")) == "1"
 }
 
 func (c *Console) resolveArtifactOwnerWorkspace(artID, callerWs string) string {
@@ -260,13 +264,13 @@ func (c *Console) handleV1Profile(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		prof := c.store.GetProfile()
 		writeJSON(w, r, http.StatusOK, map[string]any{
-			"user_id":    prof.UserID,
-			"nickname":   nonEmptyV1(prof.PreferredAddress, prof.DisplayName, "机主"),
-			"timezone":   nonEmptyV1(prof.Timezone, "Asia/Shanghai"),
-			"language":   nonEmptyV1(prof.Language, "zh-CN"),
-			"onboarded":  prof.OnboardingCompleted,
-			"privacy":    prof.Privacy,
-			"profile":    prof,
+			"user_id":   prof.UserID,
+			"nickname":  nonEmptyV1(prof.PreferredAddress, prof.DisplayName, "机主"),
+			"timezone":  nonEmptyV1(prof.Timezone, "Asia/Shanghai"),
+			"language":  nonEmptyV1(prof.Language, "zh-CN"),
+			"onboarded": prof.OnboardingCompleted,
+			"privacy":   prof.Privacy,
+			"profile":   prof,
 		})
 		return
 	}
@@ -487,7 +491,7 @@ func (c *Console) handleV1PrivacyExport(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if r.URL.Query().Get("download") == "1" {
-		fname := fmt.Sprintf("xiaoling_v7_export_%s.json", wsID)
+		fname := fmt.Sprintf("kairobot_export_%s.json", wsID)
 		setLocalCORS(w, r)
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q; filename*=UTF-8''%s", fname, url.PathEscape(fname)))
@@ -578,9 +582,9 @@ func (c *Console) handleV1Today(w http.ResponseWriter, r *http.Request) {
 		"stepx_gateway_detected": stepxDetected,
 		"needs_byok_setup":       needsBYOK,
 		"workspace_id":           dash.WorkspaceID,
-		"emergency_stopped":  dash.EmergencyStopped || (c.policyEngine != nil && c.policyEngine.GetKillSwitchStatus().Active),
-		"pending_approvals":  c.decorateApprovalSlice(wsID, dash.PendingApprovals),
-		"pending_takeovers":  dash.PendingTakeovers,
+		"emergency_stopped":      dash.EmergencyStopped || (c.policyEngine != nil && c.policyEngine.GetKillSwitchStatus().Active),
+		"pending_approvals":      c.decorateApprovalSlice(wsID, dash.PendingApprovals),
+		"pending_takeovers":      dash.PendingTakeovers,
 		"briefing": map[string]any{
 			"generated_at":     dash.Briefing.GeneratedAt,
 			"timezone":         dash.Briefing.Timezone,
@@ -613,6 +617,10 @@ func (c *Console) handleV1BriefingGenerate(w http.ResponseWriter, r *http.Reques
 		Timezone string `json:"timezone"`
 	}
 	_ = decodeBodyLimit(r, &body, 32*1024)
+	// Force a fresh live IMAP pull when user explicitly requests briefing regeneration
+	if c.workstation != nil && c.workstation.ConnectorHub() != nil {
+		_, _ = c.workstation.ConnectorHub().SearchEmailThreads(wsID, "", connectors.EmailFilter{Limit: 15, ForceLive: true})
+	}
 	card := c.v7Runtime.GenerateGroundedBriefing(r.Context(), wsID, nonEmptyV1(body.Timezone, "Asia/Shanghai"))
 	var md strings.Builder
 	md.WriteString("### " + card.Headline + "\n\n")
@@ -645,18 +653,30 @@ func (c *Console) handleV1BriefingGenerate(w http.ResponseWriter, r *http.Reques
 }
 
 func (c *Console) handleV1Notifications(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
 	wsID := c.callerWorkspace(r)
+	if c.v7Runtime != nil {
+		c.v7Runtime.ReconcileStaleAttentionRuns(wsID)
+	}
 	cat := r.URL.Query().Get("category")
-	unread := r.URL.Query().Get("unread") == "1"
+	unread := r.URL.Query().Get("unread") == "1" || strings.EqualFold(r.URL.Query().Get("unread"), "true")
 	items, err := c.store.ListNotifications(wsID, cat, unread)
 	if err != nil {
 		c.mapAndWriteErr(w, r, err)
 		return
 	}
+	allUnread, uErr := c.store.ListNotifications(wsID, "all", true)
 	unreadCnt := 0
-	for _, it := range items {
-		if !it.Read {
-			unreadCnt++
+	if uErr == nil {
+		unreadCnt = len(allUnread)
+	} else {
+		for _, it := range items {
+			if !it.Read {
+				unreadCnt++
+			}
 		}
 	}
 	writeJSON(w, r, http.StatusOK, map[string]any{
@@ -667,18 +687,36 @@ func (c *Console) handleV1Notifications(w http.ResponseWriter, r *http.Request) 
 }
 
 func (c *Console) handleV1NotificationsRead(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost && r.Method != http.MethodPatch {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
 	wsID := c.callerWorkspace(r)
 	var body struct {
-		IDs []string `json:"ids"`
-		ID  string   `json:"id"`
-		All bool     `json:"all"`
+		IDs            []string `json:"ids"`
+		ID             string   `json:"id"`
+		NotificationID string   `json:"notification_id"`
+		All            bool     `json:"all"`
+		MarkAll        bool     `json:"mark_all"`
 	}
 	_ = decodeBodyLimit(r, &body, 32*1024)
 	if body.ID != "" {
 		body.IDs = append(body.IDs, body.ID)
 	}
-	n := c.store.MarkNotificationsRead(wsID, body.IDs, body.All)
-	writeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "marked": n})
+	if body.NotificationID != "" {
+		body.IDs = append(body.IDs, body.NotificationID)
+	}
+	if qID := strings.TrimSpace(r.URL.Query().Get("id")); qID != "" {
+		body.IDs = append(body.IDs, qID)
+	}
+	markAll := body.All || body.MarkAll || r.URL.Query().Get("all") == "1"
+	n := c.store.MarkNotificationsRead(wsID, body.IDs, markAll)
+	allUnread, _ := c.store.ListNotifications(wsID, "all", true)
+	writeJSON(w, r, http.StatusOK, map[string]any{
+		"ok":           true,
+		"marked":       n,
+		"unread_count": len(allUnread),
+	})
 }
 
 // ============================================================================
@@ -741,17 +779,11 @@ func (c *Console) handleV1Threads(w http.ResponseWriter, r *http.Request) {
 		})
 	case http.MethodPost:
 		var body struct {
-			Title string `json:"title"`
+			Title     string `json:"title"`
+			ProjectID string `json:"project_id"`
 		}
 		_ = decodeBodyLimit(r, &body, 32*1024)
-		_, th, _, err := c.store.PostMessageIdempotent(store.PostMessageInput{
-			WorkspaceID: wsID,
-			ThreadID:    "th_" + fmt.Sprintf("%d", time.Now().UnixNano()),
-			ThreadTitle: nonEmptyV1(body.Title, "新委托会话"),
-			ClientUUID:  genTraceID(),
-			Role:        "system",
-			Content:     "",
-		})
+		th, err := c.store.CreateWorkspaceThread(wsID, "", nonEmptyV1(body.Title, "新委托会话"), body.ProjectID)
 		if err != nil {
 			c.mapAndWriteErr(w, r, err)
 			return
@@ -1131,7 +1163,7 @@ func (c *Console) resolveApprovalAccount(wsID, connectorID, current string, para
 			}
 		}
 	}
-	return nonEmptyV1(acct, "owner@xiaoling.local")
+	return nonEmptyV1(acct, "owner@kairobot.local")
 }
 
 func (c *Console) decorateApprovalView(wsID string, tv v7rt.ApprovalTicketView) v7rt.ApprovalTicketView {
@@ -1317,6 +1349,9 @@ func (c *Console) handleV1Runs(w http.ResponseWriter, r *http.Request) {
 		if stFilter == "" {
 			stFilter = r.URL.Query().Get("status")
 		}
+		if c.v7Runtime != nil {
+			c.v7Runtime.ReconcileStaleAttentionRuns(wsID)
+		}
 		q := r.URL.Query().Get("q")
 		runs, total, err := c.store.ListRuns(wsID, stFilter, "", q, 0, 100)
 		if err != nil {
@@ -1336,20 +1371,20 @@ func (c *Console) handleV1Runs(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var body struct {
-			Goal                      string   `json:"goal"`
-			Title                     string   `json:"title"`
-			ThreadID                  string   `json:"thread_id"`
-			Mode                      string   `json:"mode"`
-			ParentRunID               string   `json:"parent_run_id"`
-			MaxBudget                 float64  `json:"max_budget"`
-			ReserveBudget             float64  `json:"reserve_budget"`
-			EstimatedCost             float64  `json:"estimated_cost"`
-			StartPaused               bool     `json:"start_paused"`
-			SimulatePostSendTimeout   bool     `json:"simulate_post_send_timeout"`
-			FaultInjection            string   `json:"fault_injection"`
-			SimulateInflightExternal  bool     `json:"simulate_inflight_external"`
-			Deliverables              []string `json:"deliverables"`
-			ActionProposal            *struct {
+			Goal                     string   `json:"goal"`
+			Title                    string   `json:"title"`
+			ThreadID                 string   `json:"thread_id"`
+			Mode                     string   `json:"mode"`
+			ParentRunID              string   `json:"parent_run_id"`
+			MaxBudget                float64  `json:"max_budget"`
+			ReserveBudget            float64  `json:"reserve_budget"`
+			EstimatedCost            float64  `json:"estimated_cost"`
+			StartPaused              bool     `json:"start_paused"`
+			SimulatePostSendTimeout  bool     `json:"simulate_post_send_timeout"`
+			FaultInjection           string   `json:"fault_injection"`
+			SimulateInflightExternal bool     `json:"simulate_inflight_external"`
+			Deliverables             []string `json:"deliverables"`
+			ActionProposal           *struct {
 				ConnectorID  string         `json:"connector_id"`
 				ConnectionID string         `json:"connection_id"`
 				Tool         string         `json:"tool"`
@@ -1785,12 +1820,12 @@ func (c *Console) handleV1Agents(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, r, http.StatusOK, map[string]any{"agents": agents, "items": agents})
 	case http.MethodPost:
 		var body struct {
-			Name          string   `json:"name"`
-			Title         string   `json:"title"`
-			Role          string   `json:"role"`
-			SystemPrompt  string   `json:"system_prompt"`
-			Responsibility string  `json:"responsibility"`
-			ToolAllowlist []string `json:"tool_allowlist"`
+			Name           string   `json:"name"`
+			Title          string   `json:"title"`
+			Role           string   `json:"role"`
+			SystemPrompt   string   `json:"system_prompt"`
+			Responsibility string   `json:"responsibility"`
+			ToolAllowlist  []string `json:"tool_allowlist"`
 		}
 		_ = decodeBodyLimit(r, &body, 64*1024)
 		nm := nonEmptyV1(body.Name, body.Title)
@@ -1894,8 +1929,27 @@ func (c *Console) handleV1Grants(w http.ResponseWriter, r *http.Request) {
 
 func (c *Console) handleV1Approvals(w http.ResponseWriter, r *http.Request) {
 	wsID := c.callerWorkspace(r)
+	if c.v7Runtime != nil {
+		c.v7Runtime.ReconcileStaleAttentionRuns(wsID)
+	}
 	status := r.URL.Query().Get("status")
-	list := c.decorateApprovalSlice(wsID, c.v7Runtime.Policy().ListApprovals(wsID, status))
+	raw := c.v7Runtime.Policy().ListApprovals(wsID, status)
+	if strings.EqualFold(status, "pending") {
+		filtered := make([]v7rt.ApprovalTicketView, 0, len(raw))
+		for _, ap := range raw {
+			if ap.RunID != "" {
+				if rn, err := c.store.GetRun(wsID, ap.RunID); err == nil && rn != nil && rn.State.IsTerminal() {
+					continue
+				}
+			}
+			filtered = append(filtered, ap)
+		}
+		raw = filtered
+	}
+	list := c.decorateApprovalSlice(wsID, raw)
+	if list == nil {
+		list = []v7rt.ApprovalTicketView{}
+	}
 	writeJSON(w, r, http.StatusOK, map[string]any{"approvals": list, "items": list})
 }
 
@@ -2765,7 +2819,7 @@ func (c *Console) handleV1Connections(w http.ResponseWriter, r *http.Request) {
 		if len(scopes) == 0 {
 			scopes = []string{"read", "draft"}
 		}
-		acct := nonEmptyV1(body.Account, body.Username, "owner@xiaoling.local")
+		acct := nonEmptyV1(body.Account, body.Username, "owner@kairobot.local")
 		secretPayload := body.Secret
 		var meta map[string]string
 		var probeRes *connectors.EmailProbeResult
@@ -2903,7 +2957,7 @@ func (c *Console) handleV1EmailInbox(w http.ResponseWriter, r *http.Request) {
 	}
 	wsID := c.callerWorkspace(r)
 	hub := c.workstation.ConnectorHub()
-	threads, err := hub.SearchEmailThreads(wsID, "", connectors.EmailFilter{Limit: 15})
+	threads, err := hub.SearchEmailThreads(wsID, "", connectors.EmailFilter{Limit: 15, ForceLive: true})
 	if err != nil {
 		c.mapAndWriteErr(w, r, err)
 		return

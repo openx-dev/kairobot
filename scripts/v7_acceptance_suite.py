@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-XiaoLing Assistant V7.0 (小灵助理 V7.0) — Independent Release Acceptance & Security Red-Team Suite
+KairoBot — Independent Release Acceptance, Multilingual & Security Red-Team Suite
 Covers:
   - All 10 PRD Section 36 Release Hard Gates (AT-01 .. AT-10)
   - All 3 Core PRD End-to-End Journeys (Sec 30 Daily Briefing + Email Draft,
@@ -257,6 +257,27 @@ class AcceptanceRunner:
             "0.3 UI HTML wires S06 cryptographic approval sheet (zero window.confirm), Share triage, Deep-link & Kill Switch",
             has_s06_sheet and no_window_confirm and has_collab_hooks,
             f"s06={has_s06_sheet}, no_confirm={no_window_confirm}, hooks={has_collab_hooks}",
+        )
+
+        expected_langs = ("en-US", "zh-CN", "zh-TW", "ja-JP", "ko-KR", "es-ES", "fr-FR", "de-DE")
+        hz_langs = tuple(hz.get("supported_languages") or ()) if isinstance(hz, dict) else ()
+        has_all_8_ui = all(lg in html_str for lg in expected_langs) and ("KairoBot" in html_str) and ("小灵助理" not in html_str)
+        _, b_en, _ = self.request("POST", "/api/v1/briefing/generate", {"timezone": "UTC"}, headers={"X-App-Lang": "en-US"})
+        _, b_ja, _ = self.request("POST", "/api/v1/briefing/generate", {"timezone": "Asia/Tokyo"}, headers={"X-App-Lang": "ja-JP"})
+        _, b_es, _ = self.request("POST", "/api/v1/briefing/generate", {"timezone": "Europe/Madrid"}, headers={"X-App-Lang": "es-ES"})
+        h_en = ((b_en or {}).get("briefing") or {}).get("headline", "")
+        h_ja = ((b_ja or {}).get("briefing") or {}).get("headline", "")
+        h_es = ((b_es or {}).get("briefing") or {}).get("headline", "")
+        self.check(
+            "0.4 KairoBot international rebrand (zero 小灵助理) + 8-language UI & X-App-Lang backend localization",
+            isinstance(hz, dict)
+            and hz.get("brand") == "KairoBot"
+            and set(expected_langs).issubset(set(hz_langs))
+            and has_all_8_ui
+            and ("Today:" in h_en)
+            and ("本日の予定" in h_ja)
+            and ("Hoy:" in h_es),
+            f"brand={hz.get('brand') if isinstance(hz, dict) else ''}, langs={len(hz_langs)}, en='{h_en}', ja='{h_ja}', es='{h_es}'",
         )
 
     # =========================================================================

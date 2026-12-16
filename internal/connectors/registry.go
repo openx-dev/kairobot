@@ -55,23 +55,23 @@ type CatalogEntry struct {
 
 // Connection represents an authorized connector instance bound to a Workspace (CON-02..04, Sec 28).
 type Connection struct {
-	ID                  string     `json:"connection_id"`
-	WorkspaceID         string     `json:"workspace_id"`
-	Provider            string     `json:"provider"`
-	AccountLabel        string     `json:"account"`
-	Scopes              []string   `json:"scopes"`               // granular: read | draft | create | modify | send | delete
+	ID                  string            `json:"connection_id"`
+	WorkspaceID         string            `json:"workspace_id"`
+	Provider            string            `json:"provider"`
+	AccountLabel        string            `json:"account"`
+	Scopes              []string          `json:"scopes"`            // granular: read | draft | create | modify | send | delete
 	CredentialHandle    string            `json:"credential_handle"` // opaque handle only; plaintext secrets NEVER stored here (SEC-02)
 	Meta                map[string]string `json:"meta,omitempty"`    // non-secret display metadata (e.g. imap_host, smtp_host)
 	Status              string            `json:"status"`            // ACTIVE | REVOKED | EXPIRED | DEGRADED
-	ConsentVersion      int        `json:"consent_version"`
-	RevocationEpoch     int        `json:"revocation_epoch"`
-	SuccessCount        int64      `json:"success_count"`
-	ErrorCount          int64      `json:"error_count"`
-	ConsecutiveFailures int        `json:"consecutive_failures"`
-	CircuitOpenUntil    *time.Time `json:"circuit_open_until,omitempty"`
-	CreatedAt           time.Time  `json:"created_at"`
-	UpdatedAt           time.Time  `json:"updated_at"`
-	RevokedAt           *time.Time `json:"revoked_at,omitempty"`
+	ConsentVersion      int               `json:"consent_version"`
+	RevocationEpoch     int               `json:"revocation_epoch"`
+	SuccessCount        int64             `json:"success_count"`
+	ErrorCount          int64             `json:"error_count"`
+	ConsecutiveFailures int               `json:"consecutive_failures"`
+	CircuitOpenUntil    *time.Time        `json:"circuit_open_until,omitempty"`
+	CreatedAt           time.Time         `json:"created_at"`
+	UpdatedAt           time.Time         `json:"updated_at"`
+	RevokedAt           *time.Time        `json:"revoked_at,omitempty"`
 }
 
 // OAuthPendingFlow tracks an in-flight OAuth 2.0 Authorization Code + PKCE handshake (CON-02).
@@ -95,11 +95,11 @@ type CredentialResolver func(credentialHandle string) (string, error)
 type RevokeHook func(workspaceID, connectionID, provider string)
 
 type hubDiskState struct {
-	Connections map[string]*Connection       `json:"connections"`
-	Emails      map[string]*EmailWorkspace   `json:"emails"`
-	Calendars   map[string]*CalendarStore    `json:"calendars"`
-	Takeovers   map[string]*TakeoverSession  `json:"takeovers"`
-	ExternalMCP map[string]*ExternalMCPConn  `json:"external_mcp"`
+	Connections map[string]*Connection      `json:"connections"`
+	Emails      map[string]*EmailWorkspace  `json:"emails"`
+	Calendars   map[string]*CalendarStore   `json:"calendars"`
+	Takeovers   map[string]*TakeoverSession `json:"takeovers"`
+	ExternalMCP map[string]*ExternalMCPConn `json:"external_mcp"`
 }
 
 // Hub is the unified Connector Platform managing OAuth2+PKCE, scopes, circuit-breakers, Email, Calendar,
@@ -315,7 +315,7 @@ func (h *Hub) BeginOAuthPKCE(workspaceID, provider, accountHint string, requeste
 	if redirectURI == "" {
 		redirectURI = "http://127.0.0.1:18765/api/v1/connections/oauth/callback"
 	}
-	authURL := fmt.Sprintf("https://auth.xiaoling.local/oauth2/authorize?provider=%s&response_type=code&state=%s&code_challenge=%s&code_challenge_method=S256&scope=%s&redirect_uri=%s",
+	authURL := fmt.Sprintf("https://auth.kairobot.local/oauth2/authorize?provider=%s&response_type=code&state=%s&code_challenge=%s&code_challenge_method=S256&scope=%s&redirect_uri=%s",
 		url.QueryEscape(provider),
 		url.QueryEscape(state),
 		url.QueryEscape(challenge),
@@ -455,7 +455,11 @@ func (h *Hub) ConnectDirectWithMeta(workspaceID, provider, account string, scope
 
 func isPlaceholderAccount(acct string) bool {
 	low := strings.ToLower(strings.TrimSpace(acct))
-	return strings.HasSuffix(low, "@xiaoling.local") || strings.HasSuffix(low, "@xiaoling.cloud") || low == ""
+	return strings.HasSuffix(low, "@kairobot.local") ||
+		strings.HasSuffix(low, "@kairobot.cloud") ||
+		strings.HasSuffix(low, "@xiaoling.local") ||
+		strings.HasSuffix(low, "@xiaoling.cloud") ||
+		low == ""
 }
 
 func (h *Hub) upsertConnectionLocked(ws, provider, account string, scopes []string, credHandle string, meta map[string]string) *Connection {

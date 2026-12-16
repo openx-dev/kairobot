@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KairoBot</string>
+    <string name="ch_daemon_name">KairoBot 백그라운드 엔진</string>
+    <string name="ch_daemon_desc">대기 전력 소모 없이 작업 스케줄링 및 오프라인 음성 인식을 유지합니다</string>
+    <string name="ch_approvals_name">고위험 승인 및 사용자 개입 요청</string>
+    <string name="ch_approvals_desc">L3 암호화 승인 요청 및 인증 인계 알림</string>
+    <string name="ch_runs_name">위임 작업 진행 및 산출물</string>
+    <string name="ch_runs_desc">백그라운드 작업 완료, 부분 전달 및 영수증 검증 알림</string>
+    <string name="ch_goals_name">장기 목표 및 일일 브리핑</string>
+    <string name="ch_goals_desc">마일스톤 리뷰, 다일 동행 알림 및 능동형 제안</string>
+    <string name="fgs_title">KairoBot · 주권형 개인 AI OS 온라인</string>
+    <string name="fgs_sub_active">백그라운드에서 %1$d개 위임 작업 진행 중 · 절전 동결 방지 활성</string>
+    <string name="fgs_sub_idle">대기 WakeLock 0 · 온디바이스 AI 및 오프라인 음성 준비 완료</string>
+    <string name="notif_default_title">KairoBot 알림</string>
+    <string name="notif_pub_approval">승인 대기 중인 작업이 있습니다. 잠금 해제 후 확인하세요.</string>
+    <string name="notif_pub_goal">KairoBot의 새로운 브리핑 또는 제안이 도착했습니다.</string>
+    <string name="notif_pub_run">위임된 작업 상태가 업데이트되었습니다.</string>
+    <string name="battery_unrestricted_hint">시스템 설정 -> 배터리에서 KairoBot을 제한 없음으로 설정해 주세요</string>
+    <string name="biometric_default_title">KairoBot · 고위험 작업 확인</string>
+    <string name="calendar_display_name">KairoBot 일정</string>
+    <string name="share_deliverable_title">KairoBot 산출물 공유</string>
+    <string name="alarm_default_label">KairoBot 알림</string>
+    <string name="timer_default_label">KairoBot 타이머</string>
+    <string name="recovery_title">KairoBot · 연결 복구</string>
+    <string name="recovery_badge">☁️ 원격 클라우드 연결 불가</string>
+    <string name="recovery_h1">KairoBot 원격 서버에 연결할 수 없습니다</string>
+    <string name="recovery_desc">현재 원격 클라우드 동기화 모드입니다. 네트워크를 확인하거나 탭 한 번으로 기기 로컬 독립 모드로 전환하세요.</string>
+    <string name="recovery_retry">↻ 원격 서버 재연결</string>
+    <string name="recovery_local">📱 기기 로컬 독립 모드로 전환</string>
+</resources>

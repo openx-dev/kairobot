@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en-US">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#090D16"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<meta name="apple-mobile-web-app-title" content="小灵助理"/>
+<meta name="apple-mobile-web-app-title" content="KairoBot"/>
 <link rel="manifest" href="/manifest.json"/>
 <link rel="icon" href="/icon.svg"/>
 <link rel="apple-touch-icon" href="/icon.svg"/>
-<title>小灵助理 V7.1 · XiaoLing Hybrid Agent OS</title>
+<title>KairoBot · Sovereign Personal AI Agent OS</title>
 <style>
 :root{
   color-scheme:dark;
@@ -30,6 +30,7 @@
   --accent-hi:#3B82F6;
   --accent2:#06B6D4;
   --emerald:#10B981;
+  --ok:#10B981;
   --amber:#F59E0B;
   --danger:#EF4444;
   --purple:#8B5CF6;
@@ -60,6 +61,7 @@ body.light{
   --accent-hi:#1D4ED8;
   --accent2:#0891B2;
   --emerald:#059669;
+  --ok:#059669;
   --amber:#D97706;
   --danger:#DC2626;
   --purple:#7C3AED;
@@ -167,9 +169,32 @@ body:not(.light) .ws-pill{color:#60A5FA}
 .badge-dot{
   position:absolute;top:5px;right:5px;min-width:18px;height:18px;padding:0 5px;
   border-radius:999px;background:var(--danger);color:#fff;font-size:10.5px;font-weight:800;
-  display:none;align-items:center;justify-content:center;line-height:1;
+  display:none;align-items:center;justify-content:center;line-height:1;pointer-events:none;
+  box-shadow:0 2px 6px rgba(239,68,68,.38);
 }
 .badge-dot.show{display:inline-flex}
+.bottom-nav .badge-dot{top:4px;right:calc(50% - 26px)}
+.notif-card{
+  cursor:pointer;position:relative;padding:12px 13px;margin-bottom:10px;
+  transition:transform .1s ease,border-color .15s ease,background .15s ease;
+}
+.notif-card:hover{border-color:var(--line-hi)}
+.notif-card:active{transform:scale(.985);background:var(--panel2)}
+.notif-card.unread{
+  border-color:rgba(59,130,246,.45);
+  background:linear-gradient(155deg,rgba(37,99,235,.09),var(--panel));
+}
+.notif-card.is-read{opacity:.86}
+.notif-unread-dot{
+  display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--danger);
+  box-shadow:0 0 0 3px rgba(239,68,68,.2);flex-shrink:0;
+}
+@keyframes attnPulse{
+  0%{box-shadow:0 0 0 0 rgba(245,158,11,.55)}
+  70%{box-shadow:0 0 0 8px rgba(245,158,11,0)}
+  100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}
+}
+.pulse-attn{animation:attnPulse .9s ease-out 1}
 
 /* Left Rail Items */
 .rail-nav{display:flex;flex-direction:column;gap:5px;margin-top:4px}
@@ -618,8 +643,8 @@ body.kb .bottom-nav{display:none}
         </svg>
       </div>
       <div class="brand-t">
-        <span class="brand-name" data-i18n="app_name">小灵助理</span>
-        <div class="brand-sub" id="railSub">V7.0 · Muse × Grok OS</div>
+        <span class="brand-name" data-i18n="app_name">KairoBot</span>
+        <div class="brand-sub" id="railSub" data-i18n="rail_sub">Sovereign Personal AI OS</div>
       </div>
     </div>
 
@@ -691,12 +716,12 @@ body.kb .bottom-nav{display:none}
           </svg>
         </div>
         <div class="brand-t">
-          <span class="brand-name" data-i18n="app_name">小灵助理</span>
+          <span class="brand-name" data-i18n="app_name">KairoBot</span>
           <div class="brand-sub" id="hdrSub" data-i18n="app_tagline">可托付 · 可审计 · 端云协同</div>
         </div>
       </div>
 
-      <div class="hdr-desktop-title" id="hdrDesktopTitle">小灵助理 · 个人空间</div>
+      <div class="hdr-desktop-title" id="hdrDesktopTitle">KairoBot · Personal</div>
 
       <div class="hdr-right">
         <button class="ws-pill hdr-ws-pill" data-action="open-workspace-sheet" title="切换工作空间">
@@ -724,7 +749,7 @@ body.kb .bottom-nav{display:none}
             <div class="card hi" id="onboardBanner" style="display:none;padding:11px 13px">
               <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
                 <div class="grow">
-                  <div style="font-size:13.6px;font-weight:800" data-i18n="onboard_banner_t">✨ 欢迎使用小灵助理 · 零权限即刻开用</div>
+                  <div style="font-size:13.6px;font-weight:800" data-i18n="onboard_banner_t">✨ Welcome to KairoBot · Zero-Permission Start</div>
                   <div style="font-size:11.6px;color:var(--text2);margin-top:2px" data-i18n="onboard_banner_d">无需预授通讯录或邮箱权限，30 秒设好称呼与时区。</div>
                 </div>
                 <div class="row" style="gap:5px;flex-shrink:0">
@@ -738,10 +763,10 @@ body.kb .bottom-nav{display:none}
             <div class="card warn-card" id="todayByokSetupCard" style="display:none;padding:11px 13px">
               <div class="row-wrap" style="justify-content:space-between;align-items:center;gap:8px">
                 <div class="grow" style="min-width:200px">
-                  <div style="font-size:13.3px;font-weight:800">🔑 检测到非 StepX 本机网关环境 · 一键配置大模型密钥即可满血使用</div>
-                  <div style="font-size:11.5px;color:var(--text2);margin-top:3px;line-height:1.45">支持 DeepSeek、硅基流动、阿里云百炼 Qwen、OpenAI、Claude、Gemini 一键预填，密钥本机/租户加密保护。</div>
+                  <div style="font-size:13.3px;font-weight:800" data-i18n="byok_banner_t">🔑 Configure Your Model API Key in 1 Tap</div>
+                  <div style="font-size:11.5px;color:var(--text2);margin-top:3px;line-height:1.45" data-i18n="byok_banner_d">1-tap presets for OpenAI, Claude, Gemini, DeepSeek, Qwen &amp; SiliconFlow — encrypted in your AES-256-GCM vault.</div>
                 </div>
-                <button class="btn sm ai" data-action="open-me-panel" data-panel="models">⚡ 一键配置密钥</button>
+                <button class="btn sm ai" data-action="open-me-panel" data-panel="models" data-i18n="byok_banner_btn">⚡ Setup Model</button>
               </div>
             </div>
 
@@ -752,7 +777,7 @@ body.kb .bottom-nav{display:none}
             <div class="card hi" style="padding:12px 13px">
               <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:9px;gap:8px">
                 <div class="grow">
-                  <div style="font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="todayGreeting" data-i18n="today_greeting">今天想把什么事交给小灵？</div>
+                  <div style="font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="todayGreeting" data-i18n="today_greeting">What can Kairo handle for you today?</div>
                   <div style="font-size:11.3px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="todaySubStatus" data-i18n="today_sub">7 位专员待命 · 端侧语音 · 后台持续运行</div>
                 </div>
                 <button class="btn sm sec" data-action="open-pulse-sheet">🌐 <span data-i18n="live_pulse">风向标</span></button>
@@ -801,7 +826,7 @@ body.kb .bottom-nav{display:none}
       <section class="view" id="v-delegate">
         <div class="thread-bar">
           <div class="row grow" style="gap:6px">
-            <button class="btn sm sec" style="max-width:210px" data-action="open-threads-sheet">🕘 <span id="curThreadTitle" style="overflow:hidden;text-overflow:ellipsis">默认对话</span> ▾</button>
+            <button class="btn sm sec" style="max-width:210px" data-action="open-threads-sheet">🕘 <span id="curThreadTitle" style="overflow:hidden;text-overflow:ellipsis">Main Thread</span> ▾</button>
             <span class="tag l0 seq-dev-tag" id="syncSeqBadge" title="Monotonic Event Cursor">seq #0</span>
           </div>
           <div class="row" style="gap:5px;flex-shrink:0">
@@ -831,27 +856,27 @@ body.kb .bottom-nav{display:none}
             <!-- Collapsible Toolbox Drawer (Hidden by default to keep composer ultra-clean!) -->
             <div class="composer-drawer" id="composerDrawer">
               <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line)">
-                <button class="btn sm sec" data-action="trigger-file-picker">📎 上传文档 / 表格 / 图片 (≤50MB)</button>
+                <button class="btn sm sec" data-action="trigger-file-picker" data-i18n="upload_50m_btn">📎 Attach Docs / Sheets / Images (≤50MB)</button>
                 <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);cursor:pointer">
                   <input type="checkbox" id="chkImgResize" checked/>
                   <span data-i18n="opt_img_resize">图片自动省流压缩</span>
                 </label>
               </div>
-              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-top:8px">执行模式</div>
+              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-top:8px" data-i18n="exec_mode_lbl">Execution Mode</div>
               <div class="spec-grid">
                 <button class="spec-pill on" data-action="set-mode" data-mode="auto">⚡ <span data-i18n="mode_auto">智能统筹</span></button>
                 <button class="spec-pill" data-action="set-mode" data-mode="deep">🔬 <span data-i18n="mode_deep">深度调研</span></button>
                 <button class="spec-pill" data-action="set-mode" data-mode="council">👥 <span data-i18n="mode_team">7专员协同</span></button>
               </div>
-              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-top:8px">指定领衔专员（可选）</div>
+              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-top:8px" data-i18n="lead_spec_lbl">Lead Specialist (Optional)</div>
               <div class="spec-grid" id="specBar">
-                <button class="spec-pill" data-action="pick-specialist" data-spec="@Researcher">研究分析 @Researcher</button>
-                <button class="spec-pill" data-action="pick-specialist" data-spec="@DocMaker">文档制作 @DocMaker</button>
-                <button class="spec-pill" data-action="pick-specialist" data-spec="@DataAnalyst">数据整理 @DataAnalyst</button>
-                <button class="spec-pill" data-action="pick-specialist" data-spec="@InboxSteward">收件箱 @InboxSteward</button>
-                <button class="spec-pill" data-action="pick-specialist" data-spec="@CalendarCoord">日程协调 @CalendarCoord</button>
-                <button class="spec-pill" data-action="pick-specialist" data-spec="@WebExecutor">网页执行 @WebExecutor</button>
-                <button class="spec-pill" data-action="pick-specialist" data-spec="@SafetyReviewer">安全复核 @SafetyReviewer</button>
+                <button class="spec-pill" data-action="pick-specialist" data-spec="@Researcher">@Researcher</button>
+                <button class="spec-pill" data-action="pick-specialist" data-spec="@DocMaker">@DocMaker</button>
+                <button class="spec-pill" data-action="pick-specialist" data-spec="@DataAnalyst">@DataAnalyst</button>
+                <button class="spec-pill" data-action="pick-specialist" data-spec="@InboxSteward">@InboxSteward</button>
+                <button class="spec-pill" data-action="pick-specialist" data-spec="@CalendarCoord">@CalendarCoord</button>
+                <button class="spec-pill" data-action="pick-specialist" data-spec="@WebExecutor">@WebExecutor</button>
+                <button class="spec-pill" data-action="pick-specialist" data-spec="@SafetyReviewer">@SafetyReviewer</button>
               </div>
             </div>
 
@@ -948,13 +973,13 @@ body.kb .bottom-nav{display:none}
               <div id="automationsListBox"></div>
 
               <div class="sec-hd">
-                <span>🌐 实时资讯与行情巡检</span>
-                <button class="btn xs ghost" data-action="open-pulse-sheet">风向标 ›</button>
+                <span data-i18n="live_trackers_hd">🌐 Live Global &amp; Market Trackers</span>
+                <button class="btn xs ghost" data-action="open-pulse-sheet" data-i18n="pulse_more_btn">Global Pulse ›</button>
               </div>
               <div class="card" style="padding:10px 12px">
                 <div class="row" style="gap:6px">
-                  <input class="inp grow" id="legacyTrkInp" placeholder="输入关键词巡检（如：固态电池、黄金）"/>
-                  <button class="btn sm sec" data-action="create-legacy-tracker">＋ 添加</button>
+                  <input class="inp grow" id="legacyTrkInp" data-i18n-ph="legacy_trk_ph" placeholder="Enter topic or ticker to track (e.g. AI Agents, NVDA)"/>
+                  <button class="btn sm sec" data-action="create-legacy-tracker" data-i18n="add_btn">＋ Add</button>
                 </div>
               </div>
               <div id="legacyTrackersBox"></div>
@@ -1006,12 +1031,12 @@ body.kb .bottom-nav{display:none}
               <div class="sec-hd"><span data-i18n="journeys_hd">🧭 多日随行管家</span></div>
               <details class="fold-box" id="journeyCreateFold">
                 <summary>
-                  <span>✨ 定制新的多日随行计划（支持雨天 Plan B）</span>
+                  <span data-i18n="journey_create_t">✨ Create Multi-Day Companion Journey (with Plan B)</span>
                   <span class="fold-arrow">▾</span>
                 </summary>
                 <div class="fold-body">
                   <div class="row-wrap" style="margin-bottom:8px">
-                    <input class="inp grow" id="jrnDestInp" placeholder="目的地或主题（如：成都 3 天带父母慢游）"/>
+                    <input class="inp grow" id="jrnDestInp" data-i18n-ph="jrn_dest_ph" placeholder="Destination or theme (e.g. Kyoto 4-day family trip)"/>
                     <select class="inp" id="jrnDaysSel" style="width:94px">
                       <option value="3">3 天</option>
                       <option value="4">4 天</option>
@@ -1020,8 +1045,8 @@ body.kb .bottom-nav{display:none}
                     </select>
                   </div>
                   <div class="row-wrap">
-                    <input class="inp grow" id="jrnPrefInp" placeholder="偏好备注（如：不赶早、备好室内路线）"/>
-                    <button class="btn sm ai" id="btnCreateJrn" data-action="create-journey">生成随行</button>
+                    <input class="inp grow" id="jrnPrefInp" data-i18n-ph="jrn_pref_ph" placeholder="Preferences (e.g. relaxed pace, indoor rainy Plan B)"/>
+                    <button class="btn sm ai" id="btnCreateJrn" data-action="create-journey" data-i18n="jrn_create_btn">Plan Journey</button>
                   </div>
                 </div>
               </details>
@@ -1046,8 +1071,8 @@ body.kb .bottom-nav{display:none}
             <div class="card danger-card" style="padding:12px 13px" data-me-keywords="紧急停止 emergency stop kill switch 安全 冻结 workspace 工作空间 个人 工作 PERM-05">
               <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
                 <div class="grow">
-                  <div style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="meIdentityTitle">🏠 机主 · 个人空间</div>
-                  <div style="font-size:11.5px;color:var(--text2);margin-top:2px" id="meDaemonMeta">本地引擎 V7.0 在线 · 空间数据与密钥严格隔离</div>
+                  <div style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="meIdentityTitle">🏠 Owner · Personal</div>
+                  <div style="font-size:11.5px;color:var(--text2);margin-top:2px" id="meDaemonMeta">KairoBot Sovereign Engine Online · Strict Workspace &amp; Vault Isolation</div>
                 </div>
                 <button class="btn sm sec" data-action="open-workspace-sheet">⇄ <span data-i18n="switch_ws_btn">切换空间</span></button>
               </div>
@@ -1060,13 +1085,30 @@ body.kb .bottom-nav{display:none}
               </div>
             </div>
 
+            <!-- Quick Notification & Message Center Entry -->
+            <div class="card" style="padding:11px 13px;cursor:pointer" data-action="open-notifications" data-me-keywords="通知 消息 红点 待办 提醒 审批 notifications unread inbox">
+              <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+                <div class="row grow" style="gap:10px">
+                  <div class="hub-ico" style="width:38px;height:38px;font-size:18px;background:rgba(37,99,235,.15)">🔔</div>
+                  <div class="grow">
+                    <div class="lt" data-i18n="me_notif_t">Notification &amp; Alert Center</div>
+                    <div class="ls" data-i18n="me_notif_d">Review pending approvals, run receipts, and scheduled alerts</div>
+                  </div>
+                </div>
+                <div class="row" style="gap:6px;flex-shrink:0">
+                  <span class="tag l0" id="meNotifCountTag">全部已读</span>
+                  <span style="color:var(--accent2);font-weight:800" data-i18n="view_more">View ›</span>
+                </div>
+              </div>
+            </div>
+
             <!-- 6 Core Sub-Hubs (Clean Product Titles) -->
             <div class="me-grid" id="meHubGrid">
               <button class="hub-tile" style="padding:12px 13px;min-height:74px" data-action="open-me-panel" data-panel="memory" data-me-keywords="记忆 memory 主权 偏好 事实 冲突 提议 proposal 导出 csv json S09">
                 <div class="hub-ico" style="background:rgba(16,185,129,.16)">🧠</div>
                 <div class="grow">
                   <div class="lt" data-i18n="hub_memory_t">记忆管理</div>
-                  <div class="ls" id="hubMemSub">分级作用域 · 候选偏好确认 · 导出备份</div>
+                  <div class="ls" id="hubMemSub" data-i18n="hub_memory_d">Scoped memory · Candidate review · JSON/CSV export</div>
                 </div>
               </button>
 
@@ -1074,7 +1116,7 @@ body.kb .bottom-nav{display:none}
                 <div class="hub-ico" style="background:rgba(139,92,246,.16)">👥</div>
                 <div class="grow">
                   <div class="lt" data-i18n="hub_team_t">数字团队与技能库</div>
-                  <div class="ls" id="hubTeamSub">7 位专业角色 · 版本化技能 · 示范录制</div>
+                  <div class="ls" id="hubTeamSub" data-i18n="hub_team_d">7 specialist agents · Versioned skills · Demo recorder</div>
                 </div>
               </button>
 
@@ -1082,7 +1124,7 @@ body.kb .bottom-nav{display:none}
                 <div class="hub-ico" style="background:rgba(245,158,11,.16)">🔌</div>
                 <div class="grow">
                   <div class="lt" data-i18n="hub_conn_t">连接器与分级权限</div>
-                  <div class="ls" id="hubConnSub">邮箱/日历/搜索细粒度授权 · 安全审计日志</div>
+                  <div class="ls" id="hubConnSub" data-i18n="hub_conn_d">Scoped Email/Calendar/MCP grants · Security audit log</div>
                 </div>
               </button>
 
@@ -1090,7 +1132,7 @@ body.kb .bottom-nav{display:none}
                 <div class="hub-ico" style="background:rgba(6,182,212,.16)">📂</div>
                 <div class="grow">
                   <div class="lt" data-i18n="hub_art_t">成果文件库</div>
-                  <div class="ls" id="hubArtSub">已校验 Word / Excel / PDF 交付文件与分享管理</div>
+                  <div class="ls" id="hubArtSub" data-i18n="hub_art_d">Verified DOCX / XLSX / PDF deliverables &amp; sharing</div>
                 </div>
               </button>
 
@@ -1098,7 +1140,7 @@ body.kb .bottom-nav{display:none}
                 <div class="hub-ico" style="background:rgba(37,99,235,.16)">⚡</div>
                 <div class="grow">
                   <div class="lt" data-i18n="hub_models_t">大模型配置与预算账本</div>
-                  <div class="ls" id="hubModelsSub">主流大模型一键预设 · StepX 免密 · 花费上限</div>
+                  <div class="ls" id="hubModelsSub" data-i18n="hub_models_d">Multi-provider BYOK · On-device relay · Budget caps</div>
                 </div>
               </button>
 
@@ -1106,7 +1148,7 @@ body.kb .bottom-nav{display:none}
                 <div class="hub-ico" style="background:rgba(239,68,68,.14)">🛡️</div>
                 <div class="grow">
                   <div class="lt" data-i18n="hub_privacy_t">账号资料与隐私数据</div>
-                  <div class="ls" id="hubPrivSub">本机/云端双模切换 · 跨品牌保活 · 导出与清除</div>
+                  <div class="ls" id="hubPrivSub" data-i18n="hub_privacy_d">Local/Cloud dual mode · Keep-alive · Export &amp; wipe</div>
                 </div>
               </button>
             </div>
@@ -1121,24 +1163,24 @@ body.kb .bottom-nav{display:none}
                 <div class="li">
                   <div>
                     <div class="lt" data-i18n="pref_lang_t">界面语言</div>
-                    <div class="ls">简体中文 / English 实时切换</div>
+                    <div class="ls" data-i18n="pref_lang_d">8 Global Languages · Instant Live Switch</div>
                   </div>
                   <button class="btn sm sec" data-action="toggle-lang" id="meLangBtn">切换 English</button>
                 </div>
                 <div class="li">
                   <div>
                     <div class="lt" data-i18n="pref_theme_t">深浅主题与字号</div>
-                    <div class="ls">适配日夜光线与大字阅读</div>
+                    <div class="ls" data-i18n="pref_theme_d">Adaptive dark/light theme &amp; large font scale</div>
                   </div>
                   <div class="row" style="gap:6px">
-                    <button class="btn sm sec" data-action="toggle-theme">深/浅色</button>
-                    <button class="btn sm sec" data-action="toggle-font">标准/大字</button>
+                    <button class="btn sm sec" data-action="toggle-theme" data-i18n="btn_theme_toggle">Dark / Light</button>
+                    <button class="btn sm sec" data-action="toggle-font" data-i18n="btn_font_toggle">Font Scale</button>
                   </div>
                 </div>
                 <div class="li">
                   <div>
                     <div class="lt" data-i18n="pref_tts_t">回复自动语音播报</div>
-                    <div class="ls" id="meVoiceEngineDesc">端侧离线语音识别已就绪</div>
+                    <div class="ls" id="meVoiceEngineDesc" data-i18n="pref_tts_d">On-device offline neural ASR ready</div>
                   </div>
                   <label class="switch">
                     <input type="checkbox" id="chkAutoSpeak" data-action="toggle-auto-speak"/>
@@ -1197,14 +1239,14 @@ body.kb .bottom-nav{display:none}
   <div class="sheet" role="dialog" aria-labelledby="s06Title">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b id="s06Title">🛡️ 发送与敏感操作确认</b>
-      <span class="tag l3" id="s06RiskBadge">L3 逐次确认</span>
+      <b id="s06Title" data-i18n="s06_title">🛡️ Outbound &amp; Sensitive Action Approval</b>
+      <span class="tag l3" id="s06RiskBadge" data-i18n="s06_badge">L3 Per-Action</span>
       <button class="ibtn" style="min-height:36px;min-width:36px" data-action="close-sheet" data-sheet="s06ApprovalSheet">✕</button>
     </div>
     <div class="sheet-b" id="s06Body"></div>
     <div class="sheet-f">
-      <button class="btn danger grow" id="btnS06Reject" data-action="decide-s06" data-decision="reject">✕ 拒绝执行</button>
-      <button class="btn warn grow" id="btnS06Approve" data-action="decide-s06" data-decision="approve">🔐 确认并执行</button>
+      <button class="btn danger grow" id="btnS06Reject" data-action="decide-s06" data-decision="reject" data-i18n="s06_reject">✕ Reject</button>
+      <button class="btn warn grow" id="btnS06Approve" data-action="decide-s06" data-decision="approve" data-i18n="s06_approve">🔐 Approve &amp; Execute</button>
     </div>
   </div>
 </div>
@@ -1214,13 +1256,13 @@ body.kb .bottom-nav{display:none}
   <div class="sheet" role="dialog">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b>🧑‍💻 需要机主辅助完成验证</b>
+      <b data-i18n="takeover_title">🧑‍💻 Manual Verification Required</b>
       <button class="ibtn" style="min-height:36px;min-width:36px" data-action="close-sheet" data-sheet="takeoverSheet">✕</button>
     </div>
     <div class="sheet-b" id="takeoverBody"></div>
     <div class="sheet-f">
-      <button class="btn sec" data-action="close-sheet" data-sheet="takeoverSheet">稍后处理</button>
-      <button class="btn ai grow" data-action="complete-takeover">✓ 已完成验证，继续任务</button>
+      <button class="btn sec" data-action="close-sheet" data-sheet="takeoverSheet" data-i18n="later_btn">Later</button>
+      <button class="btn ai grow" data-action="complete-takeover" data-i18n="takeover_done_btn">✓ Verified, Resume Run</button>
     </div>
   </div>
 </div>
@@ -1230,14 +1272,14 @@ body.kb .bottom-nav{display:none}
   <div class="sheet" role="dialog">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b>📥 收到分享内容 · 选择处理方式</b>
+      <b data-i18n="share_triage_title">📥 Shared Content · Choose Action</b>
       <button class="ibtn" style="min-height:36px;min-width:36px" data-action="cancel-share-triage">✕</button>
     </div>
     <div class="sheet-b" id="shareTriageBody"></div>
     <div class="sheet-f">
-      <button class="btn sec grow" data-action="triage-share" data-mode="summarize">⚡ 立即总结</button>
-      <button class="btn sec grow" data-action="triage-share" data-mode="save_later">📌 稍后处理</button>
-      <button class="btn ai grow" data-action="triage-share" data-mode="create_run">🚀 创建任务</button>
+      <button class="btn sec grow" data-action="triage-share" data-mode="summarize" data-i18n="share_summarize">⚡ Summarize</button>
+      <button class="btn sec grow" data-action="triage-share" data-mode="save_later" data-i18n="share_later">📌 Save for Later</button>
+      <button class="btn ai grow" data-action="triage-share" data-mode="create_run" data-i18n="share_create_run">🚀 Create Run</button>
     </div>
   </div>
 </div>
@@ -1247,8 +1289,8 @@ body.kb .bottom-nav{display:none}
   <div class="sheet" role="dialog">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b>🔔 通知中心</b>
-      <button class="btn xs sec" data-action="mark-all-notifications-read">全部已读</button>
+      <b data-i18n="notif_sheet_title">🔔 Notifications</b>
+      <button class="btn xs sec" data-action="mark-all-notifications-read" data-i18n="mark_all_read">Mark All Read</button>
       <button class="ibtn" style="min-height:36px;min-width:36px" data-action="close-sheet" data-sheet="notifSheet">✕</button>
     </div>
     <div class="sheet-b">
@@ -1268,7 +1310,7 @@ body.kb .bottom-nav{display:none}
   <div class="sheet" role="dialog">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b id="runSheetTitle">🚀 任务执行详情</b>
+      <b id="runSheetTitle" data-i18n="run_sheet_title">🚀 Run Execution Detail</b>
       <button class="ibtn" style="min-height:36px;min-width:36px" data-action="close-sheet" data-sheet="runDetailSheet">✕</button>
     </div>
     <div class="sheet-b" id="runSheetBody"></div>
@@ -1292,7 +1334,7 @@ body.kb .bottom-nav{display:none}
   <div class="sheet" role="dialog">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b>✨ 快速偏好设置</b>
+      <b data-i18n="onboard_sheet_title">✨ Quick Preferences</b>
       <button class="ibtn" style="min-height:36px;min-width:36px" data-action="close-sheet" data-sheet="onboardSheet">✕</button>
     </div>
     <div class="sheet-b" id="onboardBody"></div>
@@ -1304,7 +1346,7 @@ body.kb .bottom-nav{display:none}
   <div class="sheet" role="dialog">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b>🏠 切换隔离工作空间 · Workspaces</b>
+      <b data-i18n="ws_sheet_title">🏠 Isolated Workspaces</b>
       <button class="ibtn" style="min-height:36px;min-width:36px" data-action="close-sheet" data-sheet="workspaceSheet">✕</button>
     </div>
     <div class="sheet-b" id="workspaceSheetBody"></div>
@@ -1316,12 +1358,12 @@ body.kb .bottom-nav{display:none}
   <div class="sheet" role="dialog">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b style="color:var(--danger)">🛑 触发全局紧急停止</b>
+      <b style="color:var(--danger)" data-i18n="estop_modal_title">🛑 Trigger Global Emergency Stop</b>
       <button class="ibtn" style="min-height:36px;min-width:36px" data-action="close-sheet" data-sheet="emergencySheet">✕</button>
     </div>
     <div class="sheet-b">
       <div class="card danger-card">
-        <div style="font-size:13.8px;font-weight:800;margin-bottom:6px">立即生效的确定性安全熔断动作：</div>
+        <div style="font-size:13.8px;font-weight:800;margin-bottom:6px" data-i18n="estop_modal_h">Deterministic Kill-Switch Actions:</div>
         <div style="font-size:12.6px;color:var(--text2);line-height:1.65">
           1. 立即冻结全部排队中与运行中的后台任务及子专员队列；<br/>
           2. 立即吊销 AES-256-GCM 凭据保险箱内全部活跃租约，确保<b>新的外部写入严格为 0</b>；<br/>
@@ -1331,8 +1373,8 @@ body.kb .bottom-nav{display:none}
       <input class="inp" id="estopReasonInp" value="机主手动触发紧急安全熔断" placeholder="熔断原因备注（写入审计日志）"/>
     </div>
     <div class="sheet-f">
-      <button class="btn sec grow" data-action="close-sheet" data-sheet="emergencySheet">取消</button>
-      <button class="btn danger-solid grow" data-action="confirm-emergency-stop">🛑 确认紧急停止</button>
+      <button class="btn sec grow" data-action="close-sheet" data-sheet="emergencySheet" data-i18n="cancel_btn">Cancel</button>
+      <button class="btn danger-solid grow" data-action="confirm-emergency-stop" data-i18n="confirm_estop_btn">🛑 Confirm Emergency Stop</button>
     </div>
   </div>
 </div>
@@ -1342,8 +1384,8 @@ body.kb .bottom-nav{display:none}
   <div class="sheet">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b>🕘 会话与主题分支列表</b>
-      <button class="btn sm ai" data-action="new-thread">＋ 新会话</button>
+      <b data-i18n="threads_sheet_title">🕘 Threads &amp; Branches</b>
+      <button class="btn sm ai" data-action="new-thread" data-i18n="new_thread_btn">＋ New</button>
       <button class="ibtn" style="min-height:36px;min-width:36px" data-action="close-sheet" data-sheet="threadsSheet">✕</button>
     </div>
     <div class="sheet-b" id="threadsListBody"></div>
@@ -1365,12 +1407,12 @@ body.kb .bottom-nav{display:none}
   <div class="sheet">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b>🎙️ 端侧离线流式语音 · Sherpa Paraformer</b>
+      <b data-i18n="voice_sheet_title">🎙️ On-Device Neural Voice · Sherpa-ONNX</b>
       <button class="ibtn" style="min-height:36px;min-width:36px" data-action="cancel-voice">✕</button>
     </div>
     <div class="sheet-b" style="text-align:center">
-      <div style="font-size:15px;font-weight:800;margin-bottom:4px" id="voiceStateLbl">正在聆听，请直接吩咐任务…</div>
-      <div style="font-size:11.6px;color:var(--emerald);margin-bottom:12px">中英混合端侧推理 · 零音频上传云端 · 随时可打断</div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:4px" id="voiceStateLbl" data-i18n="voice_listening">Listening — speak your task…</div>
+      <div style="font-size:11.6px;color:var(--emerald);margin-bottom:12px" data-i18n="voice_privacy_sub">100% On-Device Inference · Zero Cloud Audio Upload</div>
       <div id="voiceWaveBars" style="height:48px;display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:14px">
         <i style="width:5px;height:12px;border-radius:99px;background:var(--accent)"></i>
         <i style="width:5px;height:20px;border-radius:99px;background:var(--accent2)"></i>
@@ -1381,8 +1423,8 @@ body.kb .bottom-nav{display:none}
       </div>
       <div class="card" style="text-align:left;min-height:56px;font-size:14.2px" id="voiceTranscriptPreview">请说出您想交代的事项…</div>
       <div class="row" style="gap:9px;margin-top:10px">
-        <button class="btn sec grow" data-action="finish-voice" data-autosend="0">填入输入框编辑</button>
-        <button class="btn ai grow" data-action="finish-voice" data-autosend="1">识别并立即发送</button>
+        <button class="btn sec grow" data-action="finish-voice" data-autosend="0" data-i18n="voice_fill_btn">Insert to Edit</button>
+        <button class="btn ai grow" data-action="finish-voice" data-autosend="1" data-i18n="voice_send_btn">Recognize &amp; Send</button>
       </div>
     </div>
   </div>
@@ -1393,7 +1435,7 @@ body.kb .bottom-nav{display:none}
   <div class="sheet" role="dialog" aria-labelledby="cloudAuthTitle">
     <div class="sheet-grab"><i></i></div>
     <div class="sheet-h">
-      <b id="cloudAuthTitle">☁️ 登录 / 注册小灵云端主权空间</b>
+      <b id="cloudAuthTitle" data-i18n="cloud_auth_title">☁️ Sign In / Register KairoBot Cloud</b>
       <button class="ibtn" id="btnCloseCloudAuth" style="min-height:36px;min-width:36px;display:none" data-action="close-cloud-auth">✕</button>
     </div>
     <div class="sheet-b">
@@ -1414,7 +1456,7 @@ body.kb .bottom-nav{display:none}
         </div>
         <div id="cloudAuthNickWrap" style="display:none">
           <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px">显示昵称 Display Name</div>
-          <input class="inp" id="cloudAuthDisplayName" autocomplete="name" placeholder="小灵对您的称呼（如：Alex / 机主）"/>
+          <input class="inp" id="cloudAuthDisplayName" autocomplete="name" placeholder="How Kairo should address you (e.g. Alex)"/>
         </div>
         <div>
           <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px">安全密码 Password</div>
@@ -1433,6 +1475,21 @@ body.kb .bottom-nav{display:none}
   </div>
 </div>
 
+<!-- 12. GLOBAL MULTILINGUAL SELECTOR SHEET (8 World Languages) -->
+<div class="mask" id="langSheet" data-mask-close="1">
+  <div class="sheet" role="dialog" aria-labelledby="langSheetTitle">
+    <div class="sheet-grab"><i></i></div>
+    <div class="sheet-h">
+      <b id="langSheetTitle" data-i18n="lang_sheet_title">🌐 Language · 多语言切换</b>
+      <button class="ibtn" style="min-height:36px;min-width:36px" data-action="close-sheet" data-sheet="langSheet">✕</button>
+    </div>
+    <div class="sheet-b">
+      <div class="ls" style="margin-bottom:10px" data-i18n="lang_sheet_desc">Switch interface, briefing, and Kairo AI response language instantly.</div>
+      <div id="langListBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px"></div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <audio id="ttsAudio" preload="none" style="display:none"></audio>
 
@@ -1441,13 +1498,193 @@ body.kb .bottom-nav{display:none}
 'use strict';
 
 const $ = id => document.getElementById(id);
-const getNative = () => window.JavaBridge || window.XiaolingNative || window.NovaNative || window.GrokBotNative || null;
+const getNative = () => window.KairoNative || window.JavaBridge || window.XiaolingNative || window.NovaNative || window.GrokBotNative || null;
 
-// ==================== BILINGUAL DICTIONARY (简体中文 / English) ====================
-const I18N = {
+// ==================== 8-LANGUAGE GLOBAL CATALOG ====================
+const SUPPORTED_LANGS = [
+  { code: 'en-US', short: 'EN', native: 'English', region: 'Global / US', flag: '🌐' },
+  { code: 'zh-CN', short: '简', native: '简体中文', region: 'Simplified Chinese', flag: '🇨🇳' },
+  { code: 'zh-TW', short: '繁', native: '繁體中文', region: 'Traditional Chinese', flag: '🇭🇰' },
+  { code: 'ja-JP', short: '日', native: '日本語', region: 'Japanese', flag: '🇯🇵' },
+  { code: 'ko-KR', short: '한', native: '한국어', region: 'Korean', flag: '🇰🇷' },
+  { code: 'es-ES', short: 'ES', native: 'Español', region: 'Spanish', flag: '🇪🇸' },
+  { code: 'fr-FR', short: 'FR', native: 'Français', region: 'French', flag: '🇫🇷' },
+  { code: 'de-DE', short: 'DE', native: 'Deutsch', region: 'German', flag: '🇩🇪' }
+];
+
+function normalizeLangCode(raw) {
+  const s = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
+  if (!s) return 'en-US';
+  if (s.startsWith('zh-tw') || s.startsWith('zh-hk') || s.startsWith('zh-mo') || s.includes('hant')) return 'zh-TW';
+  if (s.startsWith('zh')) return 'zh-CN';
+  if (s.startsWith('ja')) return 'ja-JP';
+  if (s.startsWith('ko')) return 'ko-KR';
+  if (s.startsWith('es')) return 'es-ES';
+  if (s.startsWith('fr')) return 'fr-FR';
+  if (s.startsWith('de')) return 'de-DE';
+  if (s.startsWith('en')) return 'en-US';
+  return 'en-US';
+}
+
+function detectInitialLang() {
+  const saved = localStorage.getItem('kairo_lang') || localStorage.getItem('xl_v7_lang');
+  if (saved) return normalizeLangCode(saved);
+  const navList = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'en-US'];
+  for (const cand of navList) {
+    if (cand) return normalizeLangCode(cand);
+  }
+  return 'en-US';
+}
+
+const I18N_BASE = {
+  'en-US': {
+    app_name: 'KairoBot',
+    rail_sub: 'Sovereign Personal AI OS',
+    app_tagline: 'Delegable · Auditable · Sovereign AI OS',
+    nav_today: 'Today',
+    nav_delegate: 'Delegate',
+    nav_tasks: 'Tasks & Runs',
+    nav_me: 'Me & Sovereign',
+    tab_today: 'Today',
+    tab_delegate: 'Delegate',
+    tab_tasks: 'Tasks',
+    tab_me: 'Me',
+    ws_personal: 'Personal',
+    ws_work: 'Work',
+    ws_personal_full: 'Personal Space',
+    ws_work_full: 'Work Space',
+    owner_default: 'Owner',
+    new_delegate: 'New Delegation',
+    emergency_stop: 'Emergency Stop',
+    estop_active_msg: 'EMERGENCY STOP ACTIVE: All outbound writes & credential leases are frozen',
+    estop_resume: 'Resume Ops',
+    onboard_banner_t: '✨ Welcome to KairoBot · Zero-Permission Start',
+    onboard_banner_d: 'Start immediately with zero device permissions. Set your name and IANA timezone in 30s.',
+    onboard_start_btn: 'Quick Setup',
+    onboard_later_btn: 'Later',
+    byok_banner_t: '🔑 Configure Your Model API Key in 1 Tap',
+    byok_banner_d: '1-tap presets for OpenAI, Claude, Gemini, DeepSeek, Qwen & SiliconFlow — encrypted in your AES-256-GCM vault.',
+    byok_banner_btn: '⚡ Setup Model',
+    today_greeting: 'What can Kairo handle for you today?',
+    today_sub: '7 Specialists Ready · Offline Neural Voice · Durable Runs',
+    live_pulse: 'Global Pulse',
+    quick_delegate_ph: 'Delegate a task in one sentence: e.g. "Triage unread emails & build weekly XLSX"…',
+    delegate_btn: 'Delegate',
+    sec_briefing: '📋 Daily Briefing',
+    gen_briefing: 'Refresh Briefing',
+    briefing_empty: 'Tap "Refresh Briefing" to cross-check calendar conflicts, action items, trackers, and milestones with verifiable citations.',
+    sec_active_runs: '🚀 Active Runs',
+    view_all_tasks: 'All Runs ›',
+    sec_suggestions: '💡 Proactive Suggestions',
+    sec_templates: '🧩 Scene Templates',
+    sec_templates_sub: '1-Tap GoalSpec Contract',
+    branch_btn: 'Branch',
+    new_chat_short: 'New',
+    delegate_welcome_t: 'Non-Blocking Async Delegation to Kairo',
+    delegate_welcome_d: 'Input stays unlocked while background runs execute. Attach ≤50MB Office/PDF files, switch to Deep Research, or @mention 7 specialists.',
+    upload_50m_btn: '📎 Attach Docs / Sheets / Images (≤50MB)',
+    exec_mode_lbl: 'Execution Mode',
+    lead_spec_lbl: 'Lead Specialist (Optional)',
+    mode_auto: 'Smart Auto',
+    mode_deep: 'Deep Research',
+    mode_team: '7-Agent Team',
+    delegate_input_ph: 'Ask Kairo or delegate a task…',
+    opt_img_resize: 'Smart image compression',
+    tasks_sub_runs: 'Runs',
+    tasks_sub_auto: 'Automations',
+    tasks_sub_goals: 'Goals & Journeys',
+    search_runs_ph: '🔍 Search runs, run_id, or deliverables…',
+    rf_all: 'All',
+    rf_wait: 'Waiting',
+    rf_active: 'Running',
+    rf_done: 'Succeeded',
+    rf_partial: 'Partial',
+    rf_unknown: 'Reconcile',
+    rf_failed: 'Terminated',
+    auto_create_t: 'New Scheduled / Condition Automation',
+    auto_create_d: 'One-shot, IANA timezone Cron (DST-aware), and edge monitors. Outbound actions always stage drafts for L3 approval.',
+    preview_next: 'Preview Next Run',
+    save_automation: 'Save & Enable',
+    active_automations: '⚙️ Active Automations',
+    live_trackers_hd: '🌐 Live Global & Market Trackers',
+    pulse_more_btn: 'Global Pulse ›',
+    legacy_trk_ph: 'Topic or ticker to track (e.g. AI Agents, NVDA)',
+    add_btn: '＋ Add',
+    dnd_title: 'Quiet Hours & Do-Not-Disturb (22:00–08:00)',
+    save_btn: 'Save',
+    goal_create_t: 'New Long-Term Milestone Goal',
+    create_goal_btn: 'Create Goal',
+    active_goals_hd: '🏆 Active Long-Term Goals',
+    journeys_hd: '🧭 Multi-Day Companion Journeys',
+    journey_create_t: '✨ Create Multi-Day Companion Journey (with Plan B)',
+    jrn_dest_ph: 'Destination or theme (e.g. Kyoto 4-day family trip)',
+    jrn_pref_ph: 'Preferences (e.g. relaxed pace, indoor rainy Plan B)',
+    jrn_create_btn: 'Plan Journey',
+    me_search_ph: '🔍 Search settings: Memory, Team, Connectors, Policy, Models, Export…',
+    switch_ws_btn: 'Switch Space',
+    estop_card_t: '🛑 Global Emergency Kill Switch',
+    estop_card_d: 'Instantly freeze run queues, schedules & outbound vault leases',
+    me_notif_t: 'Notification & Alert Center',
+    me_notif_d: 'Review pending approvals, run receipts, and scheduled alerts',
+    view_more: 'View ›',
+    hub_memory_t: 'Memory Sovereignty',
+    hub_memory_d: 'Scoped memory · Candidate review · JSON/CSV export',
+    hub_team_t: 'Digital Team & Skills Studio',
+    hub_team_d: '7 specialist agents · Versioned skills · Demo recorder',
+    hub_conn_t: 'Connectors & L0-L4 Policy',
+    hub_conn_d: 'Scoped Email/Calendar/MCP grants · Security audit log',
+    hub_art_t: 'Verified Deliverables Vault',
+    hub_art_d: 'Verified DOCX / XLSX / PDF deliverables & sharing',
+    hub_models_t: 'Model Router, BYOK & Budget',
+    hub_models_d: 'Multi-provider BYOK · On-device relay · Budget caps',
+    hub_privacy_t: 'Account, Hybrid Mode & Privacy',
+    hub_privacy_d: 'Local/Cloud dual mode · Keep-alive · Export & wipe',
+    appearance_voice_t: '🎨 Appearance, Language & Offline Voice',
+    pref_lang_t: 'Interface Language',
+    pref_lang_d: '8 Global Languages · Instant Live Switch',
+    pref_theme_t: 'Theme & Font Scale',
+    pref_theme_d: 'Adaptive dark/light theme & large font scale',
+    btn_theme_toggle: 'Dark / Light',
+    btn_font_toggle: 'Font Scale',
+    pref_tts_t: 'Auto Voice Readout (TTS)',
+    pref_tts_d: 'On-device offline neural ASR ready',
+    inspector_title: '🔎 Live Run Inspector',
+    inspector_empty: 'Select any active run or GoalSpec card to inspect its 12-state DAG plan, 7-specialist handoffs, citations, budget, and CAS controls.',
+    s06_title: '🛡️ Outbound & Sensitive Action Approval',
+    s06_badge: 'L3 Per-Action',
+    s06_reject: '✕ Reject',
+    s06_approve: '🔐 Approve & Execute',
+    takeover_title: '🧑‍💻 Manual Verification Required',
+    later_btn: 'Later',
+    takeover_done_btn: '✓ Verified, Resume Run',
+    share_triage_title: '📥 Shared Content · Choose Action',
+    share_summarize: '⚡ Summarize',
+    share_later: '📌 Save for Later',
+    share_create_run: '🚀 Create Run',
+    notif_sheet_title: '🔔 Notifications',
+    mark_all_read: 'Mark All Read',
+    run_sheet_title: '🚀 Run Execution Detail',
+    onboard_sheet_title: '✨ Quick Preferences',
+    ws_sheet_title: '🏠 Isolated Workspaces',
+    estop_modal_title: '🛑 Trigger Global Emergency Stop',
+    estop_modal_h: 'Deterministic Kill-Switch Actions:',
+    cancel_btn: 'Cancel',
+    confirm_estop_btn: '🛑 Confirm Emergency Stop',
+    threads_sheet_title: '🕘 Threads & Branches',
+    new_thread_btn: '＋ New',
+    voice_sheet_title: '🎙️ On-Device Neural Voice · Sherpa-ONNX',
+    voice_listening: 'Listening — speak your task…',
+    voice_privacy_sub: '100% On-Device Inference · Zero Cloud Audio Upload',
+    voice_fill_btn: 'Insert to Edit',
+    voice_send_btn: 'Recognize & Send',
+    cloud_auth_title: '☁️ Sign In / Register KairoBot Cloud',
+    lang_sheet_title: '🌐 Language · Multilingual',
+    lang_sheet_desc: 'Switch interface, daily briefing, and Kairo AI response language instantly.'
+  },
   'zh-CN': {
-    app_name: '小灵助理',
-    app_tagline: '可托付 · 可审计 · 端云协同',
+    app_name: 'KairoBot',
+    rail_sub: '主权个人 AI 操作系统',
+    app_tagline: '可托付 · 可审计 · 端云主权 AI OS',
     nav_today: '今日 Today',
     nav_delegate: '交代 Delegate',
     nav_tasks: '事务 Tasks',
@@ -1456,18 +1693,26 @@ const I18N = {
     tab_delegate: '交代',
     tab_tasks: '事务',
     tab_me: '我的',
+    ws_personal: '个人',
+    ws_work: '工作',
+    ws_personal_full: '个人空间',
+    ws_work_full: '工作空间',
+    owner_default: '机主',
     new_delegate: '新建交代会话',
     emergency_stop: '全局紧急停止',
     estop_active_msg: '全局紧急停止已激活：所有外部写入与凭据租约已冻结',
     estop_resume: '恢复运行',
-    onboard_banner_t: '✨ 欢迎使用小灵助理 · 零权限即刻开用',
+    onboard_banner_t: '✨ 欢迎使用 KairoBot · 零权限即刻开用',
     onboard_banner_d: '无需预授通讯录或邮箱权限，30 秒设好称呼与时区。',
     onboard_start_btn: '快速设置',
     onboard_later_btn: '稍后',
-    today_greeting: '今天想把什么事交给小灵？',
-    today_sub: '7 位专员待命 · 端侧语音 · 后台持续运行',
-    live_pulse: '风向标',
-    quick_delegate_ph: '交代今日事务，如：整理未读邮件…',
+    byok_banner_t: '🔑 一键配置大模型密钥即可满血使用',
+    byok_banner_d: '支持 OpenAI、Claude、Gemini、DeepSeek、Qwen、SiliconFlow 一键预填，密钥 AES-256-GCM 加密保护。',
+    byok_banner_btn: '⚡ 配置模型',
+    today_greeting: '今天想把什么事交给 Kairo？',
+    today_sub: '7 位专员待命 · 端侧离线语音 · 后台持续运行',
+    live_pulse: '全球风向标',
+    quick_delegate_ph: '交代今日事务，如：整理未读邮件并生成周报表格…',
     delegate_btn: '执行',
     sec_briefing: '📋 今日简报',
     gen_briefing: '刷新简报',
@@ -1479,12 +1724,15 @@ const I18N = {
     sec_templates_sub: '一键生成契约',
     branch_btn: '分支',
     new_chat_short: '新会话',
-    delegate_welcome_t: '直接交代任务，后台持续跟进',
+    delegate_welcome_t: '直接向 Kairo 交代任务，后台持续跟进',
     delegate_welcome_d: '任务执行期间输入框随时可用；点左下角「＋」可上传 50MB 文档表格、切换深度调研或指定专员。',
+    upload_50m_btn: '📎 上传文档 / 表格 / 图片 (≤50MB)',
+    exec_mode_lbl: '执行模式',
+    lead_spec_lbl: '指定领衔专员（可选）',
     mode_auto: '智能统筹',
     mode_deep: '深度调研',
     mode_team: '7专员协同',
-    delegate_input_ph: '交代事情或提问…',
+    delegate_input_ph: '向 Kairo 交代事情或提问…',
     opt_img_resize: '图片自动省流压缩',
     tasks_sub_runs: '任务列表',
     tasks_sub_auto: '定时自动化',
@@ -1502,141 +1750,337 @@ const I18N = {
     preview_next: '预览触发时间',
     save_automation: '保存并启用',
     active_automations: '⚙️ 运行中的自动化规则',
+    live_trackers_hd: '🌐 实时全球资讯与行情巡检',
+    pulse_more_btn: '风向标 ›',
+    legacy_trk_ph: '输入关键词或代码巡检（如：AI 智能体、NVDA）',
+    add_btn: '＋ 添加',
     dnd_title: '静默免打扰时段设置 (22:00–08:00)',
     save_btn: '保存',
     goal_create_t: '新建长期里程碑目标',
     create_goal_btn: '创建长期目标',
     active_goals_hd: '🏆 推进中的长期目标',
     journeys_hd: '🧭 多日随行管家',
+    journey_create_t: '✨ 定制新的多日随行计划（支持雨天 Plan B）',
+    jrn_dest_ph: '目的地或主题（如：京都 4 天家庭慢游）',
+    jrn_pref_ph: '偏好备注（如：不赶早、备好室内路线）',
+    jrn_create_btn: '生成随行',
     me_search_ph: '🔍 搜索设置：记忆、团队、权限、模型、导出…',
     switch_ws_btn: '切换空间',
     estop_card_t: '🛑 全局紧急停止',
     estop_card_d: '一键冻结运行队列、定时任务与外发凭据',
+    me_notif_t: '通知与提醒中心',
+    me_notif_d: '查看全部待审批请求、任务进展回执与定时提醒记录',
+    view_more: '查看 ›',
     hub_memory_t: '记忆管理',
+    hub_memory_d: '分级作用域 · 候选偏好确认 · 导出备份',
     hub_team_t: '数字团队与技能库',
+    hub_team_d: '7 位专业角色 · 版本化技能 · 示范录制',
     hub_conn_t: '连接器与分级权限',
+    hub_conn_d: '邮箱/日历/搜索细粒度授权 · 安全审计日志',
     hub_art_t: '成果文件库',
+    hub_art_d: '已校验 Word / Excel / PDF 交付文件与分享管理',
     hub_models_t: '大模型配置与预算账本',
+    hub_models_d: '全球主流模型预设 · 本机免密 · 花费上限',
     hub_privacy_t: '账号资料与隐私数据',
-    appearance_voice_t: '🎨 界面外观、双语与语音偏好',
+    hub_privacy_d: '本机/云端双模切换 · 跨品牌保活 · 导出与清除',
+    appearance_voice_t: '🎨 界面外观、多语言与语音偏好',
     pref_lang_t: '界面语言',
+    pref_lang_d: '支持 8 种全球语言 · 实时无损切换',
     pref_theme_t: '深浅主题与字号',
+    pref_theme_d: '适配日夜光线与大字阅读',
+    btn_theme_toggle: '深/浅色',
+    btn_font_toggle: '标准/大字',
     pref_tts_t: '回复自动语音播报',
+    pref_tts_d: '端侧离线神经网络语音已就绪',
     inspector_title: '🔎 实时任务检视器',
-    inspector_empty: '点击任意任务或契约卡，在此实时查看执行步骤、专员分工、引用来源与预算消耗。'
-  },
-  'en-US': {
-    app_name: 'XiaoLing',
-    app_tagline: 'Delegable · Auditable · Hybrid OS',
-    nav_today: 'Today',
-    nav_delegate: 'Delegate',
-    nav_tasks: 'Tasks & Runs',
-    nav_me: 'Me & Sovereign',
-    tab_today: 'Today',
-    tab_delegate: 'Delegate',
-    tab_tasks: 'Tasks',
-    tab_me: 'Me',
-    new_delegate: 'New Delegation',
-    emergency_stop: 'Emergency Stop',
-    estop_active_msg: 'EMERGENCY STOP ACTIVE: All outbound writes & credential leases are frozen',
-    estop_resume: 'Resume Ops',
-    onboard_banner_t: '✨ Welcome to XiaoLing V7 · Zero-Permission Start',
-    onboard_banner_d: 'Start immediately with zero device permissions. Set your tone, IANA timezone, and first task in 30s.',
-    onboard_start_btn: '3-Step Quick Setup',
-    onboard_later_btn: 'Later',
-    today_greeting: 'What can XiaoLing handle today?',
-    today_sub: '7 Specialists Ready · Offline Voice · Durable Runs',
-    live_pulse: 'Global Pulse',
-    quick_delegate_ph: 'Delegate in one sentence: e.g. "Summarize unread emails & build weekly XLSX"…',
-    delegate_btn: 'Delegate',
-    sec_briefing: '📋 Daily Briefing',
-    gen_briefing: 'Generate Briefing',
-    briefing_empty: 'Tap "Generate Briefing" to cross-check calendar conflicts, unconfirmed action items, trackers, and milestones with verifiable source citations.',
-    sec_active_runs: '🚀 Active Runs',
-    view_all_tasks: 'All Runs ›',
-    sec_suggestions: '💡 Proactive Suggestions',
-    sec_templates: '🧩 12 Official Scene Templates',
-    sec_templates_sub: '1-Tap GoalSpec Contract',
-    branch_btn: 'Branch',
-    new_chat_short: 'New',
-    delegate_welcome_t: 'Non-Blocking Async Delegation',
-    delegate_welcome_d: 'Input is never locked while background runs execute. Keep chatting, branch topics, attach up to 50MB Office/PDF files, or @mention 7 specialists.',
-    mode_auto: 'Smart Auto',
-    mode_deep: 'Deep Research',
-    mode_team: '7-Agent Team',
-    delegate_input_ph: 'Ask or delegate a task (input stays unlocked while runs execute)…',
-    opt_img_resize: 'Smart image resize (PDF/DOCX/XLSX/PPTX ≤50MB supported)',
-    tasks_sub_runs: 'Runs',
-    tasks_sub_auto: 'Automations',
-    tasks_sub_goals: 'Goals & Journeys',
-    search_runs_ph: '🔍 Search run goal, run_id, or artifacts…',
-    rf_all: 'All',
-    rf_wait: 'Waiting',
-    rf_active: 'Running',
-    rf_done: 'Succeeded',
-    rf_partial: 'Partial',
-    rf_unknown: 'UNKNOWN',
-    rf_failed: 'Failed',
-    auto_create_t: '⏰ New Scheduled / Condition Automation',
-    auto_create_d: 'Supports one-shot, IANA timezone Cron (DST-aware), and edge monitors. Outbound sends always stage drafts for L3 approval.',
-    preview_next: 'Preview Next Run',
-    save_automation: 'Enable Automation',
-    active_automations: '⚙️ Active Automations & Occurrences',
-    dnd_title: '🌙 Quiet Hours & Do-Not-Disturb (DND)',
-    save_btn: 'Save',
-    goal_create_t: '🎯 New Long-Term Goal (Verifiable Milestones)',
-    create_goal_btn: 'Create Goal',
-    active_goals_hd: '🏆 Active Long-Term Goals',
-    journeys_hd: '🧭 Multi-Day Companion Journeys',
-    me_search_ph: '🔍 Search settings: Memory, Connectors, L0-L4 Policy, Skills, BYOK, Export…',
-    switch_ws_btn: 'Switch Space',
-    estop_card_t: '🛑 Global Emergency Kill Switch (PERM-05)',
-    estop_card_d: 'Instantly freezes all queues, schedules & vault leases; zero new outbound writes',
-    hub_memory_t: 'Memory Sovereignty (S09)',
-    hub_team_t: 'Digital Team & Skills Studio (S11)',
-    hub_conn_t: 'Connectors & L0-L4 Policy (S08)',
-    hub_art_t: 'Multi-Format Artifact Space (S07)',
-    hub_models_t: 'Model Router, BYOK & Budget (S12)',
-    hub_privacy_t: 'Profile, Sessions & Data Wipe (S01)',
-    appearance_voice_t: '🎨 Appearance, Language & Offline Voice',
-    pref_lang_t: 'Interface Language',
-    pref_theme_t: 'Theme & Font Scale',
-    pref_tts_t: 'Auto Voice Readout (TTS)',
-    inspector_title: '🔎 Live Run Inspector',
-    inspector_empty: 'Select any active run or GoalSpec card to inspect its 12-state DAG plan, 7-specialist handoffs, citations, budget, and CAS controls.'
+    inspector_empty: '点击任意任务或契约卡，在此实时查看执行步骤、专员分工、引用来源与预算消耗。',
+    s06_title: '🛡️ 发送与敏感操作确认',
+    s06_badge: 'L3 逐次确认',
+    s06_reject: '✕ 拒绝执行',
+    s06_approve: '🔐 确认并执行',
+    takeover_title: '🧑‍💻 需要人工辅助完成验证',
+    later_btn: '稍后处理',
+    takeover_done_btn: '✓ 已完成验证，继续任务',
+    share_triage_title: '📥 收到分享内容 · 选择处理方式',
+    share_summarize: '⚡ 立即总结',
+    share_later: '📌 稍后处理',
+    share_create_run: '🚀 创建任务',
+    notif_sheet_title: '🔔 通知中心',
+    mark_all_read: '全部已读',
+    run_sheet_title: '🚀 任务执行详情',
+    onboard_sheet_title: '✨ 快速偏好设置',
+    ws_sheet_title: '🏠 切换隔离工作空间',
+    estop_modal_title: '🛑 触发全局紧急停止',
+    estop_modal_h: '立即生效的确定性安全熔断动作：',
+    cancel_btn: '取消',
+    confirm_estop_btn: '🛑 确认紧急停止',
+    threads_sheet_title: '🕘 会话与主题分支列表',
+    new_thread_btn: '＋ 新会话',
+    voice_sheet_title: '🎙️ 端侧离线流式语音 · Sherpa-ONNX',
+    voice_listening: '正在聆听，请直接吩咐任务…',
+    voice_privacy_sub: '端侧本地推理 · 零音频上传云端 · 随时可打断',
+    voice_fill_btn: '填入输入框编辑',
+    voice_send_btn: '识别并立即发送',
+    cloud_auth_title: '☁️ 登录 / 注册 KairoBot 云端主权空间',
+    lang_sheet_title: '🌐 选择语言 · Language',
+    lang_sheet_desc: '一键切换界面语言、每日简报及 Kairo AI 的回复语种。'
   }
 };
 
-// Built-in fallback for 12 PRD Sec 41 Scene Templates
+const I18N_OVERRIDES = {
+  'zh-TW': {
+    rail_sub: '主權個人 AI 作業系統',
+    app_tagline: '可託付 · 可審計 · 端雲主權 AI OS',
+    nav_today: '今日', nav_delegate: '交辦', nav_tasks: '事務', nav_me: '我的',
+    tab_today: '今日', tab_delegate: '交辦', tab_tasks: '事務', tab_me: '我的',
+    ws_personal: '個人', ws_work: '工作', ws_personal_full: '個人空間', ws_work_full: '工作空間', owner_default: '用戶',
+    new_delegate: '新建交辦會話', emergency_stop: '全域緊急停止',
+    estop_active_msg: '全域緊急停止已啟動：所有外部寫入與憑證租約已凍結', estop_resume: '恢復運行',
+    onboard_banner_t: '✨ 歡迎使用 KairoBot · 零權限即刻啟用',
+    onboard_banner_d: '無需預授通訊錄或信箱權限，30 秒完成稱呼與時區設定。',
+    onboard_start_btn: '快速設定', onboard_later_btn: '稍後',
+    today_greeting: '今天想把什麼事交給 Kairo？',
+    today_sub: '7 位專員待命 · 端側離線語音 · 背景持續執行',
+    live_pulse: '全球風向標', quick_delegate_ph: '交辦今日事務，例如：整理未讀郵件並匯出週報表…', delegate_btn: '執行',
+    sec_briefing: '📋 今日簡報', gen_briefing: '重新整理',
+    briefing_empty: '點擊右上角「重新整理」，交叉核對今日行程衝突、待確認事項與長期目標進展。',
+    sec_active_runs: '🚀 正在推進', view_all_tasks: '全部事務 ›', sec_suggestions: '💡 主動跟進建議', sec_templates: '🧩 常用場景範本',
+    branch_btn: '分支', new_chat_short: '新會話',
+    delegate_welcome_t: '直接向 Kairo 交辦任務，背景持續跟進',
+    delegate_welcome_d: '任務執行期間輸入框隨時可用；可上傳 ≤50MB 文件表格、切換深度調研或指定專員。',
+    mode_auto: '智慧統籌', mode_deep: '深度調研', mode_team: '7專員協同', delegate_input_ph: '向 Kairo 交辦事項或提問…',
+    tasks_sub_runs: '任務列表', tasks_sub_auto: '定時自動化', tasks_sub_goals: '長期目標',
+    search_runs_ph: '🔍 搜尋任務名稱或交付檔案…',
+    rf_all: '全部', rf_wait: '待確認', rf_active: '執行中', rf_done: '已完成', rf_partial: '部分完成', rf_unknown: '需對帳', rf_failed: '已終止',
+    switch_ws_btn: '切換空間', estop_card_t: '🛑 全域緊急停止', estop_card_d: '一鍵凍結執行佇列、排程任務與外發憑證',
+    hub_memory_t: '記憶主權管理', hub_team_t: '數位團隊與技能庫', hub_conn_t: '連接器與分級權限',
+    hub_art_t: '成果檔案庫', hub_models_t: '模型路由與預算帳本', hub_privacy_t: '帳號資料與隱私數據',
+    appearance_voice_t: '🎨 介面外觀、多語言與語音偏好', pref_lang_t: '介面語言', pref_lang_d: '支援 8 種全球語言 · 即時切換',
+    pref_theme_t: '深淺主題與字級', pref_tts_t: '回覆自動語音朗讀',
+    lang_sheet_title: '🌐 語言設定 · Language', lang_sheet_desc: '即時切換介面語言、每日簡報與 Kairo AI 回覆語種。'
+  },
+  'ja-JP': {
+    rail_sub: '主権型パーソナル AI OS',
+    app_tagline: '委任可能 · 監査可能 · ハイブリッド AI OS',
+    nav_today: '今日', nav_delegate: '委任', nav_tasks: 'タスク', nav_me: 'マイページ',
+    tab_today: '今日', tab_delegate: '委任', tab_tasks: 'タスク', tab_me: '設定',
+    ws_personal: '個人', ws_work: '仕事', ws_personal_full: '個人スペース', ws_work_full: 'ワークスペース', owner_default: 'オーナー',
+    new_delegate: '新規タスク委任', emergency_stop: '緊急全停止',
+    estop_active_msg: '緊急停止中：すべての外部書き込みと認証リースが凍結されています', estop_resume: '再開する',
+    onboard_banner_t: '✨ KairoBot へようこそ · 権限不要で即開始',
+    onboard_banner_d: '連絡先やメールの事前許可は不要。30秒で呼び名とタイムゾーンを設定できます。',
+    onboard_start_btn: 'クイック設定', onboard_later_btn: '後で',
+    byok_banner_t: '🔑 ワンタップで AI モデル API キーを設定',
+    byok_banner_d: 'OpenAI、Claude、Gemini、DeepSeek、Qwen に対応。AES-256-GCM で暗号化保護。',
+    byok_banner_btn: '⚡ モデル設定',
+    today_greeting: '今日、Kairo に何を任せますか？',
+    today_sub: '7名の専門エージェント待機 · オフライン音声 · バックグラウンド実行',
+    live_pulse: '世界の潮流', quick_delegate_ph: '一文で委任：例「未読メールを要約して週次XLSXを作成」…', delegate_btn: '委任',
+    sec_briefing: '📋 本日のブリーフィング', gen_briefing: '更新',
+    briefing_empty: '「更新」をタップすると、予定の重複、未確認タスク、長期目標の進捗を出典付きで確認します。',
+    sec_active_runs: '🚀 進行中のタスク', view_all_tasks: 'すべて表示 ›', sec_suggestions: '💡 プロアクティブ提案', sec_templates: '🧩 シーンテンプレート',
+    branch_btn: '分岐', new_chat_short: '新規',
+    delegate_welcome_t: 'Kairo へ非同期でタスクを委任',
+    delegate_welcome_d: 'バックグラウンド実行中もチャット入力はロックされません。50MB以下のOffice/PDF添付や7専門家の指名が可能。',
+    upload_50m_btn: '📎 文書 / 表 / 画像を添付 (≤50MB)', exec_mode_lbl: '実行モード', lead_spec_lbl: '担当スペシャリスト（任意）',
+    mode_auto: 'スマート自動', mode_deep: '深層リサーチ', mode_team: '7専門家チーム', delegate_input_ph: 'Kairo に質問またはタスクを依頼…',
+    tasks_sub_runs: '実行一覧', tasks_sub_auto: '自動化', tasks_sub_goals: '長期目標・旅程',
+    search_runs_ph: '🔍 タスク名、ID、成果物を検索…',
+    rf_all: 'すべて', rf_wait: '承認待ち', rf_active: '実行中', rf_done: '完了', rf_partial: '一部完了', rf_unknown: '照合中', rf_failed: '終了',
+    switch_ws_btn: 'スペース切替', estop_card_t: '🛑 グローバル緊急停止スイッチ', estop_card_d: '実行キュー・定期ジョブ・外部送信権限を即時凍結',
+    me_notif_t: '通知・アラートセンター', me_notif_d: '承認待ちリクエスト、実行結果、リマインダーを確認', view_more: '表示 ›',
+    hub_memory_t: 'メモリ主権管理', hub_team_t: 'デジタルチーム & スキル', hub_conn_t: 'コネクタ & L0-L4 権限',
+    hub_art_t: '検証済み成果物庫', hub_models_t: 'モデルルーター & 予算管理', hub_privacy_t: 'アカウント & プライバシー',
+    appearance_voice_t: '🎨 外観・多言語・オフライン音声', pref_lang_t: '表示言語', pref_lang_d: '世界8言語対応 · リアルタイム切替',
+    pref_theme_t: 'テーマと文字サイズ', pref_tts_t: '回答の自動音声読み上げ',
+    inspector_title: '🔎 リアルタイム実行インスペクタ',
+    s06_title: '🛡️ 外部送信・重要操作の承認', s06_reject: '✕ 却下', s06_approve: '🔐 承認して実行',
+    notif_sheet_title: '🔔 通知センター', mark_all_read: 'すべて既読',
+    lang_sheet_title: '🌐 言語を選択 · Language', lang_sheet_desc: 'UI表示、ブリーフィング、Kairo AI の応答言語を即座に切り替えます。'
+  },
+  'ko-KR': {
+    rail_sub: '주권형 개인 AI 운영체제',
+    app_tagline: '위임 가능 · 감사 가능 · 하이브리드 AI OS',
+    nav_today: '오늘', nav_delegate: '위임', nav_tasks: '작업', nav_me: '내 정보',
+    tab_today: '오늘', tab_delegate: '위임', tab_tasks: '작업', tab_me: '내 정보',
+    ws_personal: '개인', ws_work: '업무', ws_personal_full: '개인 공간', ws_work_full: '업무 공간', owner_default: '사용자',
+    new_delegate: '새 위임 대화', emergency_stop: '전체 긴급 정지',
+    estop_active_msg: '긴급 정지 활성화: 모든 외부 쓰기 및 자격 증명 임대가 동결되었습니다', estop_resume: '재개',
+    onboard_banner_t: '✨ KairoBot에 오신 것을 환영합니다 · 무권한 즉시 시작',
+    onboard_banner_d: '연락처나 이메일 사전 권한 없이 30초 만에 호칭과 시간대를 설정하세요.',
+    onboard_start_btn: '빠른 설정', onboard_later_btn: '나중에',
+    byok_banner_t: '🔑 원탭 AI 모델 API 키 설정',
+    byok_banner_d: 'OpenAI, Claude, Gemini, DeepSeek, Qwen 프리셋 지원 · AES-256-GCM 암호화 보관.',
+    byok_banner_btn: '⚡ 모델 설정',
+    today_greeting: '오늘 Kairo에게 어떤 일을 맡기시겠습니까?',
+    today_sub: '7명의 전문 에이전트 대기 · 오프라인 음성 · 백그라운드 실행',
+    live_pulse: '글로벌 펄스', quick_delegate_ph: '한 문장으로 위임: 예) "미확인 이메일 요약 및 주간 XLSX 작성"…', delegate_btn: '실행',
+    sec_briefing: '📋 오늘의 브리핑', gen_briefing: '브리핑 새로고침',
+    briefing_empty: '"브리핑 새로고침"을 눌러 일정 충돌, 확인 대기 할 일, 장기 목표 진행 상황을 교차 검증하세요.',
+    sec_active_runs: '🚀 진행 중인 작업', view_all_tasks: '전체 작업 ›', sec_suggestions: '💡 능동형 제안', sec_templates: '🧩 시나리오 템플릿',
+    branch_btn: '분기', new_chat_short: '새 대화',
+    delegate_welcome_t: '논블로킹 비동기 작업 위임',
+    delegate_welcome_d: '백그라운드 실행 중에도 입력창이 잠기지 않습니다. 최대 50MB 문서 첨부, 심층 리서치 및 7인 전문가 지정 지원.',
+    mode_auto: '스마트 자동', mode_deep: '심층 리서치', mode_team: '7인 전문가 협업', delegate_input_ph: 'Kairo에게 질문하거나 작업을 위임하세요…',
+    tasks_sub_runs: '작업 목록', tasks_sub_auto: '자동화', tasks_sub_goals: '장기 목표 · 여정',
+    search_runs_ph: '🔍 작업 이름, ID 또는 산출물 검색…',
+    rf_all: '전체', rf_wait: '승인 대기', rf_active: '실행 중', rf_done: '완료', rf_partial: '부분 완료', rf_unknown: '영수증 확인', rf_failed: '종료됨',
+    switch_ws_btn: '공간 전환', estop_card_t: '🛑 글로벌 긴급 정지 스위치', estop_card_d: '실행 대기열, 스케줄 및 외부 발송 권한 즉시 동결',
+    me_notif_t: '알림 및 승인 센터', me_notif_d: '대기 중인 승인 요청, 작업 영수증 및 알림 기록 확인', view_more: '보기 ›',
+    hub_memory_t: '메모리 주권 관리', hub_team_t: '디지털 팀 & 스킬 스튜디오', hub_conn_t: '커넥터 & L0-L4 정책',
+    hub_art_t: '검증된 산출물 보관함', hub_models_t: '모델 라우터 & 예산 원장', hub_privacy_t: '계정 · 하이브리드 모드 · 개인정보',
+    appearance_voice_t: '🎨 테마, 다국어 및 오프라인 음성', pref_lang_t: '인터페이스 언어', pref_lang_d: '8개 글로벌 언어 · 실시간 즉시 전환',
+    pref_theme_t: '테마 및 글꼴 크기', pref_tts_t: '응답 자동 음성 읽기 (TTS)',
+    s06_title: '🛡️ 외부 전송 및 민감 작업 승인', s06_reject: '✕ 거부', s06_approve: '🔐 승인 및 실행',
+    notif_sheet_title: '🔔 알림 센터', mark_all_read: '모두 읽음',
+    lang_sheet_title: '🌐 언어 선택 · Language', lang_sheet_desc: '인터페이스, 일일 브리핑 및 Kairo AI 응답 언어를 즉시 전환합니다.'
+  },
+  'es-ES': {
+    rail_sub: 'SO de IA Personal Soberano',
+    app_tagline: 'Delegable · Auditable · SO de IA Híbrido',
+    nav_today: 'Hoy', nav_delegate: 'Delegar', nav_tasks: 'Tareas', nav_me: 'Cuenta',
+    tab_today: 'Hoy', tab_delegate: 'Delegar', tab_tasks: 'Tareas', tab_me: 'Cuenta',
+    ws_personal: 'Personal', ws_work: 'Trabajo', ws_personal_full: 'Espacio Personal', ws_work_full: 'Espacio de Trabajo', owner_default: 'Usuario',
+    new_delegate: 'Nueva Delegación', emergency_stop: 'Parada de Emergencia',
+    estop_active_msg: 'PARADA DE EMERGENCIA ACTIVA: Escrituras externas y credenciales congeladas', estop_resume: 'Reanudar',
+    onboard_banner_t: '✨ Bienvenido a KairoBot · Inicio sin Permisos',
+    onboard_banner_d: 'Empieza al instante sin permisos invasivos. Configura tu nombre y zona horaria en 30 s.',
+    onboard_start_btn: 'Configurar', onboard_later_btn: 'Después',
+    byok_banner_t: '🔑 Configura tu Clave API de Modelo en 1 Toque',
+    byok_banner_d: 'Ajustes rápidos para OpenAI, Claude, Gemini, DeepSeek y Qwen — cifrados con AES-256-GCM.',
+    byok_banner_btn: '⚡ Configurar',
+    today_greeting: '¿Qué puede gestionar Kairo por ti hoy?',
+    today_sub: '7 Especialistas Listos · Voz Offline · Ejecución Continua',
+    live_pulse: 'Pulso Global', quick_delegate_ph: 'Delega en una frase: ej. "Resume correos no leídos y crea XLSX semanal"…', delegate_btn: 'Delegar',
+    sec_briefing: '📋 Resumen Diario', gen_briefing: 'Actualizar',
+    briefing_empty: 'Pulsa "Actualizar" para verificar conflictos de agenda, pendientes y metas con citas verificables.',
+    sec_active_runs: '🚀 Tareas en Curso', view_all_tasks: 'Ver Todas ›', sec_suggestions: '💡 Sugerencias Proactivas', sec_templates: '🧩 Plantillas de Escenarios',
+    branch_btn: 'Rama', new_chat_short: 'Nuevo',
+    delegate_welcome_t: 'Delegación Asíncrona sin Bloqueos',
+    delegate_welcome_d: 'El chat sigue libre mientras las tareas corren en segundo plano. Adjunta archivos ≤50MB o menciona a 7 especialistas.',
+    mode_auto: 'Auto Inteligente', mode_deep: 'Investigación Profunda', mode_team: 'Equipo 7 Agentes', delegate_input_ph: 'Pregunta o delega una tarea a Kairo…',
+    tasks_sub_runs: 'Ejecuciones', tasks_sub_auto: 'Automatizaciones', tasks_sub_goals: 'Metas y Viajes',
+    search_runs_ph: '🔍 Buscar tarea, ID o entregables…',
+    rf_all: 'Todas', rf_wait: 'Esperando', rf_active: 'En Curso', rf_done: 'Completadas', rf_partial: 'Parcial', rf_unknown: 'Conciliar', rf_failed: 'Terminadas',
+    switch_ws_btn: 'Cambiar Espacio', estop_card_t: '🛑 Parada Global de Emergencia', estop_card_d: 'Congela al instante colas, rutinas y envíos externos',
+    me_notif_t: 'Centro de Notificaciones', me_notif_d: 'Revisa aprobaciones pendientes, recibos y alertas programadas', view_more: 'Ver ›',
+    hub_memory_t: 'Soberanía de Memoria', hub_team_t: 'Equipo Digital y Habilidades', hub_conn_t: 'Conectores y Política L0-L4',
+    hub_art_t: 'Bóveda de Entregables', hub_models_t: 'Enrutador de Modelos y Presupuesto', hub_privacy_t: 'Cuenta, Modo Híbrido y Privacidad',
+    appearance_voice_t: '🎨 Apariencia, Idioma y Voz Sin Conexión', pref_lang_t: 'Idioma de la Interfaz', pref_lang_d: '8 Idiomas Globales · Cambio Instantáneo',
+    pref_theme_t: 'Tema y Tamaño de Fuente', pref_tts_t: 'Lectura por Voz Automática (TTS)',
+    s06_title: '🛡️ Aprobación de Acción Sensible L3', s06_reject: '✕ Rechazar', s06_approve: '🔐 Aprobar y Ejecutar',
+    notif_sheet_title: '🔔 Notificaciones', mark_all_read: 'Marcar Leídas',
+    lang_sheet_title: '🌐 Idioma · Language', lang_sheet_desc: 'Cambia al instante el idioma de la interfaz, resúmenes y respuestas de Kairo AI.'
+  },
+  'fr-FR': {
+    rail_sub: 'OS IA Personnel Souverain',
+    app_tagline: 'Délégable · Auditable · OS IA Hybride',
+    nav_today: 'Aujourd’hui', nav_delegate: 'Déléguer', nav_tasks: 'Tâches', nav_me: 'Compte',
+    tab_today: 'Jour', tab_delegate: 'Déléguer', tab_tasks: 'Tâches', tab_me: 'Compte',
+    ws_personal: 'Perso', ws_work: 'Travail', ws_personal_full: 'Espace Personnel', ws_work_full: 'Espace Travail', owner_default: 'Utilisateur',
+    new_delegate: 'Nouvelle Délégation', emergency_stop: 'Arrêt d’Urgence',
+    estop_active_msg: 'ARRÊT D’URGENCE ACTIF : Écritures externes et baux gelés', estop_resume: 'Reprendre',
+    onboard_banner_t: '✨ Bienvenue sur KairoBot · Démarrage sans Permission',
+    onboard_banner_d: 'Démarrez immédiatement sans accès préalable aux contacts ou e-mails.',
+    onboard_start_btn: 'Configuration', onboard_later_btn: 'Plus tard',
+    today_greeting: 'Que peut gérer Kairo pour vous aujourd’hui ?',
+    today_sub: '7 Spécialistes Prêts · Voix Hors Ligne · Tâches Durables',
+    live_pulse: 'Pulse Mondial', quick_delegate_ph: 'Déléguez en une phrase : ex. « Résume mes e-mails et crée un XLSX »…', delegate_btn: 'Déléguer',
+    sec_briefing: '📋 Briefing Quotidien', gen_briefing: 'Actualiser',
+    briefing_empty: 'Appuyez sur « Actualiser » pour vérifier les conflits d’agenda, les actions et les jalons avec sources.',
+    sec_active_runs: '🚀 Tâches Actives', view_all_tasks: 'Tout voir ›', sec_suggestions: '💡 Suggestions Proactives', sec_templates: '🧩 Modèles de Scénarios',
+    branch_btn: 'Branche', new_chat_short: 'Nouveau',
+    delegate_welcome_t: 'Délégation Asynchrone Non Bloquante',
+    delegate_welcome_d: 'La saisie reste libre pendant l’exécution en arrière-plan. Joignez des fichiers ≤50 Mo ou mentionnez 7 spécialistes.',
+    mode_auto: 'Auto Intelligent', mode_deep: 'Recherche Profonde', mode_team: 'Équipe 7 Agents', delegate_input_ph: 'Posez une question ou déléguez à Kairo…',
+    tasks_sub_runs: 'Exécutions', tasks_sub_auto: 'Automatisations', tasks_sub_goals: 'Objectifs & Voyages',
+    search_runs_ph: '🔍 Rechercher une tâche, un ID ou un fichier…',
+    rf_all: 'Tout', rf_wait: 'En attente', rf_active: 'En cours', rf_done: 'Terminé', rf_partial: 'Partiel', rf_unknown: 'Vérifier', rf_failed: 'Arrêté',
+    switch_ws_btn: 'Changer d’espace', estop_card_t: '🛑 Coupe-Circuit Global d’Urgence', estop_card_d: 'Gèle immédiatement files, horaires et envois externes',
+    me_notif_t: 'Centre de Notifications', me_notif_d: 'Approbations en attente, reçus de tâches et alertes', view_more: 'Voir ›',
+    hub_memory_t: 'Souveraineté de la Mémoire', hub_team_t: 'Équipe Numérique & Skills', hub_conn_t: 'Connecteurs & Politique L0-L4',
+    hub_art_t: 'Coffre des Livrables', hub_models_t: 'Routeur de Modèles & Budget', hub_privacy_t: 'Compte, Mode Hybride & Vie Privée',
+    appearance_voice_t: '🎨 Apparence, Langue & Voix Hors Ligne', pref_lang_t: 'Langue de l’Interface', pref_lang_d: '8 Langues Mondiales · Bascule Instantanée',
+    pref_theme_t: 'Thème & Taille de Police', pref_tts_t: 'Lecture Vocale Automatique (TTS)',
+    s06_title: '🛡️ Approbation d’Action Critique L3', s06_reject: '✕ Refuser', s06_approve: '🔐 Approuver & Exécuter',
+    notif_sheet_title: '🔔 Notifications', mark_all_read: 'Tout marquer lu',
+    lang_sheet_title: '🌐 Langue · Language', lang_sheet_desc: 'Changez instantanément la langue de l’interface, du briefing et de Kairo AI.'
+  },
+  'de-DE': {
+    rail_sub: 'Souveränes Persönliches KI-OS',
+    app_tagline: 'Delegierbar · Prüfbar · Hybrides KI-OS',
+    nav_today: 'Heute', nav_delegate: 'Delegieren', nav_tasks: 'Aufgaben', nav_me: 'Konto',
+    tab_today: 'Heute', tab_delegate: 'Delegieren', tab_tasks: 'Aufgaben', tab_me: 'Konto',
+    ws_personal: 'Privat', ws_work: 'Arbeit', ws_personal_full: 'Privater Bereich', ws_work_full: 'Arbeitsbereich', owner_default: 'Nutzer',
+    new_delegate: 'Neue Delegation', emergency_stop: 'Not-Aus',
+    estop_active_msg: 'NOT-AUS AKTIV: Alle externen Schreibvorgänge & Token sind eingefroren', estop_resume: 'Fortsetzen',
+    onboard_banner_t: '✨ Willkommen bei KairoBot · Start ohne Berechtigungen',
+    onboard_banner_d: 'Sofort starten ohne Kontakte- oder E-Mail-Freigabe. Name & Zeitzone in 30 Sek. einrichten.',
+    onboard_start_btn: 'Schnellstart', onboard_later_btn: 'Später',
+    today_greeting: 'Was darf Kairo heute für Sie übernehmen?',
+    today_sub: '7 Spezialisten Bereit · Offline-Sprache · Hintergrund-Läufe',
+    live_pulse: 'Global Pulse', quick_delegate_ph: 'In einem Satz delegieren: z. B. „Ungelesene Mails zusammenfassen & XLSX erstellen“…', delegate_btn: 'Starten',
+    sec_briefing: '📋 Tagesbriefing', gen_briefing: 'Aktualisieren',
+    briefing_empty: 'Tippen Sie auf „Aktualisieren“, um Terminkonflikte, offene Aufgaben und Meilensteine mit Quellen zu prüfen.',
+    sec_active_runs: '🚀 Aktive Aufgaben', view_all_tasks: 'Alle ›', sec_suggestions: '💡 Proaktive Vorschläge', sec_templates: '🧩 Szenario-Vorlagen',
+    branch_btn: 'Zweig', new_chat_short: 'Neu',
+    delegate_welcome_t: 'Blockierungsfreie Asynchrone Delegation',
+    delegate_welcome_d: 'Das Eingabefeld bleibt frei, während Aufgaben im Hintergrund laufen. Dateien ≤50 MB anhängen oder 7 Spezialisten wählen.',
+    mode_auto: 'Smart Auto', mode_deep: 'Tiefenrecherche', mode_team: '7-Agenten-Team', delegate_input_ph: 'Frage stellen oder Aufgabe an Kairo delegieren…',
+    tasks_sub_runs: 'Aufgaben', tasks_sub_auto: 'Automationen', tasks_sub_goals: 'Ziele & Reisen',
+    search_runs_ph: '🔍 Aufgaben, ID oder Dokumente suchen…',
+    rf_all: 'Alle', rf_wait: 'Wartend', rf_active: 'Aktiv', rf_done: 'Erledigt', rf_partial: 'Teilweise', rf_unknown: 'Abgleich', rf_failed: 'Beendet',
+    switch_ws_btn: 'Bereich wechseln', estop_card_t: '🛑 Globaler Not-Aus-Schalter', estop_card_d: 'Friert Warteschlangen, Zeitpläne und externe Freigaben sofort ein',
+    me_notif_t: 'Benachrichtigungszentrale', me_notif_d: 'Offene Freigaben, Ausführungsbelege und Erinnerungen prüfen', view_more: 'Ansehen ›',
+    hub_memory_t: 'Gedächtnis-Souveränität', hub_team_t: 'Digitales Team & Skills', hub_conn_t: 'Konnektoren & L0-L4 Richtlinien',
+    hub_art_t: 'Verifizierte Ergebnisse', hub_models_t: 'Modell-Router & Budget', hub_privacy_t: 'Konto, Hybrid-Modus & Datenschutz',
+    appearance_voice_t: '🎨 Darstellung, Sprache & Offline-Stimme', pref_lang_t: 'Oberflächensprache', pref_lang_d: '8 Weltsprachen · Sofortiger Wechsel',
+    pref_theme_t: 'Design & Schriftgröße', pref_tts_t: 'Automatische Sprachausgabe (TTS)',
+    s06_title: '🛡️ L3-Freigabe für kritische Aktionen', s06_reject: '✕ Ablehnen', s06_approve: '🔐 Freigeben & Ausführen',
+    notif_sheet_title: '🔔 Benachrichtigungen', mark_all_read: 'Alle gelesen',
+    lang_sheet_title: '🌐 Sprache wählen · Language', lang_sheet_desc: 'Oberfläche, Tagesbriefing und Antwortsprache von Kairo AI sofort umschalten.'
+  }
+};
+
+const I18N = {};
+for (const item of SUPPORTED_LANGS) {
+  const base = item.code === 'zh-CN' ? I18N_BASE['zh-CN']
+    : item.code === 'zh-TW' ? Object.assign({}, I18N_BASE['zh-CN'], I18N_OVERRIDES['zh-TW'])
+    : Object.assign({}, I18N_BASE['en-US'], I18N_OVERRIDES[item.code] || {});
+  I18N[item.code] = base;
+}
+
+// 12 Official Scene Templates with localized titles, descriptions & delegation prompts
 const DEFAULT_SCENE_TEMPLATES = [
-  {id:'tpl_work_assist', icon:'💼', title:'工作助理', en:'Work Steward', desc:'汇总邮件重点、提取待确认待办并检查今日日程冲突', connector:'email,calendar', prompt:'请作为工作助理汇总收件箱关键邮件、提取待办事项（责任人不明标待确认），检查今日日程冲突并起草回复草稿。'},
-  {id:'tpl_deep_research', icon:'🔬', title:'知识研究', en:'Deep Research', desc:'7专员并发检索国内外信源，交付可打开的 DOCX 报告与 XLSX 数据表', connector:'web_search,workspace_files', prompt:'请启动数字团队围绕「2026端侧AI智能体与个人OS演进」做深度交叉研究，生成带引用表的 DOCX 研究报告和对比数据 XLSX 表格。'},
-  {id:'tpl_file_steward', icon:'📊', title:'文件管家', en:'File & Sheet Steward', desc:'解析上传的 PDF/Excel，无网沙箱统计核验总计并导出清洗表', connector:'workspace_files', prompt:'请对当前工作区数据做分类汇总校验，生成多工作表财务/费用明细 XLSX（含公式合计复核）与 CSV 摘要。'},
-  {id:'tpl_daily_plan', icon:'🗓️', title:'每日规划', en:'Daily Planner', desc:'按双时区忙闲编排深度工作块，生成晨间行动简报', connector:'calendar', prompt:'结合我的今日日程与优先目标，帮我规划高专注时段并在有冲突处给出调整方案。'},
-  {id:'tpl_travel_muse', icon:'✈️', title:'旅行助手', en:'Travel Companion', desc:'行前清单→落地接驳→每日错峰动线→雨天室内 Plan B 全程随行', connector:'web_search,calendar', prompt:'帮我定制一套京都 4 天家庭慢游全程随行计划，包含必带清单、预算表、每日早晚跟进及雨天室内备选路线。'},
-  {id:'tpl_study_coach', icon:'📚', title:'学习助理', en:'Study Coach', desc:'拆解长周期备考/阅读里程碑，生成结构化卡片与周测复盘', connector:'workspace_files', prompt:'帮我制定 4 周系统架构师备考长期目标，拆解每周可验证里程碑并输出首周学习提纲文档。'},
-  {id:'tpl_content_studio', icon:'✍️', title:'内容创作', en:'Content Studio', desc:'多视角选题、事实核查（无来源强制标待核实）与排版成稿', connector:'web_search,workspace_files', prompt:'围绕「个人AI助理的隐私主权与可审计性」撰写一篇深度专栏初稿，并对所有客观数据附上核验信源。'},
-  {id:'tpl_info_digest', icon:'📡', title:'个人信息订阅', en:'Signal Digest', desc:'设置定时/边沿监控自动化，跨语种去重编译全球快讯', connector:'web_search', prompt:'为我配置每日早 8:30 追踪全球 AI 大模型与芯片关键突破，去重提炼中英双语晨报。'},
-  {id:'tpl_proj_sync', icon:'🧩', title:'项目协同', en:'Project Sync', desc:'跟进跨部门里程碑风险、汇总阻塞项并生成周报 DOCX', connector:'workspace_files,email', prompt:'根据近期任务记录梳理项目进度周报，列出已完成里程碑、风险阻塞项与下周计划，输出正式 DOCX。'},
-  {id:'tpl_smb_ops', icon:'🏪', title:'小企业助理', en:'SMB Operations', desc:'客户询盘分类、报价单 XLSX 核算与回访草稿准备（L3 审批发送）', connector:'email,workspace_files', prompt:'整理客户询盘要点，生成一份标准分层报价单 XLSX 并起草回访邮件草稿等待我审批。'},
-  {id:'tpl_tech_collab', icon:'💻', title:'技术协作', en:'Tech Review', desc:'架构方案正反评审、安全边界审计清单与发布检查表', connector:'workspace_files', prompt:'请召集安全官与架构专员对端云混合 Agent 系统的权限边界与防提示注入方案做红蓝评估，输出审计清单。'},
-  {id:'tpl_life_admin', icon:'🏡', title:'生活事务', en:'Life Concierge', desc:'家庭账单归档、重要纪念日提醒、体检/续费周期安排', connector:'calendar,workspace_files', prompt:'帮我建立家庭月度固定开支核对表 XLSX，并规划重要证件续期与年度体检提醒事项。'}
+  {id:'tpl_work_assist', icon:'💼', title:'工作助理', en:'Work Steward', desc:'汇总邮件重点、提取待确认待办并检查今日日程冲突', desc_en:'Summarize priority emails, extract action items, and check calendar conflicts', connector:'email,calendar', prompt:'请作为工作助理汇总收件箱关键邮件、提取待办事项（责任人不明标待确认），检查今日日程冲突并起草回复草稿。', prompt_en:'Act as my executive work steward: summarize priority inbox threads, extract action items (mark ambiguous owners unconfirmed), check today’s calendar conflicts, and stage reply drafts.'},
+  {id:'tpl_deep_research', icon:'🔬', title:'知识研究', en:'Deep Research', desc:'7专员并发检索全球多语种信源，交付可打开的 DOCX 报告与 XLSX 数据表', desc_en:'7 specialists cross-verify global sources and deliver DOCX report + XLSX sheet', connector:'web_search,workspace_files', prompt:'请启动数字团队围绕「2026端侧AI智能体与个人OS演进」做深度交叉研究，生成带引用表的 DOCX 研究报告和对比数据 XLSX 表格。', prompt_en:'Launch the 7-specialist Digital Team to research "2026 On-Device AI Agents & Personal AI OS Evolution", producing a cited DOCX report and a comparative XLSX workbook.'},
+  {id:'tpl_file_steward', icon:'📊', title:'文件管家', en:'File & Sheet Steward', desc:'解析上传的 PDF/Excel，无网沙箱统计核验总计并导出清洗表', desc_en:'Parse PDFs/spreadsheets in an offline sandbox, verify totals, and export clean XLSX/CSV', connector:'workspace_files', prompt:'请对当前工作区数据做分类汇总校验，生成多工作表财务/费用明细 XLSX（含公式合计复核）与 CSV 摘要。', prompt_en:'Audit and categorize workspace data, producing a multi-sheet financial breakdown XLSX (with verified SUM formulas) and a CSV digest.'},
+  {id:'tpl_daily_plan', icon:'🗓️', title:'每日规划', en:'Daily Planner', desc:'按跨时区忙闲编排深度工作块，生成晨间行动简报', desc_en:'Schedule deep-work blocks across timezones and generate a morning action plan', connector:'calendar', prompt:'结合我的今日日程与优先目标，帮我规划高专注时段并在有冲突处给出调整方案。', prompt_en:'Combine my calendar and priority goals to block deep-work sessions today and propose adjustments for any overlapping meetings.'},
+  {id:'tpl_travel_muse', icon:'✈️', title:'旅行助手', en:'Travel Companion', desc:'行前清单→落地接驳→每日错峰动线→雨天室内 Plan B 全程随行', desc_en:'Pre-trip checklist, daily low-crowd routes, dining picks, and rainy-day Plan B', connector:'web_search,calendar', prompt:'帮我定制一套京都 4 天家庭慢游全程随行计划，包含必带清单、预算表、每日早晚跟进及雨天室内备选路线。', prompt_en:'Design a 4-day Kyoto family slow-travel companion plan with packing checklist, budget sheet, daily briefings, and an indoor rainy-day Plan B.'},
+  {id:'tpl_study_coach', icon:'📚', title:'学习助理', en:'Study Coach', desc:'拆解长周期备考/阅读里程碑，生成结构化卡片与周测复盘', desc_en:'Break long-term study goals into verifiable weekly milestones and review cards', connector:'workspace_files', prompt:'帮我制定 4 周系统架构师备考长期目标，拆解每周可验证里程碑并输出首周学习提纲文档。', prompt_en:'Create a 4-week Systems Architect study goal with verifiable weekly milestones and generate a Week-1 structured study guide.'},
+  {id:'tpl_content_studio', icon:'✍️', title:'内容创作', en:'Content Studio', desc:'多视角选题、事实核查（无来源强制标待核实）与排版成稿', desc_en:'Multi-angle drafting with strict fact verification and inline source citations', connector:'web_search,workspace_files', prompt:'围绕「个人AI智能体的隐私主权与可审计性」撰写一篇深度专栏初稿，并对所有客观数据附上核验信源。', prompt_en:'Draft an in-depth column on "Privacy Sovereignty & Auditability in Personal AI Agents" with verified inline citations for every factual claim.'},
+  {id:'tpl_info_digest', icon:'📡', title:'全球情报订阅', en:'Global Signal Digest', desc:'设置定时/边沿监控自动化，跨语种去重编译全球快讯', desc_en:'Configure scheduled or edge-triggered monitors to synthesize multilingual global news', connector:'web_search', prompt:'为我配置每日早 8:30 追踪全球 AI 大模型与芯片关键突破，去重提炼多语种晨报。', prompt_en:'Set up a daily 08:30 briefing tracking global AI foundation model and semiconductor breakthroughs across international sources.'},
+  {id:'tpl_proj_sync', icon:'🧩', title:'项目协同', en:'Project Sync', desc:'跟进跨部门里程碑风险、汇总阻塞项并生成周报 DOCX', desc_en:'Track cross-team milestone risks, blockers, and export weekly status DOCX', connector:'workspace_files,email', prompt:'根据近期任务记录梳理项目进度周报，列出已完成里程碑、风险阻塞项与下周计划，输出正式 DOCX。', prompt_en:'Compile a weekly project status report from recent runs listing completed milestones, key blockers, and next week’s plan as a formal DOCX.'},
+  {id:'tpl_smb_ops', icon:'🏪', title:'小企业助理', en:'SMB Operations', desc:'客户询盘分类、报价单 XLSX 核算与回访草稿准备（L3 审批发送）', desc_en:'Triage client inquiries, build tiered quote XLSX, and stage L3 follow-up email drafts', connector:'email,workspace_files', prompt:'整理客户询盘要点，生成一份标准分层报价单 XLSX 并起草回访邮件草稿等待我审批。', prompt_en:'Summarize client inquiry requirements, generate a tiered quotation XLSX workbook, and stage a follow-up email draft for my L3 approval.'},
+  {id:'tpl_tech_collab', icon:'💻', title:'技术协作', en:'Tech Architecture Review', desc:'架构方案正反评审、安全边界审计清单与发布检查表', desc_en:'Red/blue architecture review, security boundary audit, and release checklist', connector:'workspace_files', prompt:'请召集安全官与架构专员对端云混合 Agent 系统的权限边界与防提示注入方案做红蓝评估，输出审计清单。', prompt_en:'Convene @SafetyReviewer and @Researcher to red-team our hybrid AI Agent OS permission boundaries and prompt-injection defenses.'},
+  {id:'tpl_life_admin', icon:'🏡', title:'生活事务', en:'Life Concierge', desc:'家庭账单归档、重要纪念日提醒、体检/续费周期安排', desc_en:'Household budget workbook, renewal reminders, and annual health checkup planning', connector:'calendar,workspace_files', prompt:'帮我建立家庭月度固定开支核对表 XLSX，并规划重要证件续期与年度体检提醒事项。', prompt_en:'Build a monthly household fixed-expense checklist XLSX and schedule reminders for document renewals and annual health checkups.'}
 ];
 
 // Cross-Brand 1-Tap BYOK Provider Presets (for non-StepX phones & cloud BYOK)
 const BYOK_PRESETS = [
-  { id: 'deepseek', label: 'DeepSeek 官方', deployMode: 'byok', provider: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-  { id: 'siliconflow', label: '硅基流动 SiliconFlow', deployMode: 'byok', provider: 'openai', baseUrl: 'https://api.siliconflow.cn/v1', model: 'deepseek-ai/DeepSeek-V3' },
-  { id: 'qwen', label: '阿里云百炼 Qwen', deployMode: 'byok', provider: 'openai', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
   { id: 'openai', label: 'OpenAI', deployMode: 'byok', provider: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   { id: 'anthropic', label: 'Anthropic Claude', deployMode: 'byok', provider: 'anthropic', baseUrl: 'https://api.anthropic.com', model: 'claude-3-7-sonnet-latest' },
   { id: 'gemini', label: 'Google Gemini', deployMode: 'byok', provider: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash' },
-  { id: 'stepx', label: 'StepX 本机免密', deployMode: 'stepx_local', provider: 'stepx_builtin', baseUrl: 'http://127.0.0.1:18792/v1', model: 'deepseek-v4.1-flash-adaptive' }
+  { id: 'deepseek', label: 'DeepSeek', deployMode: 'byok', provider: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  { id: 'siliconflow', label: 'SiliconFlow', deployMode: 'byok', provider: 'openai', baseUrl: 'https://api.siliconflow.cn/v1', model: 'deepseek-ai/DeepSeek-V3' },
+  { id: 'qwen', label: 'Alibaba Qwen', deployMode: 'byok', provider: 'openai', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+  { id: 'stepx', label: 'StepX Built-in', deployMode: 'stepx_local', provider: 'stepx_builtin', baseUrl: 'http://127.0.0.1:18792/v1', model: 'deepseek-v4.1-flash-adaptive' }
 ];
 
 // ==================== APPLICATION STATE ====================
+const initialLang = detectInitialLang();
 const state = {
-  lang: localStorage.getItem('xl_v7_lang') || 'zh-CN',
+  lang: initialLang,
   light: localStorage.getItem('xl_light') !== null
     ? localStorage.getItem('xl_light') === '1'
     : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches),
@@ -1653,8 +2097,8 @@ const state = {
   pendingShellConnMode: '',
   workspaceId: localStorage.getItem('xl_v7_ws') || 'personal',
   workspaces: [
-    {id:'personal', name:'个人空间', icon:'🏠'},
-    {id:'work', name:'工作空间', icon:'💼'}
+    {id:'personal', name:'Personal', icon:'🏠'},
+    {id:'work', name:'Work', icon:'💼'}
   ],
   activeTab: 'today',
   tasksSub: 'runs',
@@ -1663,20 +2107,24 @@ const state = {
   selectedSpecialist: '',
   lastSeq: 0,
   emergencyStopped: false,
-  profile: {nickname:'机主', timezone:'Asia/Shanghai', onboarded:false},
+  profile: {nickname:'', timezone: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai'), onboarded:false},
   templates: DEFAULT_SCENE_TEMPLATES.slice(),
   pendingAttachments: [],
   threads: [],
   messagesByThread: {},
   runs: [],
+  activeRuns: [],
+  attentionRuns: [],
   selectedRunId: '',
   selectedRunDetail: null,
   approvals: [],
+  approvalsLoaded: false,
   activeApproval: null,
   s06Timer: null,
   takeovers: [],
   activeTakeover: null,
   notifications: [],
+  unreadNotifCount: 0,
   notifFilter: 'all',
   automations: [],
   legacyTrackers: [],
@@ -1690,11 +2138,27 @@ const state = {
   credentialCallbacks: {},
   showAllTemplates: false,
   composerDrawerOpen: false,
-  teamSubTab: 'agents'
+  teamSubTab: 'agents',
+  userFoldState: {},
+  lastRenderedMsgCount: {},
+  activeJourney: null
 };
 
+function isChineseLang(code = state.lang) {
+  return code === 'zh-CN' || code === 'zh-TW';
+}
+
 function t(key) {
-  return (I18N[state.lang] && I18N[state.lang][key]) || I18N['zh-CN'][key] || key;
+  return (I18N[state.lang] && I18N[state.lang][key])
+    || (I18N['en-US'] && I18N['en-US'][key])
+    || (I18N['zh-CN'] && I18N['zh-CN'][key])
+    || key;
+}
+
+function tr(zhStr, enStr, mapOpt) {
+  if (mapOpt && mapOpt[state.lang]) return mapOpt[state.lang];
+  if (state.lang === 'zh-CN' || state.lang === 'zh-TW') return zhStr;
+  return enStr;
 }
 
 function esc(s) {
@@ -1876,7 +2340,8 @@ async function submitCloudAuthForm() {
 
 async function apiFetch(path, opts = {}) {
   const headers = Object.assign({
-    'X-Workspace-ID': state.workspaceId || 'personal'
+    'X-Workspace-ID': state.workspaceId || 'personal',
+    'X-App-Lang': state.lang || 'en-US'
   }, opts.headers || {});
   if (state.cloudToken && !headers['Authorization']) {
     headers['Authorization'] = 'Bearer ' + state.cloudToken;
@@ -1987,13 +2452,57 @@ function renderMD(src) {
 }
 
 // ==================== THEME, I18N & SHEET STACK ====================
+function currentLangMeta() {
+  return SUPPORTED_LANGS.find(x => x.code === state.lang) || SUPPORTED_LANGS[0];
+}
+
+function renderLangSheetList() {
+  const box = $('langListBox');
+  if (!box) return;
+  box.innerHTML = SUPPORTED_LANGS.map(item => {
+    const active = item.code === state.lang;
+    return `<button class="card ${active ? 'hi' : ''}" style="margin:0;padding:11px 12px;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px" data-action="select-lang" data-lang="${esc(item.code)}">
+      <div style="min-width:0">
+        <div style="font-size:13.6px;font-weight:800;color:var(--text)">${item.flag} ${esc(item.native)}</div>
+        <div style="font-size:11.2px;color:var(--muted);margin-top:2px">${esc(item.region)} (${esc(item.code)})</div>
+      </div>
+      <span class="tag ${active ? 'l2' : 'l0'}">${active ? '✓' : esc(item.short)}</span>
+    </button>`;
+  }).join('');
+}
+
+function openLangSheet() {
+  renderLangSheetList();
+  openSheet('langSheet');
+}
+
+function setAppLanguage(nextLang, showToast = true) {
+  state.lang = normalizeLangCode(nextLang);
+  localStorage.setItem('kairo_lang', state.lang);
+  localStorage.setItem('xl_v7_lang', state.lang);
+  applyAppearance();
+  renderLangSheetList();
+  refreshToday().catch(() => {});
+  if (state.activeTab === 'tasks') refreshTasksPane().catch(() => {});
+  if (state.activeTab === 'me') refreshMeOverview();
+  if (showToast) {
+    const lm = currentLangMeta();
+    toast(`${lm.flag} ${lm.native} · ${t('app_name')}`);
+  }
+}
+
 function applyAppearance() {
   document.body.classList.toggle('light', !!state.light);
   document.body.classList.toggle('font-lg', !!state.fontLg);
   document.documentElement.lang = state.lang;
+  document.title = `${t('app_name')} · ${t('app_tagline')}`;
   $('btnTheme').textContent = state.light ? '☀️' : '🌙';
-  $('btnLang').textContent = state.lang === 'zh-CN' ? 'EN' : '中';
-  if ($('meLangBtn')) $('meLangBtn').textContent = state.lang === 'zh-CN' ? 'Switch to English' : '切换简体中文';
+  const lm = currentLangMeta();
+  $('btnLang').textContent = '🌐 ' + lm.short;
+  $('btnLang').style.padding = '0 8px';
+  $('btnLang').style.fontSize = '11.5px';
+  $('btnLang').style.fontWeight = '800';
+  if ($('meLangBtn')) $('meLangBtn').textContent = `${lm.flag} ${lm.native} ▾`;
   if ($('chkAutoSpeak')) $('chkAutoSpeak').checked = !!state.autoSpeak;
 
   document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -2007,21 +2516,31 @@ function applyAppearance() {
 
   const N = getNative();
   if (N && N.setThemeMode) { try { N.setThemeMode(!!state.light); } catch (_) {} }
+  if (N && N.setAppLocale) { try { N.setAppLocale(state.lang); } catch (_) {} }
   renderSceneTemplates();
   updateWorkspaceLabels();
 }
 
+function localizedWorkspaceName(ws) {
+  if (!ws) return t('ws_personal_full');
+  if (ws.id === 'personal') return t('ws_personal_full');
+  if (ws.id === 'work') return t('ws_work_full');
+  return ws.name || ws.id;
+}
+
 function updateWorkspaceLabels() {
-  const ws = state.workspaces.find(w => w.id === state.workspaceId) || { id: state.workspaceId, name: state.workspaceId === 'work' ? '工作空间' : '个人空间', icon: state.workspaceId === 'work' ? '💼' : '🏠' };
+  const ws = state.workspaces.find(w => w.id === state.workspaceId) || { id: state.workspaceId, name: state.workspaceId, icon: state.workspaceId === 'work' ? '💼' : '🏠' };
   const icon = ws.icon || (ws.id === 'work' ? '💼' : '🏠');
-  const shortName = ws.id === 'personal' ? (state.lang === 'en-US' ? 'Personal' : '个人')
-    : ws.id === 'work' ? (state.lang === 'en-US' ? 'Work' : '工作')
-    : String(ws.name || ws.id).slice(0, 4);
+  const fullName = localizedWorkspaceName(ws);
+  const shortName = ws.id === 'personal' ? t('ws_personal')
+    : ws.id === 'work' ? t('ws_work')
+    : String(fullName).slice(0, 8);
   if ($('hdrWsLabel')) $('hdrWsLabel').textContent = `${icon} ${shortName}`;
-  if ($('railWsLabel')) $('railWsLabel').textContent = `${icon} ${ws.name}`;
-  if ($('hdrDesktopTitle')) $('hdrDesktopTitle').textContent = `${t('app_name')} · ${icon} ${ws.name}`;
+  if ($('railWsLabel')) $('railWsLabel').textContent = `${icon} ${fullName}`;
+  if ($('hdrDesktopTitle')) $('hdrDesktopTitle').textContent = `${t('app_name')} · ${icon} ${fullName}`;
   if ($('meIdentityTitle')) {
-    $('meIdentityTitle').textContent = `${icon} ${state.profile.nickname || '机主'} · ${ws.name} (${ws.id})`;
+    const rawNick = (!state.profile.nickname || state.profile.nickname === '机主') ? t('owner_default') : state.profile.nickname;
+    $('meIdentityTitle').textContent = `${icon} ${rawNick} · ${fullName} (${ws.id})`;
   }
 }
 
@@ -2037,7 +2556,9 @@ let _sheetZCounter = 60;
 function openSheet(id) {
   const el = $(id);
   if (el) {
-    _sheetZCounter += 2;
+    const maxOpenZ = Array.from(document.querySelectorAll('.mask.open'))
+      .reduce((mx, m) => (m === el ? mx : Math.max(mx, Number(m.style.zIndex) || 60)), 60);
+    _sheetZCounter = maxOpenZ + 2;
     el.style.zIndex = String(_sheetZCounter);
     el.classList.add('open');
     syncBackIntercept();
@@ -2053,6 +2574,14 @@ function closeSheet(id) {
 }
 function closeAllSheets() {
   document.querySelectorAll('.mask.open').forEach(m => m.classList.remove('open'));
+  if (state.s06Timer) { clearInterval(state.s06Timer); state.s06Timer = null; }
+  syncBackIntercept();
+}
+function closeNonAuthSheets() {
+  document.querySelectorAll('.mask.open').forEach(m => {
+    if (m.id === 'cloudAuthSheet' && state.authRequired && !state.authenticated) return;
+    m.classList.remove('open');
+  });
   if (state.s06Timer) { clearInterval(state.s06Timer); state.s06Timer = null; }
   syncBackIntercept();
 }
@@ -2078,8 +2607,39 @@ window.handleAppBack = function() {
 window.__xiaolingHandleBack = window.handleAppBack;
 window.closeTopSheet = window.handleAppBack;
 
-function switchTab(tab) {
+function setTasksSubPane(sub, shouldRefresh = true) {
+  state.tasksSub = ['runs', 'automations', 'goals'].includes(sub) ? sub : 'runs';
+  document.querySelectorAll('#tasksSubSeg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.sub === state.tasksSub);
+  });
+  if ($('tasksPaneRuns')) $('tasksPaneRuns').style.display = state.tasksSub === 'runs' ? 'block' : 'none';
+  if ($('tasksPaneAutomations')) $('tasksPaneAutomations').style.display = state.tasksSub === 'automations' ? 'block' : 'none';
+  if ($('tasksPaneGoals')) $('tasksPaneGoals').style.display = state.tasksSub === 'goals' ? 'block' : 'none';
+  if (shouldRefresh) return refreshTasksPane();
+  return Promise.resolve();
+}
+
+function setRunFilterChip(filter, shouldRender = true) {
+  state.runFilter = filter || 'all';
+  document.querySelectorAll('#runFilterChips .chip').forEach(c => {
+    c.classList.toggle('on', c.dataset.filter === state.runFilter);
+  });
+  if (shouldRender) renderRunsList();
+}
+
+function pulseElement(el) {
+  if (!el) return;
+  el.classList.remove('pulse-attn');
+  void el.offsetWidth;
+  el.classList.add('pulse-attn');
+}
+
+function switchTab(tab, userInitiated = false) {
   if (!['today', 'delegate', 'tasks', 'me'].includes(tab)) tab = 'today';
+  const wasSameTab = (state.activeTab === tab);
+  if (userInitiated) {
+    closeNonAuthSheets();
+  }
   state.activeTab = tab;
   ['today', 'delegate', 'tasks', 'me'].forEach(k => {
     const v = $('v-' + k);
@@ -2090,53 +2650,156 @@ function switchTab(tab) {
     if (r) r.classList.toggle('on', k === tab);
   });
   syncBackIntercept();
-  if (tab === 'today') refreshToday();
-  if (tab === 'delegate') { restoreThreadDraft(); loadThreadMessages(state.threadId); }
-  if (tab === 'tasks') refreshTasksPane();
-  if (tab === 'me') refreshMeOverview();
+
+  if (tab === 'today') {
+    if (userInitiated && $('scrollToday')) $('scrollToday').scrollTop = 0;
+    refreshToday().then(() => {
+      if (!userInitiated) return;
+      const validAprs = (state.approvals || []).filter(isPendingApproval);
+      const validTkos = (state.takeovers || []).filter(isPendingTakeover);
+      if (validAprs.length || validTkos.length) {
+        pulseElement($('todayPinnedAlerts'));
+        if (wasSameTab) {
+          if (validAprs.length) openS06ApprovalSheet(validAprs[0].id || validAprs[0].approval_id);
+          else if (validTkos.length) openTakeoverModal(validTkos[0].id || validTkos[0].takeover_id);
+        }
+      }
+    });
+  }
+  if (tab === 'delegate') {
+    restoreThreadDraft();
+    loadThreadMessages(state.threadId);
+  }
+  if (tab === 'tasks') {
+    const hasTasksBadge = !!($('bnavBadgeTasks')?.classList.contains('show') || $('railBadgeTasks')?.classList.contains('show'));
+    if (userInitiated && (hasTasksBadge || wasSameTab)) {
+      setTasksSubPane('runs', false);
+      if ($('runSearchInp') && $('runSearchInp').value) $('runSearchInp').value = '';
+      if (['done', 'failed', 'partial'].includes(state.runFilter)) {
+        setRunFilterChip('all', false);
+      }
+    } else {
+      setTasksSubPane(state.tasksSub, false);
+    }
+    if (userInitiated && $('scrollTasks')) $('scrollTasks').scrollTop = 0;
+    refreshTasksPane().then(() => {
+      if (!userInitiated || !wasSameTab || state.tasksSub !== 'runs') return;
+      const validAprs = (state.approvals || []).filter(isPendingApproval);
+      if (validAprs.length) {
+        openS06ApprovalSheet(validAprs[0].id || validAprs[0].approval_id);
+        return;
+      }
+      const topAttn = (state.runs || []).find(r => isRunBadgeWorthy(r));
+      if (topAttn) selectRunForInspector(topAttn.id, false);
+    });
+  }
+  if (tab === 'me') {
+    if (userInitiated && $('scrollMe')) $('scrollMe').scrollTop = 0;
+    refreshMeOverview();
+  }
 }
 
 // ==================== RUN STATE HELPERS ====================
 function runStateBadgeHTML(status) {
   const s = String(status || 'CREATED').toUpperCase();
   const map = {
-    CREATED: ['st-active', '已创建'],
-    PLANNING: ['st-active', '规划中'],
-    QUEUED: ['st-active', '排队中'],
-    RUNNING: ['st-active', '执行中'],
-    PAUSED: ['st-wait', '⏸ 已暂停'],
-    WAIT_INPUT: ['st-wait', '待补充信息'],
-    WAIT_APPROVAL: ['st-wait', '🛡️ 待确认'],
-    WAITING_APPROVAL: ['st-wait', '🛡️ 待确认'],
-    WAIT_EXTERNAL: ['st-wait', '🧑‍💻 待辅助验证'],
-    WAITING_EXTERNAL: ['st-wait', '🧑‍💻 待辅助验证'],
-    VERIFYING: ['st-unk', '核验回执中'],
-    UNKNOWN: ['st-unk', '⚠️ 需核对回执'],
-    SUCCEEDED: ['st-done', '✓ 已完成'],
-    PARTIAL: ['st-part', '◐ 部分完成'],
-    FAILED: ['st-fail', '✕ 执行失败'],
-    CANCELLED: ['st-fail', '⏹ 已取消'],
-    EXPIRED: ['st-fail', '⌛ 已过期']
+    CREATED: ['st-active', '已创建', 'CREATED'],
+    PLANNING: ['st-active', '规划中', 'PLANNING'],
+    QUEUED: ['st-active', '排队中', 'QUEUED'],
+    RUNNING: ['st-active', '执行中', 'RUNNING'],
+    PAUSED: ['st-wait', '⏸ 已暂停', '⏸ PAUSED'],
+    WAIT_INPUT: ['st-wait', '待补充信息', 'WAIT_INPUT'],
+    WAIT_APPROVAL: ['st-wait', '🛡️ 待确认', '🛡️ WAIT_APPROVAL'],
+    WAITING_APPROVAL: ['st-wait', '🛡️ 待确认', '🛡️ WAIT_APPROVAL'],
+    WAIT_EXTERNAL: ['st-wait', '🧑‍💻 待辅助验证', '🧑‍💻 TAKEOVER'],
+    WAITING_EXTERNAL: ['st-wait', '🧑‍💻 待辅助验证', '🧑‍💻 TAKEOVER'],
+    VERIFYING: ['st-unk', '核验回执中', 'VERIFYING'],
+    UNKNOWN: ['st-unk', '⚠️ 需核对回执', '⚠️ UNKNOWN'],
+    SUCCEEDED: ['st-done', '✓ 已完成', '✓ SUCCEEDED'],
+    PARTIAL: ['st-part', '◐ 部分完成', '◐ PARTIAL'],
+    FAILED: ['st-fail', '✕ 执行失败', '✕ FAILED'],
+    CANCELLED: ['st-fail', '⏹ 已取消', '⏹ CANCELLED'],
+    EXPIRED: ['st-fail', '⌛ 已过期', '⌛ EXPIRED']
   };
-  const [cls, lbl] = map[s] || ['st-active', s];
-  return `<span class="st-badge ${cls}">${esc(state.lang === 'en-US' ? s : lbl)}</span>`;
+  const [cls, zhLbl, intlLbl] = map[s] || ['st-active', s, s];
+  return `<span class="st-badge ${cls}">${esc(isChineseLang() ? zhLbl : intlLbl)}</span>`;
 }
 
 function connLabel(raw) {
   const first = String(raw || 'ready').split(',')[0].trim();
-  const m = {
-    email: '邮箱/日历',
-    calendar: '日历协同',
-    web_search: '联网检索',
-    workspace_files: '文档生成',
-    ready: '即刻可用'
-  };
-  return state.lang === 'en-US' ? first : (m[first] || first);
+  const mZh = { email: '邮箱/日历', calendar: '日历协同', web_search: '联网检索', workspace_files: '文档生成', ready: '即刻可用' };
+  const mEn = { email: 'Email & Calendar', calendar: 'Calendar', web_search: 'Live Search', workspace_files: 'Deliverables', ready: 'Ready' };
+  return isChineseLang() ? (mZh[first] || first) : (mEn[first] || first);
 }
 
 function isRunActiveState(status) {
   const s = String(status || '').toUpperCase();
-  return ['CREATED', 'PLANNING', 'QUEUED', 'RUNNING', 'VERIFYING', 'WAIT_APPROVAL', 'WAIT_EXTERNAL', 'WAIT_INPUT', 'PAUSED'].includes(s);
+  return ['CREATED', 'PLANNING', 'QUEUED', 'RUNNING', 'VERIFYING', 'WAIT_APPROVAL', 'WAITING_APPROVAL', 'WAIT_EXTERNAL', 'WAITING_EXTERNAL', 'WAIT_INPUT', 'PAUSED'].includes(s);
+}
+
+function isRunTerminalState(status) {
+  const s = String(status || '').toUpperCase();
+  return ['SUCCEEDED', 'FAILED', 'CANCELLED', 'EXPIRED', 'PARTIAL'].includes(s);
+}
+
+function isPendingApproval(ap) {
+  if (!ap || typeof ap !== 'object') return false;
+  const aid = ap.id || ap.approval_id;
+  if (!aid) return false;
+  const rawSt = String(ap.status || ap.state || ap.decision || '').trim().toLowerCase();
+  if (rawSt && !['pending', 'wait_approval', 'waiting_approval', 'active'].includes(rawSt)) return false;
+  if (ap.expires_at) {
+    const expTs = new Date(ap.expires_at).getTime();
+    if (!isNaN(expTs) && expTs <= Date.now()) return false;
+  }
+  if (ap.run_id && Array.isArray(state.runs) && state.runs.length) {
+    const linked = state.runs.find(r => r && r.id === ap.run_id);
+    if (linked && isRunTerminalState(linked.status || linked.state)) return false;
+  }
+  return true;
+}
+
+function isPendingTakeover(tk) {
+  if (!tk || typeof tk !== 'object') return false;
+  const tid = tk.id || tk.takeover_id;
+  if (!tid) return false;
+  const rawSt = String(tk.status || tk.state || '').trim().toLowerCase();
+  if (rawSt && ['completed', 'resolved', 'done', 'cancelled', 'expired', 'handled'].includes(rawSt)) return false;
+  if (tk.run_id && Array.isArray(state.runs) && state.runs.length) {
+    const linked = state.runs.find(r => r && r.id === tk.run_id);
+    if (linked && isRunTerminalState(linked.status || linked.state)) return false;
+  }
+  return true;
+}
+
+function isRunBadgeWorthy(r, pendingAprIdSet) {
+  if (!r || !r.id) return false;
+  if (r.workspace_id && state.workspaceId && r.workspace_id !== state.workspaceId) return false;
+  const latest = (Array.isArray(state.runs) && state.runs.find(x => x && x.id === r.id)) || r;
+  if (latest.workspace_id && state.workspaceId && latest.workspace_id !== state.workspaceId) return false;
+  const st = String(latest.status || latest.state || '').toUpperCase();
+  if (!st || isRunTerminalState(st)) return false;
+  if ((st === 'WAIT_APPROVAL' || st === 'WAITING_APPROVAL') && latest.pending_approval_id && state.approvalsLoaded && pendingAprIdSet) {
+    if (!pendingAprIdSet.has(latest.pending_approval_id)) return false;
+  }
+  return isRunActiveState(st) || st === 'UNKNOWN';
+}
+
+function resetWorkspaceVolatileState() {
+  state.runs = [];
+  state.activeRuns = [];
+  state.attentionRuns = [];
+  state.selectedRunId = '';
+  state.selectedRunDetail = null;
+  state.approvals = [];
+  state.approvalsLoaded = false;
+  state.takeovers = [];
+  state.notifications = [];
+  state.unreadNotifCount = 0;
+  state.userFoldState = {};
+  state.lastRenderedMsgCount = {};
+  state.activeJourney = null;
+  syncGlobalBadgesFromState();
 }
 
 function getRunSteps(r) {
@@ -2180,6 +2843,16 @@ function hydrateQuietHoursControls(priv) {
 }
 
 // ==================== TAB 1: 今日 TODAY (S02) ====================
+function resolveTemplateLocalized(tpl) {
+  const fallback = DEFAULT_SCENE_TEMPLATES.find(d => d.id === tpl.id) || {};
+  const useZh = isChineseLang();
+  return {
+    title: useZh ? (tpl.title || fallback.title) : (tpl.en || fallback.en || tpl.title),
+    desc: useZh ? (tpl.desc || tpl.description || fallback.desc || '') : (tpl.desc_en || fallback.desc_en || tpl.en || tpl.description || ''),
+    prompt: useZh ? (tpl.prompt || fallback.prompt || tpl.title) : (tpl.prompt_en || fallback.prompt_en || tpl.prompt || tpl.en)
+  };
+}
+
 function renderSceneTemplates() {
   const box = $('sceneTemplatesGrid');
   if (!box) return;
@@ -2187,21 +2860,21 @@ function renderSceneTemplates() {
   const toggleBtn = $('btnToggleAllTpls');
   if (toggleBtn) {
     toggleBtn.textContent = state.showAllTemplates
-      ? (state.lang === 'en-US' ? 'Collapse ▴' : '收起模板 ▴')
-      : (state.lang === 'en-US' ? `All ${state.templates.length} ▾` : `展开全部 ${state.templates.length} 项 ▾`);
+      ? tr('收起模板 ▴', 'Collapse ▴', {'ja-JP':'折りたたむ ▴','ko-KR':'접기 ▴','es-ES':'Contraer ▴','fr-FR':'Réduire ▴','de-DE':'Einklappen ▴'})
+      : tr(`展开全部 ${state.templates.length} 项 ▾`, `All ${state.templates.length} ▾`, {'ja-JP':`全 ${state.templates.length} 件 ▾`,'ko-KR':`전체 ${state.templates.length}개 ▾`});
   }
   box.innerHTML = visibleList.map(tpl => {
-    const title = state.lang === 'en-US' ? (tpl.en || tpl.title) : tpl.title;
+    const loc = resolveTemplateLocalized(tpl);
     const connBadge = tpl.available === false
-      ? '<span class="tag l3">需授权</span>'
+      ? `<span class="tag l3">${esc(tr('需授权', 'Auth Required'))}</span>`
       : `<span class="tag l2">${esc(connLabel(tpl.connector))}</span>`;
     return `<button class="tpl-card" data-action="use-template" data-id="${esc(tpl.id)}">
       <div class="tpl-top">
         <span class="tpl-ico">${esc(tpl.icon || '✨')}</span>
         ${connBadge}
       </div>
-      <div class="tpl-t">${esc(title)}</div>
-      <div class="tpl-d">${esc(tpl.desc || tpl.description || '')}</div>
+      <div class="tpl-t">${esc(loc.title)}</div>
+      <div class="tpl-d">${esc(loc.desc)}</div>
     </button>`;
   }).join('');
 }
@@ -2220,15 +2893,20 @@ async function refreshToday() {
       $('onboardBanner').style.display = (!state.profile.onboarded && !dismissed) ? 'block' : 'none';
     }
 
-    state.approvals = d.pending_approvals || [];
-    state.takeovers = d.pending_takeovers || [];
+    state.approvalsLoaded = true;
+    state.approvals = (d.pending_approvals || []).filter(isPendingApproval);
+    state.takeovers = (d.pending_takeovers || []).filter(isPendingTakeover);
     renderTodayPinnedAlerts();
 
     if (d.briefing) renderBriefingCard(d.briefing);
 
-    const activeRuns = d.active_runs || [];
+    const aprIdSet = new Set(state.approvals.map(a => a.id || a.approval_id));
+    state.activeRuns = (d.active_runs || []).filter(r => isRunBadgeWorthy(r, aprIdSet));
+    state.attentionRuns = (d.attention_runs || []).filter(r => isRunBadgeWorthy(r, aprIdSet));
+    state.ActiveRunsSynced = true;
     const activeJourney = d.active_journey || null;
-    renderTodayActiveRuns(activeRuns, activeJourney);
+    state.activeJourney = activeJourney;
+    renderTodayActiveRuns(state.activeRuns, activeJourney);
 
     const sugs = (d.suggestions || []).filter(s => !s.status || s.status === 'pending');
     $('todaySuggestionsWrap').style.display = sugs.length ? 'block' : 'none';
@@ -2250,26 +2928,73 @@ async function refreshToday() {
       </div>`;
     }).join('');
 
-    updateGlobalBadges(state.approvals.length + state.takeovers.length, activeRuns.length, d.unread_notifications || 0);
+    if (typeof d.unread_notifications === 'number') {
+      state.unreadNotifCount = Math.max(0, d.unread_notifications);
+    }
+    syncGlobalBadgesFromState();
   } catch (_) {
     renderSceneTemplates();
   }
 }
 
-function updateGlobalBadges(urgentCnt, activeRunCnt, unreadNotifs) {
+function syncGlobalBadgesFromState() {
+  const validAprs = (state.approvals || []).filter(isPendingApproval);
+  const validTkos = (state.takeovers || []).filter(isPendingTakeover);
+  const aprSet = new Set(validAprs.map(a => a.id || a.approval_id));
+  const taskKeys = new Set();
+
+  [...(state.activeRuns || []), ...(state.attentionRuns || [])].forEach(r => {
+    if (isRunBadgeWorthy(r, aprSet)) taskKeys.add('run:' + r.id);
+  });
+  if (Array.isArray(state.runs) && state.runs.length) {
+    state.runs.forEach(r => {
+      if (isRunBadgeWorthy(r, aprSet)) taskKeys.add('run:' + r.id);
+      else if (r && r.id) taskKeys.delete('run:' + r.id);
+    });
+  }
+  validAprs.forEach(ap => {
+    taskKeys.add(ap.run_id ? ('run:' + ap.run_id) : ('apr:' + (ap.id || ap.approval_id)));
+  });
+  validTkos.forEach(tk => {
+    taskKeys.add(tk.run_id ? ('run:' + tk.run_id) : ('tko:' + (tk.id || tk.takeover_id)));
+  });
+
+  const urgentCnt = validAprs.length + validTkos.length;
+  const tasksCnt = taskKeys.size;
+  const unreadCnt = Math.max(0, Number(state.unreadNotifCount || 0));
+  applyBadgeDOM(urgentCnt, tasksCnt, unreadCnt);
+}
+
+function applyBadgeDOM(urgentCnt, tasksTotalCnt, unreadNotifs) {
   const setBadge = (id, n) => {
     const el = $(id);
     if (!el) return;
-    el.textContent = n > 99 ? '99+' : String(n);
-    el.classList.toggle('show', n > 0);
+    const val = Math.max(0, Number(n || 0));
+    el.textContent = val > 99 ? '99+' : String(val);
+    el.classList.toggle('show', val > 0);
   };
   setBadge('bnavBadgeToday', urgentCnt);
   setBadge('railBadgeToday', urgentCnt);
-  setBadge('bnavBadgeTasks', activeRunCnt + urgentCnt);
-  setBadge('railBadgeTasks', activeRunCnt + urgentCnt);
+  setBadge('bnavBadgeTasks', tasksTotalCnt);
+  setBadge('railBadgeTasks', tasksTotalCnt);
   setBadge('notifBadge', unreadNotifs);
+  const meTag = $('meNotifCountTag');
+  if (meTag) {
+    const uVal = Math.max(0, Number(unreadNotifs || 0));
+    meTag.textContent = uVal > 0
+      ? tr(`未读 ${uVal > 99 ? '99+' : uVal} 条`, `${uVal > 99 ? '99+' : uVal} Unread`)
+      : t('mark_all_read');
+    meTag.className = uVal > 0 ? 'tag l4' : 'tag l0';
+  }
   const N = getNative();
-  if (N && N.notifyRunState) { try { N.notifyRunState(activeRunCnt); } catch (_) {} }
+  if (N && N.notifyRunState) { try { N.notifyRunState(tasksTotalCnt); } catch (_) {} }
+}
+
+function updateGlobalBadges(urgentCnt, activeRunCnt, unreadNotifs) {
+  if (typeof unreadNotifs === 'number') {
+    state.unreadNotifCount = Math.max(0, unreadNotifs);
+  }
+  applyBadgeDOM(urgentCnt, activeRunCnt + urgentCnt, state.unreadNotifCount);
 }
 
 function renderTodayPinnedAlerts() {
@@ -2334,19 +3059,23 @@ function renderTodayActiveRuns(runs, activeJourney) {
   let html = '';
   runs.forEach(r => {
     const st = String(r.status || r.state || 'RUNNING').toUpperCase();
+    const ver = r.version || 1;
+    const isWaitInp = st === 'WAIT_INPUT';
     const steps = getRunSteps(r);
     const doneCnt = steps.filter(isStepDone).length;
     const pct = steps.length ? Math.round((doneCnt / steps.length) * 100) : (st === 'SUCCEEDED' ? 100 : 35);
-    html += `<div class="card" style="cursor:pointer" data-action="open-run" data-id="${esc(r.id)}">
+    html += `<div class="card ${isWaitInp ? 'warn-card' : ''}" style="cursor:pointer" data-action="open-run" data-id="${esc(r.id)}">
       <div class="row" style="justify-content:space-between;flex-wrap:wrap">
         ${runStateBadgeHTML(st)}
-        <span style="font-size:11.3px;color:var(--muted)">v${r.version || 1} · ${esc((r.id || '').slice(0, 12))}</span>
+        <span style="font-size:11.3px;color:var(--muted)">v${ver} · ${esc((r.id || '').slice(0, 12))}</span>
       </div>
       <div class="lt" style="margin-top:7px">${esc((r.goal_spec && r.goal_spec.goal) || r.title || r.goal || '后台委托任务')}</div>
       <div class="prog"><i style="width:${Math.max(10, pct)}%"></i></div>
-      <div class="row" style="justify-content:space-between;font-size:11.8px;color:var(--muted)">
-        <span>里程碑 ${doneCnt}/${steps.length || 1} · ${esc(r.current_step || '持续推进中')}</span>
-        <span style="color:var(--accent2);font-weight:700">实时检视 ›</span>
+      <div class="row" style="justify-content:space-between;font-size:11.8px;color:var(--muted);gap:6px">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">里程碑 ${doneCnt}/${steps.length || 1} · ${esc(r.current_step || '持续推进中')}</span>
+        <div class="row" style="gap:5px;flex-shrink:0">
+          ${isWaitInp ? `<button class="btn xs ai" data-action="reply-wait-input" data-id="${esc(r.id)}" data-thread-id="${esc(r.thread_id || '')}">💬 补充</button><button class="btn xs danger" data-action="control-run" data-id="${esc(r.id)}" data-ctrl="cancel" data-ver="${ver}">✕ 取消</button>` : `<span style="color:var(--accent2);font-weight:700">实时检视 ›</span>`}
+        </div>
       </div>
     </div>`;
   });
@@ -2498,10 +3227,36 @@ function normalizeContractToGoalSpec(c) {
   };
 }
 
+function isRenderableChatMessage(m) {
+  if (!m || typeof m !== 'object') return false;
+  const role = String(m.role || '').toLowerCase();
+  const txt = String(m.content || '').trim();
+  if (role === 'system' && !txt) return false;
+  if (m.pending_stream) return true;
+  let metaObj = null;
+  if (m.meta && typeof m.meta === 'string') {
+    try { metaObj = JSON.parse(m.meta); } catch (_) {}
+  } else if (m.meta && typeof m.meta === 'object') {
+    metaObj = m.meta;
+  }
+  const hasPayload = Boolean(
+    m.run_id || m.linked_run_id || (metaObj && metaObj.run_id) || m.run || m.goal_spec || m.deliverable
+    || (Array.isArray(m.artifacts) && m.artifacts.length)
+    || (Array.isArray(m.attachments) && m.attachments.length)
+    || (Array.isArray(m.artifact_refs) && m.artifact_refs.length)
+  );
+  if (!txt && !hasPayload && role !== 'user') return false;
+  return true;
+}
+
 function renderMessageStream() {
-  const msgs = state.messagesByThread[state.threadId] || [];
+  const rawMsgs = state.messagesByThread[state.threadId] || [];
+  const msgs = rawMsgs.filter(isRenderableChatMessage);
   const stream = $('msgStream');
   if (!stream) return;
+  const sc = $('scrollDelegate');
+  const prevCount = state.lastRenderedMsgCount[state.threadId] || 0;
+  const wasNearBottom = !sc || (sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140);
   $('delegateEmptyCard').style.display = msgs.length === 0 ? 'block' : 'none';
 
   stream.innerHTML = msgs.map((m, idx) => {
@@ -2551,11 +3306,12 @@ function renderMessageStream() {
       const steps = getRunSteps(runObj);
       const doneCnt = steps.filter(isStepDone).length;
       const pct = steps.length ? Math.round((doneCnt / steps.length) * 100) : (st === 'SUCCEEDED' ? 100 : 40);
-      const keepOpen = isRunActiveState(st);
+      const foldKey = 'runfold_' + (rid || mid);
+      const keepOpen = (foldKey in state.userFoldState) ? !!state.userFoldState[foldKey] : isRunActiveState(st);
       const goalTitle = (gs && gs.goal) || (runObj && (runObj.title || runObj.goal)) || '委托任务';
       const stepLabel = steps.length ? `${doneCnt}/${steps.length} 步` : '点击展开';
 
-      cardHTML += `<details class="run-fold" ${keepOpen ? 'open' : ''}>
+      cardHTML += `<details class="run-fold" data-fold-key="${esc(foldKey)}" ${keepOpen ? 'open' : ''}>
         <summary>
           ${runStateBadgeHTML(st)}
           <span class="run-fold-title">${esc(goalTitle)}</span>
@@ -2586,7 +3342,9 @@ function renderMessageStream() {
           || null;
         const aprId = (ap && (ap.id || ap.approval_id)) || (runObj && runObj.pending_approval_id) || '';
         const apParams = (ap && (ap.params || ap.normalized_params || ap.proposal)) || {};
-        const apFrom = String(apParams.from || apParams.account || (ap && ap.account) || '').trim();
+        const apFrom = [apParams.from, apParams.account, apParams.sender, ap && ap.account]
+          .map(v => String(v || '').trim())
+          .find(v => v && v !== '默认账号' && v !== '默认已授权账号') || '';
         const apTo = Array.isArray(apParams.to) ? apParams.to.join(', ') : String(apParams.to || (ap && ap.target) || '').trim();
         const apSubj = String(apParams.subject || apParams.title || '').trim();
         const apBody = String(apParams.body || apParams.content || '').trim();
@@ -2625,7 +3383,7 @@ function renderMessageStream() {
     }
 
     if (m.pending_stream) {
-      cardHTML += `<div class="card" style="margin-bottom:0;padding:9px 12px"><div class="row"><div class="spin"></div><span style="font-size:12.4px;color:var(--accent2)">${esc(m.stage_text || '小灵正在后台并行检索与推演…')}</span></div></div>`;
+      cardHTML += `<div class="card" style="margin-bottom:0;padding:9px 12px"><div class="row"><div class="spin"></div><span style="font-size:12.4px;color:var(--accent2)">${esc(m.stage_text || tr('Kairo 正在后台并行检索与推演…', 'Kairo is researching and reasoning in parallel…'))}</span></div></div>`;
     }
 
     if (m.content) {
@@ -2665,7 +3423,9 @@ function renderMessageStream() {
       const restArts = artifacts.slice(2);
       cardHTML += `<div class="art-strip-wrap">${headArts.map(renderArtRow).join('')}`;
       if (restArts.length) {
-        cardHTML += `<details class="fold-box" style="margin-bottom:0"><summary style="min-height:34px;padding:6px 10px;font-size:11.8px"><span>展开其余 ${restArts.length} 份交付文件</span><span class="fold-arrow">▾</span></summary><div class="fold-body" style="display:flex;flex-direction:column;gap:6px">${restArts.map(renderArtRow).join('')}</div></details>`;
+        const artFoldKey = 'artfold_' + (rid || mid);
+        const artOpen = !!state.userFoldState[artFoldKey];
+        cardHTML += `<details class="fold-box" data-fold-key="${esc(artFoldKey)}" style="margin-bottom:0" ${artOpen ? 'open' : ''}><summary style="min-height:34px;padding:6px 10px;font-size:11.8px"><span>展开其余 ${restArts.length} 份交付文件</span><span class="fold-arrow">▾</span></summary><div class="fold-body" style="display:flex;flex-direction:column;gap:6px">${restArts.map(renderArtRow).join('')}</div></details>`;
       }
       cardHTML += `</div>`;
     }
@@ -2679,8 +3439,10 @@ function renderMessageStream() {
     return cardHTML;
   }).join('');
 
-  const sc = $('scrollDelegate');
-  if (sc) requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
+  state.lastRenderedMsgCount[state.threadId] = msgs.length;
+  if (sc && (msgs.length !== prevCount || wasNearBottom)) {
+    requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
+  }
 }
 
 // Non-blocking message dispatch with client_uuid idempotency!
@@ -2755,6 +3517,8 @@ async function sendDelegateMessage(overrideText) {
         upsertRunLocal(res.run);
         selectRunForInspector(res.run.id, true);
         pollActiveRunUntilSettled(res.run.id);
+        const rSt = String(res.run.state || res.run.status || '').toUpperCase();
+        if (rSt === 'WAIT_APPROVAL' || rSt === 'WAIT_EXTERNAL') refreshToday();
       }
       if (state.autoSpeak && optimisticBot.content) speakText(optimisticBot.content);
     } else {
@@ -2891,6 +3655,15 @@ async function loadRunsList() {
     const q = ($('runSearchInp')?.value || '').trim();
     const res = await apiGet(`/api/v1/runs?q=${encodeURIComponent(q)}`);
     state.runs = res.runs || res.items || (Array.isArray(res) ? res : []);
+    if (!q) {
+      const aprSet = new Set((state.approvals || []).filter(isPendingApproval).map(a => a.id || a.approval_id));
+      state.activeRuns = state.runs.filter(r => isRunBadgeWorthy(r, aprSet));
+      state.attentionRuns = state.runs.filter(r => {
+        const s = String(r.status || r.state || '').toUpperCase();
+        return ['WAIT_APPROVAL', 'WAITING_APPROVAL', 'WAIT_EXTERNAL', 'WAITING_EXTERNAL', 'WAIT_INPUT', 'UNKNOWN'].includes(s) && isRunBadgeWorthy(r, aprSet);
+      });
+      syncGlobalBadgesFromState();
+    }
     renderRunsList();
     if (!state.selectedRunId && state.runs.length) {
       selectRunForInspector(state.runs[0].id, true);
@@ -2903,13 +3676,20 @@ async function loadRunsList() {
 function matchRunFilter(r, f) {
   const s = String(r.status || r.state || '').toUpperCase();
   if (f === 'all') return true;
-  if (f === 'wait') return ['WAIT_APPROVAL', 'WAIT_EXTERNAL', 'WAIT_INPUT'].includes(s);
+  if (f === 'wait') return ['WAIT_APPROVAL', 'WAITING_APPROVAL', 'WAIT_EXTERNAL', 'WAITING_EXTERNAL', 'WAIT_INPUT'].includes(s);
   if (f === 'active') return ['CREATED', 'PLANNING', 'QUEUED', 'RUNNING', 'PAUSED', 'VERIFYING'].includes(s);
   if (f === 'done') return s === 'SUCCEEDED';
   if (f === 'partial') return s === 'PARTIAL';
   if (f === 'unknown') return s === 'UNKNOWN' || s === 'VERIFYING';
   if (f === 'failed') return ['FAILED', 'CANCELLED', 'EXPIRED'].includes(s);
   return true;
+}
+
+function runAttentionPriority(r) {
+  const s = String((r && (r.status || r.state)) || '').toUpperCase();
+  if (['WAIT_APPROVAL', 'WAITING_APPROVAL', 'WAIT_EXTERNAL', 'WAITING_EXTERNAL', 'WAIT_INPUT', 'UNKNOWN'].includes(s)) return 0;
+  if (['RUNNING', 'VERIFYING', 'PAUSED', 'QUEUED', 'PLANNING', 'CREATED'].includes(s)) return 1;
+  return 2;
 }
 
 function renderRunsList() {
@@ -2923,11 +3703,16 @@ function renderRunsList() {
     return hay.includes(q);
   });
 
+  if (state.runFilter === 'all' && list.length > 1) {
+    list.sort((a, b) => runAttentionPriority(a) - runAttentionPriority(b));
+  }
+
   if (!list.length) {
     box.innerHTML = `<div class="empty">当前筛选条件下暂无任务记录。<br/>在「今日」或「交代」发起任何行动指令，都会在此形成可暂停、可对账、可提炼技能的独立状态机实体。</div>`;
     return;
   }
 
+  const aprSet = new Set((state.approvals || []).filter(isPendingApproval).map(a => a.id || a.approval_id));
   box.innerHTML = list.map(r => {
     const st = String(r.status || r.state || 'CREATED').toUpperCase();
     const steps = getRunSteps(r);
@@ -2936,17 +3721,22 @@ function renderRunsList() {
     const title = (r.goal_spec && r.goal_spec.goal) || r.title || r.goal || '委托任务';
     const ver = r.version || 1;
     const isUnk = st === 'UNKNOWN' || st === 'VERIFYING';
+    const isWaitApr = (st === 'WAIT_APPROVAL' || st === 'WAITING_APPROVAL') && r.pending_approval_id && (!state.approvalsLoaded || aprSet.has(r.pending_approval_id));
+    const isWaitExt = st === 'WAIT_EXTERNAL' || st === 'WAITING_EXTERNAL';
+    const isWaitInp = st === 'WAIT_INPUT';
 
-    return `<div class="card ${isUnk ? 'warn-card' : ''}" style="padding:11px 13px;cursor:pointer" data-action="open-run" data-id="${esc(r.id)}">
+    return `<div class="card ${(isUnk || isWaitApr || isWaitExt || isWaitInp) ? 'warn-card' : ''}" style="padding:11px 13px;cursor:pointer" data-action="open-run" data-id="${esc(r.id)}">
       <div class="row" style="justify-content:space-between;align-items:center">
         ${runStateBadgeHTML(st)}
         <span style="font-size:11px;color:var(--muted)">步骤 ${doneCnt}/${steps.length || 1} · $${Number(r.spent_cost ?? r.actual_cost ?? r.reserved_budget ?? 0).toFixed(2)}</span>
       </div>
       <div class="lt" style="margin-top:6px;font-size:13.6px">${esc(title)}</div>
       <div class="prog" style="margin:6px 0"><i style="width:${Math.max(10, pct)}%"></i></div>
-      <div class="row" style="justify-content:space-between;font-size:11.3px;color:var(--muted)">
+      <div class="row" style="justify-content:space-between;font-size:11.3px;color:var(--muted);gap:6px">
         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.current_step || (st === 'SUCCEEDED' ? '已完成并校验' : '点击查看详情'))}</span>
         <div class="row" style="gap:5px;flex-shrink:0">
+          ${isWaitApr ? `<button class="btn xs warn" data-action="open-s06" data-id="${esc(r.pending_approval_id)}">🛡️ 核验确认</button>` : ''}
+          ${isWaitInp ? `<button class="btn xs ai" data-action="reply-wait-input" data-id="${esc(r.id)}" data-thread-id="${esc(r.thread_id || '')}">💬 补充</button><button class="btn xs danger" data-action="control-run" data-id="${esc(r.id)}" data-ctrl="cancel" data-ver="${ver}">✕ 取消</button>` : ''}
           ${isUnk ? `<button class="btn xs warn" data-action="control-run" data-id="${esc(r.id)}" data-ctrl="reconcile" data-ver="${ver}">🔍 核对回执</button>` : ''}
           ${st === 'RUNNING' ? `<button class="btn xs sec" data-action="control-run" data-id="${esc(r.id)}" data-ctrl="pause" data-ver="${ver}">⏸ 暂停</button>` : ''}
           ${st === 'PAUSED' ? `<button class="btn xs ai" data-action="control-run" data-id="${esc(r.id)}" data-ctrl="resume" data-ver="${ver}">▶ 继续</button>` : ''}
@@ -2957,23 +3747,31 @@ function renderRunsList() {
   }).join('');
 }
 
-async function selectRunForInspector(runId, silentDesktopOnly) {
-  if (!runId) return;
+async function selectRunForInspector(runId, silentDesktopOnly, opts = {}) {
+  if (!runId) return false;
   state.selectedRunId = runId;
   try {
     const detail = await apiGet(`/api/v1/runs/${encodeURIComponent(runId)}`);
     state.selectedRunDetail = detail;
+    if (detail && detail.run) {
+      upsertRunLocal(detail.run);
+      syncGlobalBadgesFromState();
+    }
     const html = buildRunDetailHTML(detail);
     if ($('desktopInspectorBody')) $('desktopInspectorBody').innerHTML = html;
-    if (!silentDesktopOnly && window.innerWidth < 1180) {
+    if (!silentDesktopOnly && (window.innerWidth < 1180 || opts.forceOpenSheet)) {
       $('runSheetTitle').textContent = '🚀 任务详情 · ' + runId.slice(0, 14);
       $('runSheetBody').innerHTML = html;
       openSheet('runDetailSheet');
     } else if ($('runDetailSheet').classList.contains('open')) {
       $('runSheetBody').innerHTML = html;
     }
+    return true;
   } catch (e) {
-    toast('读取任务详情失败: ' + e.message);
+    if (!opts.silentIfMissing) {
+      toast('读取任务详情失败: ' + e.message);
+    }
+    return false;
   }
 }
 
@@ -3009,6 +3807,7 @@ function buildRunDetailHTML(detail) {
     ${summaryBannerHTML}
     <div class="row-wrap" style="margin-top:9px;gap:6px">
       ${st === 'WAIT_APPROVAL' && r.pending_approval_id ? `<button class="btn xs ai" data-action="quick-approve-inline" data-id="${esc(r.pending_approval_id)}" data-run-id="${esc(r.id)}">✓ 批准并立即发送</button><button class="btn xs sec" data-action="open-s06" data-id="${esc(r.pending_approval_id)}">详情 / 拒绝</button>` : ''}
+      ${st === 'WAIT_INPUT' ? `<button class="btn xs ai" data-action="reply-wait-input" data-id="${esc(r.id)}" data-thread-id="${esc(r.thread_id || '')}">💬 前往补充信息</button>` : ''}
       ${['RUNNING', 'QUEUED', 'PLANNING'].includes(st) ? `<button class="btn xs sec" data-action="control-run" data-id="${esc(r.id)}" data-ctrl="pause" data-ver="${ver}">⏸ 暂停</button>` : ''}
       ${st === 'PAUSED' ? `<button class="btn xs ai" data-action="control-run" data-id="${esc(r.id)}" data-ctrl="resume" data-ver="${ver}">▶ 继续执行</button>` : ''}
       ${isRunActiveState(st) ? `<button class="btn xs danger" data-action="control-run" data-id="${esc(r.id)}" data-ctrl="cancel" data-ver="${ver}">⏹ 取消任务</button>` : ''}
@@ -3068,7 +3867,12 @@ function buildRunDetailHTML(detail) {
     h += `<div class="sec-hd"><span>📦 交付产物与外部回执核验</span></div><div class="card">`;
     receipts.forEach(rc => {
       const refId = rc.provider_ref_id || rc.receipt_id || rc.id || '';
-      h += `<div class="li"><div><div class="lt" style="font-size:12.8px">🧾 外部真实回执 Receipt</div><div class="ls">${esc(refId)}${rc.summary ? ' · ' + esc(rc.summary) : ''}</div></div><span class="tag l2">已核验唯一发送</span></div>`;
+      const isDraftRc = String(rc.tool || '').endsWith('.draft');
+      if (isDraftRc) {
+        h += `<div class="li"><div><div class="lt" style="font-size:12.8px">📝 本地草稿暂存记录</div><div class="ls">${esc(refId)}${rc.summary ? ' · ' + esc(rc.summary) : ''}</div></div><span class="tag l3">草稿待确认</span></div>`;
+      } else {
+        h += `<div class="li"><div><div class="lt" style="font-size:12.8px">🧾 外部真实回执 Receipt</div><div class="ls">${esc(refId)}${rc.summary ? ' · ' + esc(rc.summary) : ''}</div></div><span class="tag l2">已核验唯一发送</span></div>`;
+      }
     });
     artifacts.forEach(art => {
       const aid = art.id || art.artifact_id || '';
@@ -3400,8 +4204,8 @@ async function renderMemoryPanel(cat = '', q = '') {
   h += `<div class="sec-hd" style="margin-top:2px">
     <span>已存记忆 (${mems.length})</span>
     <div class="row" style="gap:5px">
-      <button class="btn xs ghost" data-action="download-url" data-url="/api/v1/memories/export?format=json&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="xiaoling_memories_${esc(state.workspaceId)}.json">导出 JSON</button>
-      <button class="btn xs ghost" data-action="download-url" data-url="/api/v1/memories/export?format=csv&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="xiaoling_memories_${esc(state.workspaceId)}.csv">导出 CSV</button>
+      <button class="btn xs ghost" data-action="download-url" data-url="/api/v1/memories/export?format=json&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_memories_${esc(state.workspaceId)}.json">导出 JSON</button>
+      <button class="btn xs ghost" data-action="download-url" data-url="/api/v1/memories/export?format=csv&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_memories_${esc(state.workspaceId)}.csv">导出 CSV</button>
     </div>
   </div>
   <div class="card" style="padding:8px 13px">` + (mems.length ? mems.map(m => {
@@ -3586,7 +4390,7 @@ async function renderConnectorsPolicyPanel() {
     </summary>
     <div class="fold-body" style="padding:8px 13px 12px">
       <div class="row" style="justify-content:flex-end;margin-bottom:6px">
-        <button class="btn xs sec" data-action="download-url" data-url="/api/v1/audit?format=json&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="xiaoling_audit_${esc(state.workspaceId)}.json">导出脱敏日志</button>
+        <button class="btn xs sec" data-action="download-url" data-url="/api/v1/audit?format=json&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_audit_${esc(state.workspaceId)}.json">导出脱敏日志</button>
       </div>
       ${audits.length ? audits.slice(0, 15).map(ev => `<div class="li" style="padding:7px 0">
         <div class="grow">
@@ -3847,7 +4651,7 @@ async function renderPrivacyAccountPanel() {
   const allowTelem = !!priv.allow_telemetry;
   const allowProact = (priv.allow_proactive_service ?? priv.allow_proactive) !== false;
   const rawSessions = sessRes.sessions || sessRes.items || [];
-  const sessions = rawSessions.length ? rawSessions : [{ session_id: 'current_loopback', device_name: 'XiaoLing Active Client', platform: state.deployMode === 'cloud' ? 'Cloud Multi-Tenant' : 'Local Sovereign', current: true }];
+  const sessions = rawSessions.length ? rawSessions : [{ session_id: 'current_loopback', device_name: 'KairoBot Active Client', platform: state.deployMode === 'cloud' ? 'Cloud Multi-Tenant' : 'Local Sovereign', current: true }];
 
   const connCfg = getNativeConnConfig();
   const activeShellMode = connCfg ? (connCfg.mode || 'local') : (state.deployMode === 'cloud' ? 'remote' : 'local');
@@ -3986,17 +4790,24 @@ async function renderPrivacyAccountPanel() {
 }
 
 // ==================== S06 INDEPENDENT CRYPTOGRAPHIC APPROVAL SHEET ====================
-async function openS06ApprovalSheet(approvalId) {
-  let ap = state.approvals.find(x => x.id === approvalId || x.approval_id === approvalId);
+async function openS06ApprovalSheet(approvalId, opts = {}) {
+  let ap = state.approvals.find(x => (x.id === approvalId || x.approval_id === approvalId) && isPendingApproval(x));
   if (!ap) {
     try {
       const res = await apiGet('/api/v1/approvals');
-      const list = res.approvals || res.items || (Array.isArray(res) ? res : []);
+      const list = (res.approvals || res.items || (Array.isArray(res) ? res : [])).filter(isPendingApproval);
       state.approvals = list;
-      ap = list.find(x => (x.id || x.approval_id) === approvalId) || list[0];
+      state.approvalsLoaded = true;
+      syncGlobalBadgesFromState();
+      ap = approvalId
+        ? list.find(x => (x.id || x.approval_id) === approvalId)
+        : list[0];
     } catch (_) {}
   }
-  if (!ap) { toast('未找到待处理的审批单'); return; }
+  if (!ap) {
+    if (!opts.silentIfMissing) toast('该审批单已处理或已过期');
+    return false;
+  }
   state.activeApproval = ap;
 
   const risk = ap.risk || ap.risk_level || 'L3';
@@ -4005,10 +4816,10 @@ async function openS06ApprovalSheet(approvalId) {
   const paramsPretty = JSON.stringify(rawParams, null, 2);
   const diffText = ap.diff_preview || ap.diff || paramsPretty;
   const toolName = ap.tool_name || ap.tool || ap.action || 'external.write';
-  const rawAcct = String(rawParams.account || rawParams.from || rawParams.sender || ap.account || '').trim();
-  const acctLabel = (rawAcct && rawAcct !== '默认账号' && rawAcct !== '默认已授权账号')
-    ? rawAcct
-    : 'owner@xiaoling.local';
+  const acctLabel = [rawParams.from, rawParams.account, rawParams.sender, ap.account]
+    .map(v => String(v || '').trim())
+    .find(v => v && v !== '默认账号' && v !== '默认已授权账号')
+    || 'owner@kairobot.local';
   const paramTo = Array.isArray(rawParams.to) ? rawParams.to.join(', ') : (rawParams.to || '');
   const targetLabel = paramTo || ap.recipient || ap.target || '-';
   const ccLabel = Array.isArray(rawParams.cc) ? rawParams.cc.join(', ') : (rawParams.cc || '');
@@ -4060,6 +4871,7 @@ async function openS06ApprovalSheet(approvalId) {
   if (state.s06Timer) clearInterval(state.s06Timer);
   state.s06Timer = setInterval(updateTick, 1000);
   openSheet('s06ApprovalSheet');
+  return true;
 }
 
 function verifyDeviceBiometricIfAvailable(title, subtitle) {
@@ -4136,9 +4948,24 @@ async function submitS06Decision(decision) {
 }
 
 // ==================== VM-03 HUMAN TAKEOVER, UX-02 NATIVE SHARE, UX-03 DEEP-LINKS ====================
-function openTakeoverModal(tkId) {
-  const tk = state.takeovers.find(x => (x.id || x.takeover_id) === tkId) || state.takeovers[0];
-  if (!tk) return;
+async function openTakeoverModal(tkId, opts = {}) {
+  let tk = state.takeovers.find(x => (x.id || x.takeover_id) === tkId && isPendingTakeover(x));
+  if (!tk && !tkId) {
+    tk = state.takeovers.find(isPendingTakeover);
+  }
+  if (!tk) {
+    try {
+      const res = await apiGet('/api/v1/takeovers');
+      const list = (res.takeovers || res.items || (Array.isArray(res) ? res : [])).filter(isPendingTakeover);
+      state.takeovers = list;
+      syncGlobalBadgesFromState();
+      tk = tkId ? list.find(x => (x.id || x.takeover_id) === tkId) : list[0];
+    } catch (_) {}
+  }
+  if (!tk) {
+    if (!opts.silentIfMissing) toast('该人工辅助验证项已完成或已关闭');
+    return false;
+  }
   state.activeTakeover = tk;
   $('takeoverBody').innerHTML = `
     <div class="card danger-card">
@@ -4149,6 +4976,7 @@ function openTakeoverModal(tkId) {
     ${tk.url ? `<a class="btn sec" href="${esc(tk.url)}" target="_blank" rel="noopener" style="width:100%;margin-bottom:10px;text-decoration:none">↗ 在受控浏览器打开目标页面完成验证</a>` : ''}
     <input class="inp" id="takeoverNoteInp" placeholder="可选备注（如：已完成二次验证，可继续抓取）"/>`;
   openSheet('takeoverSheet');
+  return true;
 }
 
 // UX-02 System Share Target Hook (NEVER auto-executes; zero side effects on cancel!)
@@ -4184,31 +5012,151 @@ window.onNativeShareReceived = function(rawPayload) {
   openSheet('shareTriageSheet');
 };
 
-// UX-03 Notification Deep-Link Hook
+// UX-03 Notification Deep-Link & Unified Notification Click Router
+function formatNotifTime(ts) {
+  if (!ts) return '';
+  const dt = new Date(ts);
+  if (isNaN(dt.getTime()) || dt.getFullYear() <= 1971) return '';
+  const pad = n => String(n).padStart(2, '0');
+  const now = new Date();
+  const sameDay = dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate();
+  return sameDay
+    ? `今日 ${pad(dt.getHours())}:${pad(dt.getMinutes())}`
+    : `${pad(dt.getMonth() + 1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+}
+
+function notifCategoryMeta(n) {
+  const cat = String((n && n.category) || 'run').toLowerCase();
+  const hasApr = Boolean(n && (n.approval_id || n.approvalId));
+  const hasTko = Boolean(n && (n.takeover_id || n.takeoverId));
+  const hasRun = Boolean(n && (n.run_id || n.runId));
+  const hasThr = Boolean(n && (n.thread_id || n.threadId));
+  if (cat === 'approval' || hasApr) {
+    const stillPending = hasApr && (!state.approvalsLoaded || (state.approvals || []).some(a => (a.id || a.approval_id) === (n.approval_id || n.approvalId) && isPendingApproval(a)));
+    return {
+      tagCls: stillPending ? 'l3' : 'l0',
+      label: stillPending ? '🛡️ 待审批确认' : '🛡️ 审批记录',
+      cta: stillPending ? '核验审批 ›' : (hasRun ? '查看任务 ›' : '查看详情 ›')
+    };
+  }
+  if (cat === 'takeover' || hasTko) {
+    return { tagCls: 'l4', label: '🧑‍💻 待辅助验证', cta: '前往处理 ›' };
+  }
+  if (cat === 'task_done') {
+    return { tagCls: 'l2', label: '✅ 任务已完成', cta: hasRun ? '查看成果 ›' : '查看详情 ›' };
+  }
+  if (cat === 'task_failed') {
+    return { tagCls: 'l4', label: '⚠️ 任务异常', cta: hasRun ? '排查任务 ›' : '查看详情 ›' };
+  }
+  if (cat === 'goal_review' || cat === 'goal') {
+    return { tagCls: 'l1', label: '🎯 目标与复盘', cta: '查看目标 ›' };
+  }
+  if (cat === 'system' || cat === 'automation' || cat === 'reminder') {
+    return { tagCls: 'l1', label: '⏰ 系统与定时', cta: '查看详情 ›' };
+  }
+  return { tagCls: 'l1', label: '🚀 任务进展', cta: hasRun ? '查看任务 ›' : (hasThr ? '打开对话 ›' : '查看详情 ›') };
+}
+
+function matchNotifCategory(n, filterCat) {
+  if (!filterCat || filterCat === 'all') return true;
+  const cat = String((n && n.category) || 'run').toLowerCase();
+  const hasAprOrTko = Boolean(n && (n.approval_id || n.approvalId || n.takeover_id || n.takeoverId));
+  const hasRun = Boolean(n && (n.run_id || n.runId));
+  const hasGoal = Boolean(n && (n.goal_id || n.goalId));
+  if (filterCat === 'approval') {
+    return cat === 'approval' || cat === 'takeover' || hasAprOrTko;
+  }
+  if (filterCat === 'run') {
+    return ['run', 'task_done', 'task_failed', 'task_running', 'task'].includes(cat)
+      || (hasRun && !['approval', 'takeover', 'goal', 'goal_review', 'system'].includes(cat));
+  }
+  if (filterCat === 'goal') {
+    return ['goal', 'goal_review', 'automation', 'system', 'reminder'].includes(cat) || hasGoal;
+  }
+  return cat === filterCat;
+}
+
+function openNotificationDetailModal(n) {
+  const item = n || {};
+  const meta = notifCategoryMeta(item);
+  const timeStr = formatNotifTime(item.created_at || item.createdAt);
+  const cat = String(item.category || 'system').toLowerCase();
+  const titleTxt = item.title || '通知详情';
+  const bodyTxt = item.body || item.summary || '该通知已归档记录。';
+  const isAutoRelated = cat === 'system' || cat === 'automation' || /定时|自动化|提醒|静默/.test(titleTxt);
+  const isGoalRelated = cat === 'goal' || cat === 'goal_review' || Boolean(item.goal_id || item.goalId) || /目标|里程碑|复盘/.test(titleTxt);
+
+  $('dialogTitle').textContent = '🔔 通知详情';
+  $('dialogBody').innerHTML = `
+    <div class="card hi" style="padding:13px 14px;margin-bottom:10px">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px">
+        <span class="tag ${meta.tagCls}">${esc(meta.label)}</span>
+        <span style="font-size:11.5px;color:var(--muted)">${esc(timeStr ? (timeStr + ' · 已读') : '✓ 已标记已读')}</span>
+      </div>
+      <div class="lt" style="font-size:15px;line-height:1.45">${esc(titleTxt)}</div>
+      <div class="md" style="margin-top:9px;padding-top:9px;border-top:1px solid var(--line);font-size:13.5px;color:var(--text2)">${renderMD(bodyTxt)}</div>
+    </div>
+    <div class="row-wrap" style="gap:8px">
+      ${isAutoRelated ? `<button class="btn sm ai grow" data-action="notif-jump-sub" data-sub="automations">⏰ 前往定时自动化</button>` : ''}
+      ${isGoalRelated ? `<button class="btn sm ai grow" data-action="notif-jump-sub" data-sub="goals">🎯 前往长期目标</button>` : ''}
+      <button class="btn sm sec grow" data-action="close-sheet" data-sheet="dialogSheet">知道了</button>
+    </div>`;
+  openSheet('dialogSheet');
+}
+
+async function routeNotificationTarget(target, fallbackNotif) {
+  const d = target || {};
+  const appId = d.approvalId || d.approval_id || '';
+  const tkId = d.takeoverId || d.takeover_id || '';
+  const runId = d.runId || d.run_id || '';
+  const threadId = d.threadId || d.thread_id || '';
+  const goalId = d.goalId || d.goal_id || '';
+
+  if (appId) {
+    const openedApr = await openS06ApprovalSheet(appId, { silentIfMissing: true });
+    if (openedApr) return;
+  }
+  if (tkId) {
+    const openedTko = await openTakeoverModal(tkId, { silentIfMissing: true });
+    if (openedTko) return;
+  }
+  if (runId) {
+    setTasksSubPane('runs', false);
+    if (['done', 'failed', 'partial'].includes(state.runFilter)) {
+      setRunFilterChip('all', false);
+    }
+    switchTab('tasks', false);
+    const openedRun = await selectRunForInspector(runId, false, { silentIfMissing: true, forceOpenSheet: window.innerWidth < 1180 });
+    if (openedRun) return;
+  }
+  if (goalId) {
+    switchTab('tasks', false);
+    await setTasksSubPane('goals', true);
+    toast('🎯 已跳转至长期目标面板');
+    return;
+  }
+  if (threadId) {
+    switchTab('delegate', false);
+    await loadThreadMessages(threadId);
+    toast('💬 已跳转至关联对话脉络');
+    return;
+  }
+  if (d.tab) {
+    switchTab(d.tab, false);
+    return;
+  }
+  if (fallbackNotif) {
+    openNotificationDetailModal(fallbackNotif);
+  }
+}
+
 window.onNativeDeepLink = function(rawPayload) {
   let d = rawPayload;
   if (typeof rawPayload === 'string') {
     try { d = JSON.parse(rawPayload); } catch (_) { d = {}; }
   }
   if (!d) return;
-  const appId = d.approvalId || d.approval_id;
-  const runId = d.runId || d.run_id;
-  const tkId = d.takeoverId || d.takeover_id;
-  const goalId = d.goalId || d.goal_id;
-  if (appId) {
-    openS06ApprovalSheet(appId);
-  } else if (tkId) {
-    openTakeoverModal(tkId);
-  } else if (runId) {
-    switchTab('tasks');
-    selectRunForInspector(runId, false);
-  } else if (goalId) {
-    switchTab('tasks');
-    state.tasksSub = 'goals';
-    refreshTasksPane();
-  } else if (d.tab) {
-    switchTab(d.tab);
-  }
+  routeNotificationTarget(d, null);
 };
 window.onNativeAssistLaunch = function() {
   openVoiceSheet();
@@ -4267,9 +5215,19 @@ async function applyTimelineEvent(rawObj) {
     scheduleLiveViewRefresh(state.activeTab === 'today', state.activeTab === 'tasks', state.activeTab === 'delegate');
   }
 
-  if (kind.startsWith('approval.') || kind.startsWith('takeover.') || kind.startsWith('emergency.') || d.approval || appId) {
+  if (kind.startsWith('approval.') || kind.startsWith('takeover.') || kind.startsWith('emergency.') || kind.startsWith('notification.') || kind.startsWith('automation.') || d.approval || appId) {
     refreshToday();
     if (state.selectedRunId) selectRunForInspector(state.selectedRunId, true);
+    if ($('notifSheet')?.classList.contains('open')) {
+      apiGet('/api/v1/notifications').then(nRes => {
+        state.notifications = nRes.notifications || nRes.items || [];
+        state.unreadNotifCount = typeof nRes.unread_count === 'number'
+          ? nRes.unread_count
+          : state.notifications.filter(x => !x.read).length;
+        syncGlobalBadgesFromState();
+        renderNotificationsDrawer();
+      }).catch(() => {});
+    }
   }
 
   if (kind.startsWith('message.')) {
@@ -4400,7 +5358,7 @@ window.onNativeDownloadComplete = function(evt) {
   if (typeof evt === 'string') { try { d = JSON.parse(evt); } catch (_) { d = {}; } }
   if (!d) return;
   if (d.ok) {
-    const msg = `📥 已保存至手机「${d.savedPath || ('Download/XiaoLing/' + (d.filename || ''))}」`;
+    const msg = tr(`📥 已保存至手机「${d.savedPath || ('Download/KairoBot/' + (d.filename || ''))}」`, `📥 Saved to ${d.savedPath || ('Download/KairoBot/' + (d.filename || ''))}`);
     toast(msg);
     const banner = $('previewDlBanner');
     if (banner) {
@@ -4435,7 +5393,7 @@ async function triggerFileDownload(apiUrl, filenameHint, openAfterSave = false) 
     const objUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = objUrl;
-    a.download = filenameHint || 'xiaoling_download';
+    a.download = filenameHint || 'kairobot_download';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -4535,6 +5493,13 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  const foldSummary = !e.target.closest('[data-action]') ? e.target.closest('details[data-fold-key] > summary') : null;
+  if (foldSummary && foldSummary.parentElement) {
+    const det = foldSummary.parentElement;
+    const fk = det.dataset.foldKey;
+    if (fk) state.userFoldState[fk] = !det.open;
+  }
+
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   if (btn.tagName === 'INPUT' && ['checkbox', 'radio', 'file'].includes(btn.type)) {
@@ -4548,7 +5513,7 @@ document.addEventListener('click', async e => {
 
   switch (act) {
     case 'switch-tab':
-      switchTab(btn.dataset.tab);
+      switchTab(btn.dataset.tab, true);
       break;
     case 'toggle-theme':
       state.light = !state.light;
@@ -4561,9 +5526,13 @@ document.addEventListener('click', async e => {
       applyAppearance();
       break;
     case 'toggle-lang':
-      state.lang = state.lang === 'zh-CN' ? 'en-US' : 'zh-CN';
-      localStorage.setItem('xl_v7_lang', state.lang);
-      applyAppearance();
+      openLangSheet();
+      break;
+    case 'select-lang':
+      if (btn.dataset.lang) {
+        setAppLanguage(btn.dataset.lang, true);
+        closeSheet('langSheet');
+      }
       break;
     case 'close-sheet':
       closeSheet(btn.dataset.sheet);
@@ -4577,29 +5546,33 @@ document.addEventListener('click', async e => {
     case 'open-onboarding':
       $('onboardBody').innerHTML = `
         <div class="card hi">
-          <div class="lt">Step 1/3 · 零系统权限隐私承诺</div>
-          <div class="ls">默认仅使用端侧回环与隔离工作空间；通讯录、日历与邮箱仅在您主动接入连接器时按最小 Scope 开启。</div>
+          <div class="lt">${esc(tr('Step 1/3 · 零系统权限隐私承诺', 'Step 1/3 · Zero-Permission Privacy Pledge'))}</div>
+          <div class="ls">${esc(tr('默认仅使用端侧回环与隔离工作空间；日历与邮箱仅在您主动接入连接器时按最小权限开启。', 'Uses isolated sovereign workspaces by default. Email & Calendar activate only when you explicitly connect them.'))}</div>
         </div>
         <div class="card">
-          <div class="lt" style="margin-bottom:6px">Step 2/3 · 您的称呼与所在 IANA 时区</div>
+          <div class="lt" style="margin-bottom:6px">${esc(tr('Step 2/3 · 您的称呼与所在 IANA 时区', 'Step 2/3 · Your Name & IANA Timezone'))}</div>
           <div class="row-wrap">
-            <input class="inp grow" id="obNick" value="${esc(state.profile.nickname || '机主')}"/>
+            <input class="inp grow" id="obNick" value="${esc((!state.profile.nickname || state.profile.nickname === '机主') ? t('owner_default') : state.profile.nickname)}"/>
             <select class="inp grow" id="obTz">
-              <option value="Asia/Shanghai">Asia/Shanghai (UTC+8)</option>
+              <option value="America/New_York">America/New_York (EST/EDT)</option>
+              <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
+              <option value="Europe/London">Europe/London (GMT/BST)</option>
+              <option value="Europe/Berlin">Europe/Berlin (CET/CEST)</option>
               <option value="Asia/Tokyo">Asia/Tokyo (UTC+9)</option>
-              <option value="America/New_York">America/New_York</option>
+              <option value="Asia/Seoul">Asia/Seoul (UTC+9)</option>
+              <option value="Asia/Shanghai">Asia/Shanghai (UTC+8)</option>
               <option value="UTC">UTC</option>
             </select>
           </div>
         </div>
         <div class="card">
-          <div class="lt" style="margin-bottom:6px">Step 3/3 · 立即开启体验</div>
-          <button class="btn ai" style="width:100%" data-action="complete-onboarding">✓ 完成三步入驻，开启小灵 V7</button>
+          <div class="lt" style="margin-bottom:6px">${esc(tr('Step 3/3 · 立即开启 KairoBot', 'Step 3/3 · Launch KairoBot'))}</div>
+          <button class="btn ai" style="width:100%" data-action="complete-onboarding">${esc(tr('✓ 完成设置，开启 KairoBot', '✓ Complete Setup & Start KairoBot'))}</button>
         </div>`;
       openSheet('onboardSheet');
       break;
     case 'complete-onboarding': {
-      const nickname = $('obNick')?.value.trim() || '机主';
+      const nickname = $('obNick')?.value.trim() || t('owner_default');
       const timezone = $('obTz')?.value || 'Asia/Shanghai';
       await apiPost('/api/v1/onboarding', { nickname, timezone }).catch(() => {});
       state.profile.onboarded = true;
@@ -4634,10 +5607,13 @@ document.addEventListener('click', async e => {
       await apiPost('/api/v1/workspaces/switch', { workspace_id: wid }).catch(() => {});
       state.workspaceId = wid;
       localStorage.setItem('xl_v7_ws', wid);
+      resetWorkspaceVolatileState();
       closeSheet('workspaceSheet');
       updateWorkspaceLabels();
       connectIncrementalEvents();
-      refreshToday();
+      await refreshToday();
+      if (state.activeTab === 'tasks') refreshTasksPane();
+      if (state.activeTab === 'delegate') loadThreadMessages(state.threadId);
       toast('✓ 已切换至独立隔离空间: ' + wid);
       break;
     }
@@ -4652,10 +5628,13 @@ document.addEventListener('click', async e => {
       state.workspaces.push({ id: ws.id, name: ws.name || name, icon: '🗂️' });
       state.workspaceId = ws.id;
       localStorage.setItem('xl_v7_ws', ws.id);
+      resetWorkspaceVolatileState();
       closeSheet('workspaceSheet');
       updateWorkspaceLabels();
       connectIncrementalEvents();
-      refreshToday();
+      await refreshToday();
+      if (state.activeTab === 'tasks') refreshTasksPane();
+      if (state.activeTab === 'delegate') loadThreadMessages(state.threadId);
       toast('✓ 已创建并切换至新空间: ' + (ws.name || name));
       break;
     }
@@ -4698,12 +5677,13 @@ document.addEventListener('click', async e => {
     case 'use-template': {
       const tpl = state.templates.find(x => x.id === btn.dataset.id);
       if (!tpl) return;
+      const loc = resolveTemplateLocalized(tpl);
       switchTab('delegate');
-      $('delegateInput').value = tpl.prompt || tpl.title;
+      $('delegateInput').value = loc.prompt;
       autoResizeDelegateInput();
       $('delegateInput').focus();
       saveThreadDraft();
-      toast('已填入场景模板，可直接发送或补充细节');
+      toast(tr('已填入场景模板，可直接发送或补充细节', 'Template loaded — send now or customize details'));
       break;
     }
     case 'accept-suggestion': {
@@ -4781,7 +5761,7 @@ document.addEventListener('click', async e => {
       const r = await apiGet('/api/v1/threads').catch(() => ({ items: [] }));
       const list = r.items || (Array.isArray(r) ? r : []);
       $('threadsListBody').innerHTML = list.length ? list.map(th => `<div class="li" style="cursor:pointer" data-action="select-thread" data-id="${esc(th.id)}">
-        <div><div class="lt">${esc(th.title || th.last_topic || th.id)}</div><div class="ls">${(th.messages || []).length} 条消息</div></div>
+        <div><div class="lt">${esc(th.title || th.last_topic || th.id)}</div><div class="ls">${(th.messages || []).filter(isRenderableChatMessage).length} 条消息</div></div>
       </div>`).join('') : `<div class="empty">暂无历史会话</div>`;
       openSheet('threadsSheet');
       break;
@@ -4865,18 +5845,11 @@ document.addEventListener('click', async e => {
 
     // Runs, Controls, Rating & Skill Extraction
     case 'switch-tasks-sub': {
-      state.tasksSub = btn.dataset.sub;
-      document.querySelectorAll('#tasksSubSeg button').forEach(b => b.classList.toggle('on', b.dataset.sub === state.tasksSub));
-      $('tasksPaneRuns').style.display = state.tasksSub === 'runs' ? 'block' : 'none';
-      $('tasksPaneAutomations').style.display = state.tasksSub === 'automations' ? 'block' : 'none';
-      $('tasksPaneGoals').style.display = state.tasksSub === 'goals' ? 'block' : 'none';
-      refreshTasksPane();
+      setTasksSubPane(btn.dataset.sub, true);
       break;
     }
     case 'filter-runs':
-      state.runFilter = btn.dataset.filter;
-      document.querySelectorAll('#runFilterChips .chip').forEach(c => c.classList.toggle('on', c.dataset.filter === state.runFilter));
-      renderRunsList();
+      setRunFilterChip(btn.dataset.filter, true);
       break;
     case 'refresh-runs':
       loadRunsList();
@@ -4887,6 +5860,18 @@ document.addEventListener('click', async e => {
     case 'open-run':
       selectRunForInspector(btn.dataset.id, false);
       break;
+    case 'reply-wait-input': {
+      e.stopPropagation();
+      const targetTid = btn.dataset.threadId || state.threadId || 'main';
+      closeSheet('runDetailSheet');
+      switchTab('delegate', false);
+      if (targetTid !== state.threadId) {
+        await loadThreadMessages(targetTid);
+      }
+      if ($('delegateInput')) $('delegateInput').focus();
+      toast('💬 请在输入框补充所需信息后直接发送');
+      break;
+    }
     case 'control-run': {
       e.stopPropagation();
       const rid = btn.dataset.id;
@@ -4894,10 +5879,23 @@ document.addEventListener('click', async e => {
       const version = Number(btn.dataset.ver || 1);
       try {
         const res = await apiPost(`/api/v1/runs/${encodeURIComponent(rid)}/control`, { action, version });
-        if (res.run) upsertRunLocal(res.run);
+        if (res.run) {
+          upsertRunLocal(res.run);
+          if (!isRunBadgeWorthy(res.run)) {
+            state.activeRuns = (state.activeRuns || []).filter(x => x.id !== rid);
+            state.attentionRuns = (state.attentionRuns || []).filter(x => x.id !== rid);
+          }
+        } else if (action === 'cancel') {
+          state.activeRuns = (state.activeRuns || []).filter(x => x.id !== rid);
+          state.attentionRuns = (state.attentionRuns || []).filter(x => x.id !== rid);
+        }
+        syncGlobalBadgesFromState();
         renderRunsList();
-        selectRunForInspector(rid, true);
-        toast(`✓ 状态机动作 ${action} 已生效`);
+        if (state.activeTab === 'today') renderTodayActiveRuns(state.activeRuns, state.activeJourney);
+        if (state.activeTab === 'delegate') renderMessageStream();
+        if (state.selectedRunId === rid) selectRunForInspector(rid, true);
+        refreshToday().catch(() => {});
+        toast(action === 'cancel' ? '⏹ 已取消该任务' : `✓ 状态机动作 ${action} 已生效`);
       } catch (err) { toast(err.message); }
       break;
     }
@@ -5018,17 +6016,23 @@ document.addEventListener('click', async e => {
     case 'create-journey': {
       const dest = $('jrnDestInp')?.value.trim();
       if (!dest) { toast('请输入目的地或随行主题'); return; }
+      const origTxt = btn.textContent;
       btn.disabled = true;
-      const created = await apiPost('/api/journeys', {
-        destination: dest,
-        total_days: Number($('jrnDaysSel')?.value || 3),
-        preferences: $('jrnPrefInp')?.value.trim() || ''
-      }).catch(err => { toast(err.message); return null; });
-      btn.disabled = false;
-      if (!created) break;
-      $('jrnDestInp').value = '';
-      await loadGoalsAndJourneys();
-      toast('🧭 多日随行计划已生成');
+      btn.textContent = '⏳ 生成中…';
+      try {
+        const created = await apiPost('/api/journeys', {
+          destination: dest,
+          total_days: Number($('jrnDaysSel')?.value || 3),
+          preferences: $('jrnPrefInp')?.value.trim() || ''
+        }).catch(err => { toast(err.message); return null; });
+        if (!created) break;
+        $('jrnDestInp').value = '';
+        await loadGoalsAndJourneys();
+        toast('🧭 多日随行计划已生成');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origTxt || '生成随行';
+      }
       break;
     }
     case 'open-journey': {
@@ -5200,25 +6204,64 @@ document.addEventListener('click', async e => {
     case 'open-notifications': {
       const nRes = await apiGet('/api/v1/notifications').catch(() => ({ items: [] }));
       state.notifications = nRes.notifications || nRes.items || [];
+      state.unreadNotifCount = typeof nRes.unread_count === 'number'
+        ? Math.max(0, nRes.unread_count)
+        : state.notifications.filter(x => !x.read).length;
+      syncGlobalBadgesFromState();
       renderNotificationsDrawer();
       openSheet('notifSheet');
       break;
     }
     case 'filter-notif':
-      state.notifFilter = btn.dataset.cat;
+      state.notifFilter = btn.dataset.cat || 'all';
       document.querySelectorAll('#notifCatBar .chip').forEach(c => c.classList.toggle('on', c.dataset.cat === state.notifFilter));
       renderNotificationsDrawer();
       break;
     case 'mark-all-notifications-read':
       await apiPost('/api/v1/notifications/read', { all: true }).catch(() => {});
       state.notifications.forEach(n => { n.read = true; });
+      state.unreadNotifCount = 0;
       renderNotificationsDrawer();
-      updateGlobalBadges(state.approvals.length, 0, 0);
+      syncGlobalBadgesFromState();
+      toast('✓ 已将全部通知标记为已读');
       break;
     case 'click-notif': {
+      const nid = btn.dataset.id || '';
+      const idx = Number(btn.dataset.idx ?? -1);
+      const notifObj = (nid ? state.notifications.find(x => String(x.id || x.notif_id || '') === nid) : null)
+        || (idx >= 0 && state.notifications[idx] ? state.notifications[idx] : null);
+      if (notifObj && !notifObj.read) {
+        notifObj.read = true;
+        state.unreadNotifCount = Math.max(0, state.notifications.filter(x => !x.read).length);
+        syncGlobalBadgesFromState();
+      }
+      if (nid) {
+        apiPost('/api/v1/notifications/read', { id: nid, ids: [nid] }).then(r => {
+          if (r && typeof r.unread_count === 'number') {
+            state.unreadNotifCount = Math.max(0, r.unread_count);
+            syncGlobalBadgesFromState();
+          }
+        }).catch(() => {});
+      }
       closeSheet('notifSheet');
-      if (btn.dataset.approvalId) openS06ApprovalSheet(btn.dataset.approvalId);
-      else if (btn.dataset.runId) { switchTab('tasks'); selectRunForInspector(btn.dataset.runId, false); }
+      await routeNotificationTarget({
+        approvalId: btn.dataset.approvalId || (notifObj && (notifObj.approval_id || notifObj.approvalId)) || '',
+        takeoverId: btn.dataset.takeoverId || (notifObj && (notifObj.takeover_id || notifObj.takeoverId)) || '',
+        runId: btn.dataset.runId || (notifObj && (notifObj.run_id || notifObj.runId)) || '',
+        threadId: btn.dataset.threadId || (notifObj && (notifObj.thread_id || notifObj.threadId)) || '',
+        goalId: btn.dataset.goalId || (notifObj && (notifObj.goal_id || notifObj.goalId)) || ''
+      }, notifObj || {
+        title: btn.querySelector('.lt')?.textContent || '通知详情',
+        body: btn.querySelector('.ls')?.textContent || '',
+        category: 'system'
+      });
+      break;
+    }
+    case 'notif-jump-sub': {
+      const targetSub = btn.dataset.sub || 'runs';
+      closeSheet('dialogSheet');
+      switchTab('tasks', false);
+      await setTasksSubPane(targetSub, true);
       break;
     }
 
@@ -5373,7 +6416,7 @@ document.addEventListener('click', async e => {
         const res = await apiPost('/api/v1/connections', payload);
         closeSheet('dialogSheet');
         await renderConnectorsPolicyPanel();
-        loadToday().catch(() => {});
+        refreshToday().catch(() => {});
         const pr = res.probe;
         toast(pr ? `✅ 已加密绑定 ${payload.account}（收件箱 ${pr.inbox_total || 0} 封）` : `✅ 已加密保存 ${payload.account}`);
       } catch (err) {
@@ -5441,7 +6484,7 @@ document.addEventListener('click', async e => {
     }
     case 'download-url': {
       const url = btn.dataset.url || '';
-      const fname = btn.dataset.filename || 'xiaoling_export.json';
+      const fname = btn.dataset.filename || 'kairobot_export.json';
       if (url) await triggerFileDownload(url, fname, false);
       break;
     }
@@ -5502,6 +6545,7 @@ document.addEventListener('click', async e => {
       setCloudAuthToken('');
       state.cloudUser = null;
       state.authenticated = !state.authRequired;
+      resetWorkspaceVolatileState();
       if (state.eventSource) {
         try { state.eventSource.close(); } catch (_) {}
         state.eventSource = null;
@@ -5557,7 +6601,7 @@ document.addEventListener('click', async e => {
         if (msgEl) msgEl.textContent = '⚠️ 请输入以 http:// 或 https:// 开头的远端服务器地址';
         break;
       }
-      if (msgEl) msgEl.textContent = '⏳ 正在探测远端小灵服务器连通性…';
+      if (msgEl) msgEl.textContent = tr('⏳ 正在探测远端 KairoBot 服务器连通性…', '⏳ Probing remote KairoBot server connectivity…');
       try {
         const ctrl = window.AbortController ? new AbortController() : null;
         const tm = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
@@ -5669,7 +6713,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'export-all-privacy': {
-      const fname = `xiaoling_v7_export_${state.workspaceId}.json`;
+      const fname = `kairobot_export_${state.workspaceId}.json`;
       await triggerFileDownload(`/api/v1/privacy/export?download=1&workspace_id=${encodeURIComponent(state.workspaceId)}`, fname, false);
       break;
     }
@@ -5677,6 +6721,8 @@ document.addEventListener('click', async e => {
       const ok = await verifyDeviceBiometricIfAvailable('确认彻底销毁数据', '将清空保险箱密钥与空间记录');
       if (!ok) return;
       await apiPost('/api/v1/privacy/wipe', { confirm: 'WIPE' }).catch(() => {});
+      resetWorkspaceVolatileState();
+      state.messagesByThread = {};
       closeSheet('meSubSheet');
       refreshToday();
       toast('🗑️ 已彻底销毁当前空间数据与凭据');
@@ -5717,16 +6763,58 @@ document.addEventListener('click', async e => {
 function renderNotificationsDrawer() {
   const box = $('notifListBox');
   if (!box) return;
-  const list = state.notifications.filter(n => state.notifFilter === 'all' || (n.category || 'run') === state.notifFilter);
-  box.innerHTML = list.length ? list.map(n => `
-    <div class="card" style="cursor:pointer" data-action="click-notif" data-run-id="${esc(n.run_id || '')}" data-approval-id="${esc(n.approval_id || '')}">
-      <div class="row" style="justify-content:space-between">
-        <span class="tag ${n.approval_id ? 'l3' : 'l1'}">${esc(n.category || 'info')}</span>
-        <span style="font-size:11px;color:var(--muted)">${n.read ? '已读' : '🔴 未读'}</span>
+  const allItems = Array.isArray(state.notifications) ? state.notifications : [];
+  const catDefs = [
+    ['all', '全部'],
+    ['approval', '🛡️ 待审批'],
+    ['run', '🚀 任务进展'],
+    ['goal', '🎯 目标与定时']
+  ];
+  document.querySelectorAll('#notifCatBar .chip').forEach(chip => {
+    const cKey = chip.dataset.cat || 'all';
+    const def = catDefs.find(d => d[0] === cKey);
+    if (def) {
+      const unreadInCat = allItems.filter(n => !n.read && matchNotifCategory(n, cKey)).length;
+      chip.textContent = unreadInCat > 0 ? `${def[1]} (${unreadInCat})` : def[1];
+    }
+    chip.classList.toggle('on', cKey === state.notifFilter);
+  });
+
+  const indexed = allItems
+    .map((n, idx) => ({ n, idx }))
+    .filter(({ n }) => matchNotifCategory(n, state.notifFilter));
+
+  if (!indexed.length) {
+    box.innerHTML = `<div class="empty">当前分类下暂无通知记录</div>`;
+    return;
+  }
+
+  box.innerHTML = indexed.map(({ n, idx }) => {
+    const nid = n.id || n.notif_id || '';
+    const runId = n.run_id || n.runId || '';
+    const approvalId = n.approval_id || n.approvalId || '';
+    const takeoverId = n.takeover_id || n.takeoverId || '';
+    const threadId = n.thread_id || n.threadId || '';
+    const goalId = n.goal_id || n.goalId || '';
+    const meta = notifCategoryMeta(n);
+    const timeStr = formatNotifTime(n.created_at || n.createdAt);
+    const unread = !n.read;
+
+    return `<div class="card notif-card ${unread ? 'unread' : 'is-read'}" role="button" tabindex="0" data-action="click-notif" data-idx="${idx}" data-id="${esc(nid)}" data-run-id="${esc(runId)}" data-approval-id="${esc(approvalId)}" data-takeover-id="${esc(takeoverId)}" data-thread-id="${esc(threadId)}" data-goal-id="${esc(goalId)}">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+        <span class="tag ${meta.tagCls}">${esc(meta.label)}</span>
+        ${unread
+          ? `<span class="row" style="gap:6px;font-size:11.2px;font-weight:800;color:var(--danger);flex-shrink:0"><i class="notif-unread-dot"></i>未读</span>`
+          : `<span style="font-size:11px;color:var(--muted);flex-shrink:0">已读</span>`}
       </div>
-      <div class="lt" style="margin-top:5px">${esc(n.title)}</div>
-      <div class="ls">${esc(n.body || n.summary || '')}</div>
-    </div>`).join('') : `<div class="empty">暂无通知记录</div>`;
+      <div class="lt" style="margin-top:6px;font-size:13.8px">${esc(n.title || '系统通知')}</div>
+      <div class="ls" style="margin-top:3px">${esc(n.body || n.summary || '')}</div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:11.3px">
+        <span style="color:var(--muted)">${esc(timeStr || '轻点查看详情')}</span>
+        <span style="color:var(--accent2);font-weight:800">${esc(meta.cta)}</span>
+      </div>
+    </div>`;
+  }).join('');
 }
 
 // Input, Change & Keydown Delegation

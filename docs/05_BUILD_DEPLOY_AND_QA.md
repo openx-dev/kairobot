@@ -1,4 +1,4 @@
-# 05 · 跨平台编译、私有化部署与 36 项验收门禁手册
+# 05 · 跨平台编译、私有化部署与全量安全验收门禁手册
 
 本文档涵盖从个人电脑本地编译、Linux 服务器 `systemd` / Docker 常驻部署、Android APK 打包排障到上线前 36 项自动化安全门禁核验的完整操作流程。
 
@@ -34,24 +34,24 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o d
 
 ## 2. Linux 服务器 / 自建私有节点常驻部署
 
-如果您希望在云服务器、家庭 NAS 或企业内网主机上 7×24 小时运行小灵助理，并通过浏览器或手机安全访问：
+如果您希望在云服务器、家庭 NAS 或企业内网主机上 7×24 小时运行 **KairoBot**，并通过浏览器或手机安全访问：
 
-### 2.1 `systemd` 守护服务配置 (`/etc/systemd/system/xiaoling.service`)
+### 2.1 `systemd` 守护服务配置 (`/etc/systemd/system/kairobot.service`)
 
-> **安全最佳实践**：公网或内网多租户主机建议保持 `--listen 127.0.0.1:18765` 并使用 Nginx / Caddy 挂载 HTTPS 反代；若直接监听内网网卡（如 `--listen 0.0.0.0:18765`），程序启动时会在 `/var/lib/xiaoling/data/auth_token` 生成随机鉴权令牌，远程请求须携带 `Authorization: Bearer <token>`。
+> **安全最佳实践**：公网或内网多租户主机建议保持 `--listen 127.0.0.1:18765` 并使用 Nginx / Caddy 挂载 HTTPS 反代；若直接监听内网网卡（如 `--listen 0.0.0.0:18765`），程序启动时会在 `/var/lib/kairobot/data/auth_token` 生成随机鉴权令牌，远程请求须携带 `Authorization: Bearer <token>`。
 
 ```ini
 [Unit]
-Description=XiaoLing Personal AI Agent OS Daemon
+Description=KairoBot Sovereign Personal AI Agent OS Daemon
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=xiaoling
-Group=xiaoling
-WorkingDirectory=/opt/xiaoling
-ExecStart=/opt/xiaoling/musegrokd --listen 127.0.0.1:18765 --root /var/lib/xiaoling
+User=kairobot
+Group=kairobot
+WorkingDirectory=/opt/kairobot
+ExecStart=/opt/kairobot/musegrokd --listen 127.0.0.1:18765 --root /var/lib/kairobot
 Restart=always
 RestartSec=2
 LimitNOFILE=65535
@@ -64,7 +64,7 @@ WantedBy=multi-user.target
 启用命令：
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now xiaoling
+sudo systemctl enable --now kairobot
 curl -s http://127.0.0.1:18765/healthz
 ```
 
@@ -100,14 +100,14 @@ ENTRYPOINT ["/app/musegrokd", "--listen", "0.0.0.0:18765", "--root", "/data"]
 - **开发调试免证书直编**：直接运行 `make apk`，当未检测到自定义 `android-app/keystore/release.jks` 时，Gradle 构建脚本会自动回退使用标准 Debug 签名生成可正常安装的 APK。
 - **正式发布 V3 签名**：
   ```bash
-  XIAOLING_KEYSTORE_PASS="YourStrongSecret2026" make init-keystore
-  XIAOLING_KEYSTORE_PASS="YourStrongSecret2026" make apk
+  KAIROBOT_KEYSTORE_PASS="YourStrongSecret2026" make init-keystore
+  KAIROBOT_KEYSTORE_PASS="YourStrongSecret2026" make apk
   # 可使用 apksigner 验证签名：
-  # apksigner verify --verbose dist/XiaoLing_v7.0_release.apk
+  # apksigner verify --verbose dist/KairoBot_v8.0_release.apk
   ```
 
-### 3.3 国产定制 Android 系统后台保活调优
-小灵助理已在代码层实现**按活跃任务动态启停 `PARTIAL_WAKE_LOCK` + 加急 `JobService`**（空闲态零唤醒锁不耗电）。若在部分激进杀后台的定制 ROM 上测试长时息屏任务，可在系统设置或通过 ADB 开启电池无限制：
+### 3.3 定制 Android 系统后台保活调优
+KairoBot 已在代码层实现**按活跃任务动态启停 `PARTIAL_WAKE_LOCK` + 加急 `JobService`**（空闲态零唤醒锁不耗电）。若在部分激进杀后台的定制 ROM 上测试长时息屏任务，可在系统设置或通过 ADB 开启电池无限制：
 ```bash
 adb shell cmd deviceidle whitelist +com.musegrok.localnode
 adb shell appops set com.musegrok.localnode RUN_IN_BACKGROUND allow

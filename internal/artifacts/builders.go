@@ -595,9 +595,9 @@ func BuildPPTX(spec PresentationSpec) ([]byte, error) {
 
 	rootRels := `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>`
 	for path, content := range map[string]string{
-		"[Content_Types].xml":            ct.String(),
-		"_rels/.rels":                    rootRels,
-		"ppt/presentation.xml":           pres.String(),
+		"[Content_Types].xml":             ct.String(),
+		"_rels/.rels":                     rootRels,
+		"ppt/presentation.xml":            pres.String(),
 		"ppt/_rels/presentation.xml.rels": presRels.String(),
 	} {
 		if err := writeZipEntry(zw, path, content); err != nil {
@@ -1090,10 +1090,10 @@ func VerifyDeliverable(format string, data []byte, expectedSums map[string]float
 			if strings.HasPrefix(f.Name, "ppt/slides/slide") && strings.HasSuffix(f.Name, ".xml") {
 				if err := verifyWellFormedXML(f); err != nil {
 					return nil, &ArtifactValidationError{
-						Code:   "ARTIFACT_INVALID",
-						Format: "pptx",
+						Code:    "ARTIFACT_INVALID",
+						Format:  "pptx",
 						Message: "malformed slide XML",
-						Issues: []string{err.Error()},
+						Issues:  []string{err.Error()},
 					}
 				}
 				slides++
@@ -1102,10 +1102,10 @@ func VerifyDeliverable(format string, data []byte, expectedSums map[string]float
 		rep.SheetCount = slides
 		if slides == 0 {
 			return nil, &ArtifactValidationError{
-				Code:   "ARTIFACT_INVALID",
-				Format: "pptx",
+				Code:    "ARTIFACT_INVALID",
+				Format:  "pptx",
 				Message: "PPTX contains zero slides",
-				Issues: []string{"no slide*.xml entries"},
+				Issues:  []string{"no slide*.xml entries"},
 			}
 		}
 

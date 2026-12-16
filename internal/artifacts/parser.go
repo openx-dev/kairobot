@@ -23,10 +23,10 @@ import (
 )
 
 const (
-	MaxAttachmentBytes        = 50 * 1024 * 1024  // 50 MB hard cap per PRD CHAT-03
-	MaxZipEntries             = 2000              // Zip-bomb entry count ceiling
-	MaxZipDecompressedBytes   = 120 * 1024 * 1024 // 120 MB cumulative decompressed ceiling
-	MaxZipCompressionRatio    = 100               // 100:1 max compression ratio guard
+	MaxAttachmentBytes      = 50 * 1024 * 1024  // 50 MB hard cap per PRD CHAT-03
+	MaxZipEntries           = 2000              // Zip-bomb entry count ceiling
+	MaxZipDecompressedBytes = 120 * 1024 * 1024 // 120 MB cumulative decompressed ceiling
+	MaxZipCompressionRatio  = 100               // 100:1 max compression ratio guard
 )
 
 // ParsedSheet represents one extracted worksheet from an uploaded .xlsx or .csv file (ART-02).

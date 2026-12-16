@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KairoBot</string>
+    <string name="ch_daemon_name">KairoBot Hintergrund-Engine</string>
+    <string name="ch_daemon_desc">Aufgabenplanung ohne Ruhestromverbrauch und Offline-Spracherkennung</string>
+    <string name="ch_approvals_name">Kritische Freigaben &amp; Manuelle Übernahme</string>
+    <string name="ch_approvals_desc">Kryptografische L3-Freigaben und Verifizierungshinweise</string>
+    <string name="ch_runs_name">Delegierte Aufgaben &amp; Ergebnisse</string>
+    <string name="ch_runs_desc">Aufgabenabschluss, Teillieferungen und Belegabgleich</string>
+    <string name="ch_goals_name">Langzeitziele &amp; Tagesbriefings</string>
+    <string name="ch_goals_desc">Meilenstein-Reviews, Reisebegleitung und proaktive Vorschläge</string>
+    <string name="fgs_title">KairoBot · Souveränes Persönliches KI-OS Online</string>
+    <string name="fgs_sub_active">%1$d delegierte Aufgabe(n) im Hintergrund aktiv</string>
+    <string name="fgs_sub_idle">Kein Ruhe-Wakelock · Lokale KI &amp; Offline-Sprache bereit</string>
+    <string name="notif_default_title">KairoBot-Benachrichtigung</string>
+    <string name="notif_pub_approval">Aktion wartet auf Bestätigung. Zum Prüfen entsperren.</string>
+    <string name="notif_pub_goal">KairoBot hat ein neues Briefing vorbereitet.</string>
+    <string name="notif_pub_run">Status einer delegierten Aufgabe aktualisiert.</string>
+    <string name="battery_unrestricted_hint">Bitte KairoBot unter Akku auf „Nicht eingeschränkt“ setzen</string>
+    <string name="biometric_default_title">KairoBot · Bestätigung kritischer Aktion</string>
+    <string name="calendar_display_name">KairoBot-Kalender</string>
+    <string name="share_deliverable_title">KairoBot-Ergebnis teilen</string>
+    <string name="alarm_default_label">KairoBot-Erinnerung</string>
+    <string name="timer_default_label">KairoBot-Timer</string>
+    <string name="recovery_title">KairoBot · Verbindungswiederherstellung</string>
+    <string name="recovery_badge">☁️ Remote-Cloud nicht erreichbar</string>
+    <string name="recovery_h1">Remote-Server von KairoBot nicht erreichbar</string>
+    <string name="recovery_desc">Cloud-Sync-Modus aktiv. Prüfen Sie das Netzwerk oder wechseln Sie mit einem Tippen in den lokalen Modus.</string>
+    <string name="recovery_retry">↻ Erneut mit Remote-Server verbinden</string>
+    <string name="recovery_local">📱 In den lokalen Modus wechseln</string>
+</resources>

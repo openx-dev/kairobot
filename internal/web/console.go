@@ -468,7 +468,7 @@ func (c *Console) handleStatus(w http.ResponseWriter, r *http.Request) {
 	llmReady := cfg.Provider == store.DefaultBuiltinProvider || cfg.APIKey != "" || cfg.OpenClawToken != "" || cfg.Provider == "remote_custom"
 
 	writeJSON(w, r, http.StatusOK, map[string]any{
-		"app":              "小灵助理",
+		"app":              i18n.BrandName,
 		"version":          EngineVersion,
 		"pid":              os.Getpid(),
 		"hostname":         hostname,

@@ -92,6 +92,12 @@ type ImageAttachment struct {
 	Base64   string `json:"base64"`    // raw base64 or data:image/...;base64,...
 }
 
+// ChatMessage represents a single prior user/assistant turn for multi-turn conversational continuity.
+type ChatMessage struct {
+	Role    string `json:"role"`    // "user" | "assistant"
+	Content string `json:"content"` // plain text / markdown turn content
+}
+
 // CompletionRequest is a unified request routed by ModelRouter.
 type CompletionRequest struct {
 	WorkspaceID       string            `json:"workspace_id"`
@@ -104,6 +110,7 @@ type CompletionRequest struct {
 	PrivacyTier       string            `json:"privacy_tier,omitempty"` // any | strict_local
 	RequireTools      bool              `json:"require_tools,omitempty"`
 	SystemPrompt      string            `json:"system_prompt"`
+	History           []ChatMessage     `json:"history,omitempty"`
 	UserPrompt        string            `json:"user_prompt"`
 	Images            []ImageAttachment `json:"images,omitempty"`
 	MaxTokens         int               `json:"max_tokens,omitempty"`
@@ -114,6 +121,7 @@ type CompletionRequest struct {
 	ParentBudgetCap   float64           `json:"parent_budget_cap,omitempty"`
 	WrapBuiltinPrompt func(sys, usr string) string
 	AcquireSlot       func(ctx context.Context) (func(), error)
+	OnHeartbeat       func(phase string) `json:"-"`
 }
 
 func (r CompletionRequest) HasVision() bool {
@@ -128,6 +136,7 @@ type CompletionResponse struct {
 	ModelName        string  `json:"model_name"`
 	Content          string  `json:"content"`
 	Reasoning        string  `json:"reasoning,omitempty"`
+	ReasoningTokens  int     `json:"reasoning_tokens,omitempty"`
 	PromptTokens     int     `json:"prompt_tokens"`
 	CompletionTokens int     `json:"completion_tokens"`
 	SettledCostUnits float64 `json:"settled_cost_units"`
@@ -602,7 +611,7 @@ func (mr *ModelRouter) RouteAndStream(ctx context.Context, req CompletionRequest
 		}
 
 		t0 := time.Now()
-		content, reasoning, pTok, cTok, callErr := mr.callWithRetry(ctx, hc, cand, apiKey, req, onDelta)
+		content, reasoning, pTok, cTok, rTok, callErr := mr.callWithRetry(ctx, hc, cand, apiKey, req, onDelta)
 		latMs := time.Since(t0).Milliseconds()
 
 		if callErr == nil && strings.TrimSpace(content) != "" {
@@ -632,6 +641,7 @@ func (mr *ModelRouter) RouteAndStream(ctx context.Context, req CompletionRequest
 				ModelName:        cand.ModelName,
 				Content:          content,
 				Reasoning:        reasoning,
+				ReasoningTokens:  rTok,
 				PromptTokens:     pTok,
 				CompletionTokens: cTok,
 				SettledCostUnits: actualUnits,
@@ -876,7 +886,7 @@ func (mr *ModelRouter) callWithRetry(
 	apiKey string,
 	req CompletionRequest,
 	onDelta func(reasoningDelta, contentDelta string),
-) (string, string, int, int, error) {
+) (string, string, int, int, int, error) {
 	maxAttempts := 3
 	if req.DisableFailover {
 		maxAttempts = 1
@@ -887,20 +897,20 @@ func (mr *ModelRouter) callWithRetry(
 			backoff := time.Duration(1<<uint(attempt-1)) * 600 * time.Millisecond
 			select {
 			case <-ctx.Done():
-				return "", "", 0, 0, ctx.Err()
+				return "", "", 0, 0, 0, ctx.Err()
 			case <-time.After(backoff):
 			}
 		}
-		c, r, pt, ct, retryable, err := mr.invokeSingleModelWithRetryFlag(ctx, hc, spec, apiKey, req, onDelta)
+		c, r, pt, ct, rt, retryable, err := mr.invokeSingleModelWithRetryFlag(ctx, hc, spec, apiKey, req, onDelta)
 		if err == nil {
-			return c, r, pt, ct, nil
+			return c, r, pt, ct, rt, nil
 		}
 		lastErr = err
 		if !retryable {
 			break
 		}
 	}
-	return "", "", 0, 0, lastErr
+	return "", "", 0, 0, 0, lastErr
 }
 
 func (mr *ModelRouter) invokeSingleModel(
@@ -911,8 +921,31 @@ func (mr *ModelRouter) invokeSingleModel(
 	req CompletionRequest,
 	onDelta func(reasoningDelta, contentDelta string),
 ) (string, string, int, int, error) {
-	c, r, pt, ct, _, err := mr.invokeSingleModelWithRetryFlag(ctx, hc, spec, apiKey, req, onDelta)
+	c, r, pt, ct, _, _, err := mr.invokeSingleModelWithRetryFlag(ctx, hc, spec, apiKey, req, onDelta)
 	return c, r, pt, ct, err
+}
+
+func normalizeHistoryTurns(in []ChatMessage) []ChatMessage {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]ChatMessage, 0, len(in))
+	for _, m := range in {
+		role := strings.ToLower(strings.TrimSpace(m.Role))
+		if role != "user" && role != "assistant" {
+			continue
+		}
+		txt := strings.TrimSpace(m.Content)
+		if txt == "" {
+			continue
+		}
+		if len(out) > 0 && out[len(out)-1].Role == role {
+			out[len(out)-1].Content += "\n\n" + txt
+			continue
+		}
+		out = append(out, ChatMessage{Role: role, Content: txt})
+	}
+	return out
 }
 
 func (mr *ModelRouter) invokeSingleModelWithRetryFlag(
@@ -922,24 +955,40 @@ func (mr *ModelRouter) invokeSingleModelWithRetryFlag(
 	apiKey string,
 	req CompletionRequest,
 	onDelta func(reasoningDelta, contentDelta string),
-) (string, string, int, int, bool, error) {
+) (string, string, int, int, int, bool, error) {
 	switch spec.Protocol {
 	case ProtoOpenClawWS:
-		prompt := req.UserPrompt
+		var promptBuf strings.Builder
 		if strings.TrimSpace(req.SystemPrompt) != "" {
-			prompt = req.SystemPrompt + "\n\n" + req.UserPrompt
+			promptBuf.WriteString(req.SystemPrompt + "\n\n")
 		}
+		hist := normalizeHistoryTurns(req.History)
+		if len(hist) > 0 {
+			promptBuf.WriteString("【近期会话上下文】：\n")
+			for _, hm := range hist {
+				tag := "用户"
+				if hm.Role == "assistant" {
+					tag = "Kairo"
+				}
+				promptBuf.WriteString(tag + "：" + hm.Content + "\n\n")
+			}
+			promptBuf.WriteString("【当前最新消息】：\n")
+		}
+		promptBuf.WriteString(req.UserPrompt)
+		prompt := promptBuf.String()
 		c, r, err := mr.ocClient.StreamChat(ctx, spec.BaseURL, apiKey, spec.ModelName, "agent:main:main", prompt, onDelta)
 		if err != nil {
-			return "", "", 0, 0, false, err
+			return "", "", 0, 0, 0, false, err
 		}
-		return c, r, estimateTokens(prompt), estimateTokens(c + r), false, nil
+		return c, r, estimateTokens(prompt), estimateTokens(c + r), estimateTokens(r), false, nil
 
 	case ProtoAnthropic:
-		return invokeAnthropic(ctx, hc, spec, apiKey, req, onDelta)
+		c, r, pt, ct, ret, err := invokeAnthropic(ctx, hc, spec, apiKey, req, onDelta)
+		return c, r, pt, ct, estimateTokens(r), ret, err
 
 	case ProtoGemini:
-		return invokeGemini(ctx, hc, spec, apiKey, req, onDelta)
+		c, r, pt, ct, ret, err := invokeGemini(ctx, hc, spec, apiKey, req, onDelta)
+		return c, r, pt, ct, estimateTokens(r), ret, err
 
 	case ProtoStepXBuiltin, ProtoOpenAI:
 		fallthrough
@@ -969,11 +1018,11 @@ func invokeOpenAICompat(
 	apiKey string,
 	req CompletionRequest,
 	onDelta func(reasoningDelta, contentDelta string),
-) (string, string, int, int, bool, error) {
+) (string, string, int, int, int, bool, error) {
 	if spec.Protocol == ProtoStepXBuiltin && req.AcquireSlot != nil {
 		rel, err := req.AcquireSlot(ctx)
 		if err != nil {
-			return "", "", 0, 0, false, err
+			return "", "", 0, 0, 0, false, err
 		}
 		defer rel()
 	}
@@ -1016,9 +1065,13 @@ func invokeOpenAICompat(
 		temp = 0.35
 	}
 
-	msgs := make([]map[string]any, 0, 2)
+	hist := normalizeHistoryTurns(req.History)
+	msgs := make([]map[string]any, 0, 2+len(hist))
 	if strings.TrimSpace(req.SystemPrompt) != "" {
 		msgs = append(msgs, map[string]any{"role": "system", "content": req.SystemPrompt})
+	}
+	for _, hm := range hist {
+		msgs = append(msgs, map[string]any{"role": hm.Role, "content": hm.Content})
 	}
 	msgs = append(msgs, map[string]any{"role": "user", "content": userContent})
 
@@ -1037,7 +1090,7 @@ func invokeOpenAICompat(
 	rawBody, _ := json.Marshal(payload)
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(rawBody))
 	if err != nil {
-		return "", "", 0, 0, false, err
+		return "", "", 0, 0, 0, false, err
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 	if wantStream {
@@ -1049,17 +1102,21 @@ func invokeOpenAICompat(
 
 	resp, err := hc.Do(httpReq)
 	if err != nil {
-		return "", "", 0, 0, true, err
+		return "", "", 0, 0, 0, true, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == 429 || resp.StatusCode >= 500 {
 		errBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return "", "", 0, 0, true, fmt.Errorf("HTTP %d: %s", resp.StatusCode, truncateRouter(string(errBytes), 180))
+		return "", "", 0, 0, 0, true, fmt.Errorf("HTTP %d: %s", resp.StatusCode, truncateRouter(string(errBytes), 180))
 	}
 	if resp.StatusCode >= 300 {
 		errBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return "", "", 0, 0, false, fmt.Errorf("HTTP %d: %s", resp.StatusCode, truncateRouter(string(errBytes), 200))
+		return "", "", 0, 0, 0, false, fmt.Errorf("HTTP %d: %s", resp.StatusCode, truncateRouter(string(errBytes), 200))
+	}
+
+	if req.OnHeartbeat != nil {
+		req.OnHeartbeat("connected")
 	}
 
 	if !strings.Contains(resp.Header.Get("Content-Type"), "event-stream") {
@@ -1073,37 +1130,64 @@ func invokeOpenAICompat(
 				} `json:"message"`
 			} `json:"choices"`
 			Usage struct {
-				PromptTokens     int `json:"prompt_tokens"`
-				CompletionTokens int `json:"completion_tokens"`
+				PromptTokens            int `json:"prompt_tokens"`
+				CompletionTokens        int `json:"completion_tokens"`
+				CompletionTokensDetails struct {
+					ReasoningTokens int `json:"reasoning_tokens"`
+				} `json:"completion_tokens_details"`
 			} `json:"usage"`
 		}
 		if json.Unmarshal(raw, &parsed) != nil || len(parsed.Choices) == 0 {
-			return "", "", 0, 0, false, errors.New("empty OpenAI completion choices")
+			return "", "", 0, 0, 0, false, errors.New("empty OpenAI completion choices")
 		}
 		c := strings.TrimSpace(parsed.Choices[0].Message.Content)
 		rc := strings.TrimSpace(parsed.Choices[0].Message.ReasoningContent)
 		if rc == "" {
 			rc = strings.TrimSpace(parsed.Choices[0].Message.Reasoning)
 		}
-		if onDelta != nil && c != "" {
-			onDelta(rc, c)
+		if rc == "" && strings.HasPrefix(c, "<think>") {
+			if endIdx := strings.Index(c, "</think>"); endIdx > 7 {
+				rc = strings.TrimSpace(c[7:endIdx])
+				c = strings.TrimSpace(c[endIdx+8:])
+			}
 		}
-		pt, ct := parsed.Usage.PromptTokens, parsed.Usage.CompletionTokens
+		if onDelta != nil && (rc != "" || c != "") {
+			if rc != "" {
+				onDelta(rc, "")
+			}
+			if c != "" {
+				onDelta("", c)
+			}
+		}
+		pt, ct, rt := parsed.Usage.PromptTokens, parsed.Usage.CompletionTokens, parsed.Usage.CompletionTokensDetails.ReasoningTokens
 		if pt == 0 {
 			pt = estimateTokens(req.SystemPrompt + req.UserPrompt)
 		}
 		if ct == 0 {
 			ct = estimateTokens(c + rc)
 		}
-		return c, rc, pt, ct, false, nil
+		if rt == 0 && rc != "" {
+			rt = estimateTokens(rc)
+		}
+		return c, rc, pt, ct, rt, false, nil
 	}
 
 	var contentBuf, reasonBuf strings.Builder
-	var pTok, cTok int
+	var pTok, cTok, rTok int
+	inThinkTag := false
+	checkedPrefix := false
+	var prefixBuf strings.Builder
+
 	scanner := bufio.NewScanner(resp.Body)
 	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
+		if strings.HasPrefix(line, ":") {
+			if req.OnHeartbeat != nil {
+				req.OnHeartbeat("thinking")
+			}
+			continue
+		}
 		if !strings.HasPrefix(line, "data:") {
 			continue
 		}
@@ -1114,14 +1198,18 @@ func invokeOpenAICompat(
 		var chunk struct {
 			Choices []struct {
 				Delta struct {
+					Role             string `json:"role"`
 					Content          string `json:"content"`
 					ReasoningContent string `json:"reasoning_content"`
 					Reasoning        string `json:"reasoning"`
 				} `json:"delta"`
 			} `json:"choices"`
 			Usage *struct {
-				PromptTokens     int `json:"prompt_tokens"`
-				CompletionTokens int `json:"completion_tokens"`
+				PromptTokens            int `json:"prompt_tokens"`
+				CompletionTokens        int `json:"completion_tokens"`
+				CompletionTokensDetails *struct {
+					ReasoningTokens int `json:"reasoning_tokens"`
+				} `json:"completion_tokens_details,omitempty"`
 			} `json:"usage,omitempty"`
 		}
 		if json.Unmarshal([]byte(dataStr), &chunk) != nil {
@@ -1134,11 +1222,19 @@ func invokeOpenAICompat(
 			if chunk.Usage.CompletionTokens > 0 {
 				cTok = chunk.Usage.CompletionTokens
 			}
+			if chunk.Usage.CompletionTokensDetails != nil && chunk.Usage.CompletionTokensDetails.ReasoningTokens > 0 {
+				rTok = chunk.Usage.CompletionTokensDetails.ReasoningTokens
+			}
 		}
 		if len(chunk.Choices) == 0 {
 			continue
 		}
 		d := chunk.Choices[0].Delta
+		if d.Role == "assistant" && d.Content == "" && d.ReasoningContent == "" && d.Reasoning == "" {
+			if req.OnHeartbeat != nil {
+				req.OnHeartbeat("ready")
+			}
+		}
 		rc := d.ReasoningContent
 		if rc == "" {
 			rc = d.Reasoning
@@ -1150,10 +1246,59 @@ func invokeOpenAICompat(
 			}
 		}
 		if d.Content != "" {
-			contentBuf.WriteString(d.Content)
-			if onDelta != nil {
-				onDelta("", d.Content)
+			seg := d.Content
+			// Handle inline <think>...</think> tags emitted inside content stream
+			if !checkedPrefix {
+				prefixBuf.WriteString(seg)
+				curP := prefixBuf.String()
+				trimmedL := strings.TrimLeft(curP, " \t\r\n")
+				if strings.HasPrefix("<think>", trimmedL) && len(trimmedL) < 7 {
+					continue
+				}
+				checkedPrefix = true
+				if strings.HasPrefix(trimmedL, "<think>") {
+					inThinkTag = true
+					seg = trimmedL[7:]
+				} else {
+					seg = curP
+				}
 			}
+			if inThinkTag {
+				if closeIdx := strings.Index(seg, "</think>"); closeIdx >= 0 {
+					rPart := seg[:closeIdx]
+					cPart := strings.TrimLeft(seg[closeIdx+8:], "\r\n")
+					inThinkTag = false
+					if rPart != "" {
+						reasonBuf.WriteString(rPart)
+						if onDelta != nil {
+							onDelta(rPart, "")
+						}
+					}
+					if cPart != "" {
+						contentBuf.WriteString(cPart)
+						if onDelta != nil {
+							onDelta("", cPart)
+						}
+					}
+				} else {
+					reasonBuf.WriteString(seg)
+					if onDelta != nil {
+						onDelta(seg, "")
+					}
+				}
+			} else {
+				contentBuf.WriteString(seg)
+				if onDelta != nil {
+					onDelta("", seg)
+				}
+			}
+		}
+	}
+	if !checkedPrefix && prefixBuf.Len() > 0 {
+		rem := prefixBuf.String()
+		contentBuf.WriteString(rem)
+		if onDelta != nil {
+			onDelta("", rem)
 		}
 	}
 	cOut := strings.TrimSpace(contentBuf.String())
@@ -1164,7 +1309,10 @@ func invokeOpenAICompat(
 	if cTok == 0 {
 		cTok = estimateTokens(cOut + rOut)
 	}
-	return cOut, rOut, pTok, cTok, false, nil
+	if rTok == 0 && rOut != "" {
+		rTok = estimateTokens(rOut)
+	}
+	return cOut, rOut, pTok, cTok, rTok, false, nil
 }
 
 func normalizeAnthropicEndpoint(baseURL string) string {
@@ -1213,13 +1361,28 @@ func invokeAnthropic(
 		maxTok = 4096
 	}
 	wantStream := onDelta != nil
+	hist := normalizeHistoryTurns(req.History)
+	anthMsgs := make([]map[string]any, 0, len(hist)+1)
+	for _, hm := range hist {
+		// Anthropic requires first message to be user
+		if len(anthMsgs) == 0 && hm.Role != "user" {
+			continue
+		}
+		anthMsgs = append(anthMsgs, map[string]any{"role": hm.Role, "content": hm.Content})
+	}
+	if len(anthMsgs) > 0 && anthMsgs[len(anthMsgs)-1]["role"] == "user" {
+		// Ensure alternating turns for Anthropic API
+		prevTxt, _ := anthMsgs[len(anthMsgs)-1]["content"].(string)
+		blocks = append([]map[string]any{{"type": "text", "text": prevTxt}}, blocks...)
+		anthMsgs[len(anthMsgs)-1]["content"] = blocks
+	} else {
+		anthMsgs = append(anthMsgs, map[string]any{"role": "user", "content": blocks})
+	}
 	payload := map[string]any{
 		"model":      spec.ModelName,
 		"max_tokens": maxTok,
-		"messages": []map[string]any{
-			{"role": "user", "content": blocks},
-		},
-		"stream": wantStream,
+		"messages":   anthMsgs,
+		"stream":     wantStream,
 	}
 	if strings.TrimSpace(req.SystemPrompt) != "" {
 		payload["system"] = req.SystemPrompt
@@ -1383,10 +1546,24 @@ func invokeGemini(
 	if maxTok <= 0 {
 		maxTok = 4096
 	}
+	hist := normalizeHistoryTurns(req.History)
+	gemContents := make([]map[string]any, 0, len(hist)+1)
+	for _, hm := range hist {
+		gRole := "user"
+		if hm.Role == "assistant" {
+			gRole = "model"
+		}
+		gemContents = append(gemContents, map[string]any{
+			"role":  gRole,
+			"parts": []map[string]any{{"text": hm.Content}},
+		})
+	}
+	gemContents = append(gemContents, map[string]any{
+		"role":  "user",
+		"parts": parts,
+	})
 	payload := map[string]any{
-		"contents": []map[string]any{
-			{"role": "user", "parts": parts},
-		},
+		"contents": gemContents,
 		"generationConfig": map[string]any{
 			"maxOutputTokens": maxTok,
 			"temperature":     0.35,

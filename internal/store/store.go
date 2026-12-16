@@ -2591,6 +2591,38 @@ func (e *Engine) CreateWorkspaceThread(workspaceID, threadID, title, projectID s
 	return cloneSideChat(th), nil
 }
 
+func (e *Engine) DeleteWorkspaceThread(workspaceID, threadID string) error {
+	wsID, err := e.ResolveWorkspace(workspaceID)
+	if err != nil {
+		return err
+	}
+	tid := strings.TrimSpace(threadID)
+	if tid == "" || tid == "main" {
+		// Clearing main thread resets its messages rather than deleting the default anchor
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		if th, ok := e.state.SideChats["main"]; ok && th != nil {
+			if nonEmptyStore(th.WorkspaceID, "personal") == wsID {
+				th.Messages = []SideChatMessage{}
+				th.UpdatedAt = time.Now()
+				_ = e.saveLocked()
+			}
+		}
+		return nil
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	th, ok := e.state.SideChats[tid]
+	if !ok || th == nil {
+		return ErrNotFound
+	}
+	if err := e.VerifyWorkspaceMatch(wsID, th.WorkspaceID, "thread", tid); err != nil {
+		return err
+	}
+	delete(e.state.SideChats, tid)
+	return e.saveLocked()
+}
+
 func (e *Engine) ListWorkspaceThreads(workspaceID string) ([]*SideChatThread, error) {
 	wsID, err := e.ResolveWorkspace(workspaceID)
 	if err != nil {
@@ -3453,6 +3485,30 @@ func (e *Engine) ListRuns(workspaceID, stateFilter, sourceFilter, query string, 
 		end = total
 	}
 	return matched[offset:end], total, nil
+}
+
+// ClearTerminalRuns removes completed/cancelled/failed historical runs for workspaceID while preserving active & attention runs.
+func (e *Engine) ClearTerminalRuns(workspaceID string) (int, error) {
+	wsID, err := e.ResolveWorkspace(workspaceID)
+	if err != nil {
+		return 0, err
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	kept := make([]RunRecord, 0, len(e.state.Runs))
+	removed := 0
+	for _, r := range e.state.Runs {
+		if nonEmptyStore(r.WorkspaceID, "personal") == wsID && r.State.IsTerminal() {
+			removed++
+			continue
+		}
+		kept = append(kept, r)
+	}
+	e.state.Runs = kept
+	if removed > 0 {
+		_ = e.saveLocked()
+	}
+	return removed, nil
 }
 
 // ActiveRunCount returns how many runs across all workspaces are actively executing (used by MuseGrokDaemonService anti-freeze!).

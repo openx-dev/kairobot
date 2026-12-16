@@ -10,6 +10,7 @@ import (
 
 	"musegrok-local-linux/internal/artifacts"
 	"musegrok-local-linux/internal/connectors"
+	"musegrok-local-linux/internal/intel"
 	"musegrok-local-linux/internal/policy"
 	"musegrok-local-linux/internal/router"
 	"musegrok-local-linux/internal/store"
@@ -335,6 +336,18 @@ type v7ModelBridge struct {
 }
 
 func (b *v7ModelBridge) Generate(ctx context.Context, req ModelCallRequest) (string, string, float64, error) {
+	res, err := b.GenerateStream(ctx, req, nil)
+	if err != nil {
+		return "", "", 0, err
+	}
+	return res.Content, res.ModelUsed, res.Cost, nil
+}
+
+func (b *v7ModelBridge) GenerateStream(
+	ctx context.Context,
+	req ModelCallRequest,
+	onDelta func(reasoningDelta, contentDelta string),
+) (ModelStreamResult, error) {
 	strat := router.StrategyAuto
 	switch req.Mode {
 	case "fast":
@@ -346,19 +359,45 @@ func (b *v7ModelBridge) Generate(ctx context.Context, req ModelCallRequest) (str
 	if req.ImageBase64 != "" {
 		imgs = append(imgs, router.ImageAttachment{MIMEType: "image/jpeg", Base64: req.ImageBase64})
 	}
-	resp, err := b.mr.RouteAndStream(ctx, router.CompletionRequest{
-		WorkspaceID:  req.WorkspaceID,
-		RunID:        req.RunID,
-		Strategy:     strat,
-		SystemPrompt: req.SystemPrompt,
-		UserPrompt:   req.UserPrompt,
-		Images:       imgs,
-		MaxTokens:    2048,
-	}, nil)
-	if err != nil {
-		return "", "", 0, err
+	var hist []router.ChatMessage
+	if len(req.History) > 0 {
+		hist = make([]router.ChatMessage, 0, len(req.History))
+		for _, h := range req.History {
+			hist = append(hist, router.ChatMessage{Role: h.Role, Content: h.Content})
+		}
 	}
-	return resp.Content, resp.ModelName, resp.SettledCostUnits, nil
+	maxTok := req.MaxTokens
+	if maxTok <= 0 {
+		maxTok = 4096
+		if req.Mode == "deep" {
+			maxTok = 6144
+		}
+	}
+	resp, err := b.mr.RouteAndStream(ctx, router.CompletionRequest{
+		WorkspaceID:       req.WorkspaceID,
+		RunID:             req.RunID,
+		Strategy:          strat,
+		SystemPrompt:      req.SystemPrompt,
+		History:           hist,
+		UserPrompt:        req.UserPrompt,
+		Images:            imgs,
+		MaxTokens:         maxTok,
+		WrapBuiltinPrompt: intel.WrapBuiltinUserPrompt,
+		OnHeartbeat:       req.OnHeartbeat,
+	}, onDelta)
+	if err != nil {
+		return ModelStreamResult{}, err
+	}
+	return ModelStreamResult{
+		Content:          resp.Content,
+		Reasoning:        resp.Reasoning,
+		ModelUsed:        resp.ModelName,
+		Cost:             resp.SettledCostUnits,
+		ReasoningTokens:  resp.ReasoningTokens,
+		PromptTokens:     resp.PromptTokens,
+		CompletionTokens: resp.CompletionTokens,
+		LatencyMs:        resp.LatencyMs,
+	}, nil
 }
 
 // ---------------------------------------------------------------------------

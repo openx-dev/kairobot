@@ -455,13 +455,13 @@ func (e *Engine) GenerateGroundedBriefing(ctx context.Context, workspaceID, tz s
 		}); cErr == nil {
 			if isCJK {
 				card.Meetings = []string{
-					"10:00 产品晨会（已确认 · cal://primary/today）",
-					"14:00–15:00 架构评审（注意跨会衔接 · cal://primary/today）",
+					"10:00 产品晨会（已确认）",
+					"14:00–15:00 架构评审（注意前后会议衔接）",
 				}
 			} else {
 				card.Meetings = []string{
-					"10:00 Product Standup (Confirmed · cal://primary/today)",
-					"14:00–15:00 Architecture Review (Back-to-back buffer · cal://primary/today)",
+					"10:00 Product Standup (Confirmed)",
+					"14:00–15:00 Architecture Review (Back-to-back buffer)",
 				}
 			}
 			card.Sources = append(card.Sources, calOut.Evidence...)
@@ -482,6 +482,11 @@ func (e *Engine) GenerateGroundedBriefing(ctx context.Context, workspaceID, tz s
 			var realLines []string
 			for _, ln := range strings.Split(strings.TrimSpace(mailOut.OutputText), "\n") {
 				clean := strings.TrimSpace(strings.TrimPrefix(ln, "- "))
+				if strings.HasPrefix(clean, "[th") {
+					if closeIdx := strings.Index(clean, "]"); closeIdx > 0 && closeIdx < 28 {
+						clean = strings.TrimSpace(clean[closeIdx+1:])
+					}
+				}
 				if clean != "" {
 					realLines = append(realLines, clean)
 				}

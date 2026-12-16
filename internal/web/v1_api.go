@@ -203,6 +203,7 @@ func (c *Console) registerV1Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/threads", c.handleV1Threads)
 	mux.HandleFunc("/api/v1/threads/branch", c.handleV1ThreadBranch)
 	mux.HandleFunc("/api/v1/messages", c.handleV1Messages)
+	mux.HandleFunc("/api/v1/messages/stream", c.handleV1MessagesStream)
 	mux.HandleFunc("/api/v1/messages/", c.handleV1MessageByID)
 	mux.HandleFunc("/api/v1/attachments", c.handleV1Attachments)
 	mux.HandleFunc("/api/v1/events", c.handleV1Events)
@@ -783,12 +784,22 @@ func (c *Console) handleV1Threads(w http.ResponseWriter, r *http.Request) {
 			ProjectID string `json:"project_id"`
 		}
 		_ = decodeBodyLimit(r, &body, 32*1024)
-		th, err := c.store.CreateWorkspaceThread(wsID, "", nonEmptyV1(body.Title, "新委托会话"), body.ProjectID)
+		th, err := c.store.CreateWorkspaceThread(wsID, "", nonEmptyV1(body.Title, "新对话"), body.ProjectID)
 		if err != nil {
 			c.mapAndWriteErr(w, r, err)
 			return
 		}
 		writeJSON(w, r, http.StatusCreated, map[string]any{"ok": true, "id": th.ID, "thread": th})
+	case http.MethodDelete:
+		tid := strings.TrimSpace(r.URL.Query().Get("thread_id"))
+		if tid == "" {
+			tid = strings.TrimSpace(r.URL.Query().Get("id"))
+		}
+		if err := c.store.DeleteWorkspaceThread(wsID, tid); err != nil {
+			c.mapAndWriteErr(w, r, err)
+			return
+		}
+		writeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "deleted_id": tid})
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
@@ -949,6 +960,8 @@ func (c *Console) handleV1Messages(w http.ResponseWriter, r *http.Request) {
 		ProjectID:   body.ProjectID,
 		ClientUUID:  clientUUID,
 		Text:        msgText,
+		Mode:        body.Mode,
+		Specialist:  body.Specialist,
 		Attachments: body.Attachments,
 		MaxBudget:   body.MaxBudget,
 		SyncWait:    body.SyncWait,
@@ -977,6 +990,165 @@ func (c *Console) handleV1Messages(w http.ResponseWriter, r *http.Request) {
 		"goal_spec":       goalSpec,
 		"rule_proposal":   res.RuleProposal,
 		"used_memory_ids": res.UsedMemories,
+		"thinking_trace":  res.ThinkingTrace,
+	})
+}
+
+func isRunActiveStreamingState(st store.RunState) bool {
+	switch st {
+	case store.RunStateCreated, store.RunStatePlanning, store.RunStateQueued, store.RunStateRunning, store.RunStateVerifying:
+		return true
+	default:
+		return false
+	}
+}
+
+func (c *Console) handleV1MessagesStream(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodOptions {
+		setLocalCORS(w, r)
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		c.handleV1Messages(w, r)
+		return
+	}
+
+	wsID := c.callerWorkspace(r)
+	var body struct {
+		ThreadID    string                `json:"thread_id"`
+		ProjectID   string                `json:"project_id"`
+		ClientUUID  string                `json:"client_uuid"`
+		Content     string                `json:"content"`
+		Text        string                `json:"text"`
+		Mode        string                `json:"mode"`
+		Specialist  string                `json:"specialist"`
+		MaxBudget   float64               `json:"max_budget"`
+		Attachments []store.AttachmentRef `json:"attachments"`
+	}
+	if err := decodeBodyLimit(r, &body, 10*1024*1024); err != nil {
+		c.mapAndWriteErr(w, r, err)
+		return
+	}
+
+	msgText := strings.TrimSpace(nonEmptyV1(body.Content, body.Text))
+	clientUUID := strings.TrimSpace(body.ClientUUID)
+	if clientUUID == "" {
+		clientUUID = genTraceID()
+	}
+
+	unlock := lockClientUUID(wsID + ":" + clientUUID)
+	defer unlock()
+
+	setLocalCORS(w, r)
+	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache, no-transform")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+
+	var sseMu sync.Mutex
+	sendEvent := func(ev string, payload any) {
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			return
+		}
+		sseMu.Lock()
+		defer sseMu.Unlock()
+		_, _ = fmt.Fprintf(w, "event: %s\ndata: %s\n\n", ev, string(raw))
+		flusher.Flush()
+	}
+
+	res, err := c.v7Runtime.SubmitMessage(r.Context(), v7rt.SubmitMessageRequest{
+		WorkspaceID: wsID,
+		ThreadID:    nonEmptyV1(body.ThreadID, "main"),
+		ProjectID:   body.ProjectID,
+		ClientUUID:  clientUUID,
+		Text:        msgText,
+		Mode:        body.Mode,
+		Specialist:  body.Specialist,
+		Attachments: body.Attachments,
+		MaxBudget:   body.MaxBudget,
+		SyncWait:    false,
+		OnStream:    sendEvent,
+	})
+	if err != nil {
+		sendEvent("error", map[string]any{
+			"code":    "SUBMIT_FAILED",
+			"message": err.Error(),
+		})
+		return
+	}
+
+	var runView any
+	runID := ""
+	var goalSpec any
+	if res.Run != nil {
+		latestRun := *res.Run
+		runID = latestRun.ID
+		goalSpec = decorateGoalSpec(latestRun.Contract)
+		runView = c.decorateRunWithArtifacts(wsID, latestRun)
+		sendEvent("run_created", map[string]any{
+			"run_id":        runID,
+			"run":           runView,
+			"goal_spec":     goalSpec,
+			"reply_message": res.ReplyMessage,
+		})
+
+		// Watch active Run step transitions live for up to 25s so every step state change streams immediately!
+		lastVer := latestRun.Version
+		if isRunActiveStreamingState(latestRun.State) {
+			watchDeadline := time.Now().Add(25 * time.Second)
+			tk := time.NewTicker(160 * time.Millisecond)
+			for time.Now().Before(watchDeadline) {
+				select {
+				case <-r.Context().Done():
+					tk.Stop()
+					goto finishStream
+				case <-tk.C:
+					curRun, gErr := c.store.GetRun(wsID, runID)
+					if gErr != nil || curRun == nil {
+						tk.Stop()
+						goto finishStream
+					}
+					if curRun.Version != lastVer || curRun.State != latestRun.State {
+						lastVer = curRun.Version
+						latestRun = *curRun
+						runView = c.decorateRunWithArtifacts(wsID, latestRun)
+						sendEvent("run_update", map[string]any{
+							"run_id": runID,
+							"run":    runView,
+						})
+					}
+					if !isRunActiveStreamingState(latestRun.State) {
+						tk.Stop()
+						goto finishStream
+					}
+				}
+			}
+			tk.Stop()
+		}
+	}
+
+finishStream:
+	sendEvent("done", map[string]any{
+		"ok":              true,
+		"message_id":      res.Message.ID,
+		"seq":             res.Message.Seq,
+		"message":         res.Message,
+		"user_message":    res.Message,
+		"reply_message":   res.ReplyMessage,
+		"deduplicated":    res.Deduplicated,
+		"run_id":          runID,
+		"run":             runView,
+		"goal_spec":       goalSpec,
+		"rule_proposal":   res.RuleProposal,
+		"used_memory_ids": res.UsedMemories,
+		"thinking_trace":  res.ThinkingTrace,
 	})
 }
 
@@ -1264,7 +1436,24 @@ func decorateRunForJSON(r store.RunRecord) map[string]any {
 		receiptID = r.Receipts[0].ProviderRefID
 	}
 	var steps []map[string]any
+	currentStep := ""
+	lastSucceededTitle := ""
 	for _, s := range r.Plan.Steps {
+		if currentStep == "" {
+			switch s.State {
+			case "running":
+				currentStep = "⏳ 正在执行：" + s.Title
+			case "waiting_approval":
+				currentStep = "🛡️ 待确认：" + s.Title
+			case "waiting_external":
+				currentStep = "🧑‍💻 待人工辅助：" + s.Title
+			case "failed":
+				currentStep = "⚠️ 失败：" + s.Title
+			}
+		}
+		if s.State == "succeeded" {
+			lastSucceededTitle = s.Title
+		}
 		steps = append(steps, map[string]any{
 			"id":          s.StepID,
 			"step_id":     s.StepID,
@@ -1278,7 +1467,26 @@ func decorateRunForJSON(r store.RunRecord) map[string]any {
 			"depends_on":  s.DependsOn,
 			"receipt_id":  s.ReceiptID,
 			"artifact_id": s.ArtifactID,
+			"duration_ms": s.DurationMs,
 		})
+	}
+	if currentStep == "" {
+		switch r.State {
+		case store.RunStateSucceeded:
+			if lastSucceededTitle != "" {
+				currentStep = "✓ 已完成：" + lastSucceededTitle
+			} else {
+				currentStep = "✓ 全部步骤已完成并核验"
+			}
+		case store.RunStateVerifying:
+			currentStep = "🔍 正在交叉核验交付物完整性…"
+		case store.RunStateWaitInput:
+			currentStep = "💬 等待补充关键约束信息"
+		case store.RunStateQueued, store.RunStatePlanning, store.RunStateCreated:
+			if len(r.Plan.Steps) > 0 {
+				currentStep = "⏳ 准备执行：" + r.Plan.Steps[0].Title
+			}
+		}
 	}
 	lastErr := ""
 	if r.ErrorCode != "" || r.State == store.RunStateFailed || r.State == store.RunStateCancelled || r.State == store.RunStateExpired {
@@ -1295,6 +1503,7 @@ func decorateRunForJSON(r store.RunRecord) map[string]any {
 		"state":               r.State,
 		"status":              r.State,
 		"version":             r.Version,
+		"current_step":        currentStep,
 		"goal_spec":           decorateGoalSpec(r.Contract),
 		"contract":            r.Contract,
 		"plan":                steps,
@@ -1660,6 +1869,15 @@ func (c *Console) handleV1RunSubroutes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	runID := parts[0]
+	if runID == "cleanup" && r.Method == http.MethodPost {
+		removed, err := c.store.ClearTerminalRuns(wsID)
+		if err != nil {
+			c.mapAndWriteErr(w, r, err)
+			return
+		}
+		writeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "removed": removed})
+		return
+	}
 	sub := ""
 	if len(parts) > 1 {
 		sub = parts[1]

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"musegrok-local-linux/internal/i18n"
+	"musegrok-local-linux/internal/knowledge"
 	"musegrok-local-linux/internal/store"
 )
 
@@ -210,27 +211,195 @@ func (e *Engine) ReleaseWorkspaceLock(workspaceID, relPath, holderRunID string) 
 // Chat Turn Submission & Run Creation (CHAT-01..05, AGT-01..05, NFR-01)
 // ---------------------------------------------------------------------------
 
+type StreamEventFunc func(event string, payload any)
+
+type ThinkingStepTrace struct {
+	Key    string `json:"key"`
+	Label  string `json:"label"`
+	Detail string `json:"detail,omitempty"`
+	Status string `json:"status"` // running | done | info
+	TimeMs int64  `json:"time_ms,omitempty"`
+}
+
+type LiveSourceRef struct {
+	Title  string `json:"title"`
+	Source string `json:"source"`
+	URL    string `json:"url,omitempty"`
+	Date   string `json:"date,omitempty"`
+	Region string `json:"region,omitempty"`
+}
+
+type ThinkingTraceMeta struct {
+	Kind            string              `json:"kind"` // qa | run | rule
+	ElapsedMs       int64               `json:"elapsed_ms"`
+	Model           string              `json:"model,omitempty"`
+	HistoryTurns    int                 `json:"history_turns"`
+	MemoryCount     int                 `json:"memory_count"`
+	Reasoning       string              `json:"reasoning,omitempty"`
+	ReasoningTokens int                 `json:"reasoning_tokens,omitempty"`
+	OutputChars     int                 `json:"output_chars,omitempty"`
+	StoppedByUser   bool                `json:"stopped_by_user,omitempty"`
+	Steps           []ThinkingStepTrace `json:"steps,omitempty"`
+	Sources         []LiveSourceRef     `json:"sources,omitempty"`
+}
+
 type SubmitMessageRequest struct {
 	WorkspaceID string                `json:"workspace_id"`
 	ThreadID    string                `json:"thread_id"`
 	ProjectID   string                `json:"project_id,omitempty"`
 	ClientUUID  string                `json:"client_uuid"`
 	Text        string                `json:"text"`
+	Mode        string                `json:"mode,omitempty"`
+	Specialist  string                `json:"specialist,omitempty"`
 	Attachments []store.AttachmentRef `json:"attachments,omitempty"`
 	MaxBudget   float64               `json:"max_budget,omitempty"`
 	SyncWait    bool                  `json:"sync_wait,omitempty"` // optional for synchronous tests
+	OnStream    StreamEventFunc       `json:"-"`
 }
 
 type SubmitMessageResponse struct {
-	Message      store.SideChatMessage     `json:"message"`
-	ReplyMessage *store.SideChatMessage    `json:"reply_message,omitempty"`
-	Deduplicated bool                      `json:"deduplicated"`
-	Run          *store.RunRecord          `json:"run,omitempty"`
-	RuleProposal *store.MemoryProposal     `json:"rule_proposal,omitempty"`
-	UsedMemories []store.UsedMemorySummary `json:"used_memories,omitempty"`
+	Message       store.SideChatMessage     `json:"message"`
+	ReplyMessage  *store.SideChatMessage    `json:"reply_message,omitempty"`
+	Deduplicated  bool                      `json:"deduplicated"`
+	Run           *store.RunRecord          `json:"run,omitempty"`
+	RuleProposal  *store.MemoryProposal     `json:"rule_proposal,omitempty"`
+	UsedMemories  []store.UsedMemorySummary `json:"used_memories,omitempty"`
+	ThinkingTrace *ThinkingTraceMeta        `json:"thinking_trace,omitempty"`
+}
+
+func (e *Engine) extractThreadChatHistory(wsID string, th *store.SideChatThread, excludeMsgID string, maxTurns int, maxTotalRunes int) []ChatTurn {
+	if th == nil || len(th.Messages) == 0 {
+		return nil
+	}
+	if maxTurns <= 0 {
+		maxTurns = 12
+	}
+	if maxTotalRunes <= 0 {
+		maxTotalRunes = 22000
+	}
+	var rev []ChatTurn
+	totalRunes := 0
+	for i := len(th.Messages) - 1; i >= 0 && len(rev) < maxTurns; i-- {
+		m := th.Messages[i]
+		if m.ID == excludeMsgID {
+			continue
+		}
+		role := strings.ToLower(strings.TrimSpace(m.Role))
+		if role != "user" && role != "assistant" {
+			continue
+		}
+		txt := strings.TrimSpace(m.Content)
+		if role == "assistant" && m.LinkedRunID != "" && (txt == "" || strings.HasPrefix(txt, "已创建独立托管任务") || strings.HasPrefix(txt, "已为您立项")) {
+			if rRec, err := e.store.GetRun(wsID, m.LinkedRunID); err == nil && rRec != nil {
+				if strings.TrimSpace(rRec.ResultMarkdown) != "" {
+					txt = strings.TrimSpace(rRec.ResultMarkdown)
+				} else if strings.TrimSpace(rRec.ResultSummary) != "" {
+					txt = fmt.Sprintf("[任务 %s (%s)] %s", rRec.Title, rRec.State, rRec.ResultSummary)
+				}
+			}
+		}
+		if txt == "" {
+			continue
+		}
+		runes := []rune(txt)
+		// Give the immediately preceding turn up to 12,000 runes so large 100-item lists stay 100% intact; older turns cap at 3,500 runes
+		perTurnCap := 3500
+		if len(rev) < 2 {
+			perTurnCap = 12000
+		}
+		if len(runes) > perTurnCap {
+			txt = string(runes[:perTurnCap]) + "\n…[前序长文本已节选]"
+			runes = []rune(txt)
+		}
+		if totalRunes+len(runes) > maxTotalRunes && len(rev) >= 2 {
+			break
+		}
+		totalRunes += len(runes)
+		rev = append(rev, ChatTurn{Role: role, Content: txt})
+	}
+	for l, r := 0, len(rev)-1; l < r; l, r = l+1, r-1 {
+		rev[l], rev[r] = rev[r], rev[l]
+	}
+	return rev
+}
+
+func needsLiveWebGrounding(text, mode string) bool {
+	if strings.EqualFold(mode, "deep") {
+		return true
+	}
+	t := strings.ToLower(strings.TrimSpace(text))
+	if len([]rune(t)) < 4 {
+		return false
+	}
+	return containsAnyKw(t,
+		"今天", "今日", "最新", "最近", "近期", "本周", "本月", "今年", "2025", "2026",
+		"新闻", "热点", "动态", "快讯", "发布", "趋势", "榜单", "行情", "开源",
+		"today", "latest", "recent", "this week", "breaking", "news", "trending", "release")
+}
+
+func stageLabelLocalized(lang, key string, args ...any) string {
+	isZh := lang == i18n.LangZHCN || lang == i18n.LangZHTW
+	switch key {
+	case "context_done":
+		turns, mems := args[0].(int), args[1].(int)
+		if isZh {
+			if turns > 0 || mems > 0 {
+				return fmt.Sprintf("已装载会话上下文（%d 条前序消息 · %d 条关联记忆）", turns, mems)
+			}
+			return "已识别对话意图并初始化安全工作空间"
+		}
+		if turns > 0 || mems > 0 {
+			return fmt.Sprintf("Loaded session context (%d prior turns · %d memories)", turns, mems)
+		}
+		return "Intent analyzed & workspace context initialized"
+	case "search_running":
+		if isZh {
+			return "正在实时检索全球与国内最新公开动态…"
+		}
+		return "Searching live global & domestic sources…"
+	case "search_done":
+		cnt := args[0].(int)
+		if isZh {
+			if cnt > 0 {
+				return fmt.Sprintf("已检索并交叉核对 %d 条实时公开来源", cnt)
+			}
+			return "已完成实时源探测，进入模型知识推演"
+		}
+		if cnt > 0 {
+			return fmt.Sprintf("Retrieved & cross-checked %d live public sources", cnt)
+		}
+		return "Live source probe completed"
+	case "thinking_running":
+		if isZh {
+			return "Kairo 正在深度思考与构建回复脉络…"
+		}
+		return "Kairo is reasoning & structuring response…"
+	case "thinking_done":
+		if isZh {
+			return "已完成深度思考推演"
+		}
+		return "Reasoning phase complete"
+	case "generating_running":
+		if isZh {
+			return "正在流式输出回复…"
+		}
+		return "Streaming response…"
+	case "generating_done":
+		if isZh {
+			return "回复生成完毕"
+		}
+		return "Response complete"
+	case "planning_run":
+		if isZh {
+			return "已拆解为多步骤委托任务，正在启动安全状态机 (Run)…"
+		}
+		return "Compiled GoalSpec contract & launching durable Run…"
+	}
+	return key
 }
 
 func (e *Engine) SubmitMessage(ctx context.Context, req SubmitMessageRequest) (*SubmitMessageResponse, error) {
+	t0 := time.Now()
 	wsID, err := e.store.ResolveWorkspace(req.WorkspaceID)
 	if err != nil {
 		return nil, err
@@ -260,14 +429,57 @@ func (e *Engine) SubmitMessage(ctx context.Context, req SubmitMessageRequest) (*
 		return &SubmitMessageResponse{Message: userMsg, Deduplicated: true, Run: linkedRun}, nil
 	}
 
+	emit := func(ev string, payload any) {
+		if req.OnStream != nil {
+			req.OnStream(ev, payload)
+		}
+	}
+
 	projectID := req.ProjectID
 	if projectID == "" && th != nil {
 		projectID = th.ProjectID
 	}
-	_, usedMems, _ := e.store.RetrieveScopedContext(wsID, projectID, "", text, 600)
+	memItems, usedMems, _ := e.store.RetrieveScopedContext(wsID, projectID, "", text, 600)
+	var memLines []string
+	for _, mi := range memItems {
+		if strings.TrimSpace(mi.Content) != "" {
+			memLines = append(memLines, fmt.Sprintf("- [%s] %s", nonEmptyStrRT(mi.Kind, mi.Category), strings.TrimSpace(mi.Content)))
+		}
+	}
+	memContextBlock := strings.Join(memLines, "\n")
+	history := e.extractThreadChatHistory(wsID, th, userMsg.ID, 12, 22000)
+	replyLang := i18n.EffectiveReplyLang(text, i18n.FromContext(ctx))
 
 	// Classify turn: Q&A vs Rule Correction vs Delegated Run
 	planDec := PlanUserTurn(text, req.Attachments, req.MaxBudget)
+	if strings.EqualFold(req.Mode, "council") && !planDec.NeedsAsyncRun && !planDec.IsRuleCorrection {
+		// Explicit 7-specialist council mode requested in UI -> promote to tracked multi-step Run
+		planDec = PlanUserTurn("深度研究并多角度交叉核验："+text, req.Attachments, req.MaxBudget)
+	}
+
+	turnKind := "chat"
+	if planDec.NeedsAsyncRun {
+		turnKind = "run"
+	} else if planDec.IsRuleCorrection {
+		turnKind = "rule"
+	}
+	emit("ack", map[string]any{
+		"message_id":    userMsg.ID,
+		"seq":           userMsg.Seq,
+		"user_message":  userMsg,
+		"turn_kind":     turnKind,
+		"history_turns": len(history),
+		"memory_count":  len(usedMems),
+	})
+
+	ctxStep := ThinkingStepTrace{
+		Key:    "context",
+		Label:  stageLabelLocalized(replyLang, "context_done", len(history), len(usedMems)),
+		Status: "done",
+		TimeMs: time.Since(t0).Milliseconds(),
+	}
+	emit("stage", ctxStep)
+
 	var ruleProp *store.MemoryProposal
 	if planDec.IsRuleCorrection {
 		if planDec.RuleScope == "task" {
@@ -301,23 +513,40 @@ func (e *Engine) SubmitMessage(ctx context.Context, req SubmitMessageRequest) (*
 	}
 
 	if !planDec.NeedsAsyncRun {
-		replyText := e.composeQuickQAReply(ctx, wsID, text, planDec, usedMems)
+		replyText, trace := e.composeStreamingQAReply(ctx, t0, wsID, text, req.Mode, replyLang, planDec, history, memContextBlock, usedMems, ctxStep, emit)
+		var metaRaw json.RawMessage
+		if trace != nil {
+			metaRaw, _ = json.Marshal(map[string]any{
+				"thinking_trace": trace,
+				"used_memories":  usedMems,
+			})
+		}
 		replyMsg, _, _, _ := e.store.PostMessageIdempotent(store.PostMessageInput{
 			WorkspaceID:   wsID,
 			ThreadID:      th.ID,
+			ClientUUID:    nonEmptyStrRT(req.ClientUUID, userMsg.ID) + "_reply",
 			Role:          "assistant",
 			SenderAgentID: nonEmptyStrRT(planDec.DirectAssignedAgent, "master_agent"),
 			Content:       replyText,
+			Meta:          metaRaw,
 		})
 		return &SubmitMessageResponse{
-			Message:      userMsg,
-			ReplyMessage: &replyMsg,
-			RuleProposal: ruleProp,
-			UsedMemories: usedMems,
+			Message:       userMsg,
+			ReplyMessage:  &replyMsg,
+			RuleProposal:  ruleProp,
+			UsedMemories:  usedMems,
+			ThinkingTrace: trace,
 		}, nil
 	}
 
 	// Actionable request -> Create independent RunRecord (CHAT-04, AGT-02, RUN-01)
+	emit("stage", ThinkingStepTrace{
+		Key:    "planning",
+		Label:  stageLabelLocalized(replyLang, "planning_run"),
+		Status: "running",
+		TimeMs: time.Since(t0).Milliseconds(),
+	})
+
 	planDec.Contract.ProjectID = projectID
 	createdRun, err := e.CreateRun(ctx, CreateRunInput{
 		WorkspaceID:     wsID,
@@ -335,11 +564,29 @@ func (e *Engine) SubmitMessage(ctx context.Context, req SubmitMessageRequest) (*
 		return nil, err
 	}
 
+	runTrace := &ThinkingTraceMeta{
+		Kind:         "run",
+		ElapsedMs:    time.Since(t0).Milliseconds(),
+		HistoryTurns: len(history),
+		MemoryCount:  len(usedMems),
+		Steps: []ThinkingStepTrace{
+			ctxStep,
+			{
+				Key:    "planning",
+				Label:  stageLabelLocalized(replyLang, "planning_run"),
+				Detail: fmt.Sprintf("Run %s · %d steps", createdRun.ID, len(createdRun.Plan.Steps)),
+				Status: "done",
+				TimeMs: time.Since(t0).Milliseconds(),
+			},
+		},
+	}
+
 	cardMeta, _ := json.Marshal(map[string]any{
-		"run_id":        createdRun.ID,
-		"state":         createdRun.State,
-		"contract":      createdRun.Contract,
-		"used_memories": usedMems,
+		"run_id":         createdRun.ID,
+		"state":          createdRun.State,
+		"contract":       createdRun.Contract,
+		"used_memories":  usedMems,
+		"thinking_trace": runTrace,
 	})
 	cardText := fmt.Sprintf("已创建独立托管任务 **%s**（`%s` · 当前状态：`%s`）。您可随时继续发送消息或在「事务」中心查看里程碑、暂停或取消。", createdRun.Title, createdRun.ID, createdRun.State)
 	if createdRun.State == store.RunStateWaitInput && len(createdRun.Contract.ClarificationQuestions) > 0 {
@@ -349,6 +596,7 @@ func (e *Engine) SubmitMessage(ctx context.Context, req SubmitMessageRequest) (*
 	replyMsg, _, _, _ := e.store.PostMessageIdempotent(store.PostMessageInput{
 		WorkspaceID:   wsID,
 		ThreadID:      th.ID,
+		ClientUUID:    nonEmptyStrRT(req.ClientUUID, userMsg.ID) + "_run_card",
 		Role:          "assistant",
 		SenderAgentID: createdRun.AssignedAgentID,
 		Content:       cardText,
@@ -358,24 +606,54 @@ func (e *Engine) SubmitMessage(ctx context.Context, req SubmitMessageRequest) (*
 	})
 
 	return &SubmitMessageResponse{
-		Message:      userMsg,
-		ReplyMessage: &replyMsg,
-		Run:          createdRun,
-		RuleProposal: ruleProp,
-		UsedMemories: usedMems,
+		Message:       userMsg,
+		ReplyMessage:  &replyMsg,
+		Run:           createdRun,
+		RuleProposal:  ruleProp,
+		UsedMemories:  usedMems,
+		ThinkingTrace: runTrace,
 	}, nil
 }
 
 func (e *Engine) composeQuickQAReply(ctx context.Context, wsID, text string, dec TurnClassification, used []store.UsedMemorySummary) string {
+	ans, _ := e.composeStreamingQAReply(ctx, time.Now(), wsID, text, "", i18n.EffectiveReplyLang(text, i18n.FromContext(ctx)), dec, nil, "", used, ThinkingStepTrace{Key: "context", Status: "done"}, func(string, any) {})
+	return ans
+}
+
+func (e *Engine) composeStreamingQAReply(
+	ctx context.Context,
+	t0 time.Time,
+	wsID, text, mode, replyLang string,
+	dec TurnClassification,
+	history []ChatTurn,
+	memContextBlock string,
+	used []store.UsedMemorySummary,
+	ctxStep ThinkingStepTrace,
+	emit StreamEventFunc,
+) (string, *ThinkingTraceMeta) {
+	trace := &ThinkingTraceMeta{
+		Kind:         "qa",
+		HistoryTurns: len(history),
+		MemoryCount:  len(used),
+		Steps:        []ThinkingStepTrace{ctxStep},
+	}
+
 	if dec.IsRuleCorrection {
+		trace.Kind = "rule"
 		scopeName := "全局长期规则"
 		if dec.RuleScope == "task" {
 			scopeName = "当前项目/任务范围"
 		}
-		return fmt.Sprintf("已记录您的偏好与执行准则（生效范围：**%s**）：\n> %s\n\n后续相关任务将自动遵循该准则，您也可在「我的 → 记忆」中随时审阅或撤销。", scopeName, dec.RuleText)
+		ans := fmt.Sprintf("已记录您的偏好与执行准则（生效范围：**%s**）：\n> %s\n\n后续相关任务将自动遵循该准则，您也可在「我的 → 记忆」中随时审阅或撤销。", scopeName, dec.RuleText)
+		emit("content", map[string]any{"delta": ans})
+		trace.ElapsedMs = time.Since(t0).Milliseconds()
+		trace.OutputChars = len([]rune(ans))
+		return ans, trace
 	}
+
 	// If user is asking about email/task delivery status ("邮件发送了吗", "为什么没发出去"), answer grounded in actual Run & Approval state!
 	if containsAnyKw(text, "发送了吗", "发了吗", "发出去", "发成功", "没发送成功", "没发成功", "没发出去", "收到没", "发了没", "怎么没发", "为什么没发") {
+		var ans string
 		pendingAprs := e.policy.ListApprovals(wsID, "PENDING")
 		for _, ap := range pendingAprs {
 			if ap.ToolName == "email.send" {
@@ -384,29 +662,38 @@ func (e *Engine) composeQuickQAReply(ctx context.Context, wsID, text string, dec
 						continue
 					}
 				}
-				return fmt.Sprintf("邮件草稿已为您准备好（收件人：**%s**），目前处于 **🛡️ 待机主确认 (`WAIT_APPROVAL`)** 状态，尚未对外发出。\n\n> 为保护您的邮箱安全，外发邮件属于 L3 敏感操作，请点击上方卡片中的 **「✓ 批准并立即发送」** 按钮，确认后将立即通过真实 SMTP 发出。", nonEmptyStrRT(ap.Target, "目标邮箱"))
+				ans = fmt.Sprintf("邮件草稿已为您准备好（收件人：**%s**），目前处于 **🛡️ 待机主确认 (`WAIT_APPROVAL`)** 状态，尚未对外发出。\n\n> 为保护您的邮箱安全，外发邮件属于 L3 敏感操作，请点击上方卡片中的 **「✓ 批准并立即发送」** 按钮，确认后将立即通过真实 SMTP 发出。", nonEmptyStrRT(ap.Target, "目标邮箱"))
+				break
 			}
 		}
-		var latestRcpt *store.ActionReceipt
-		for _, rn := range e.store.AllRunsRawSnapshot() {
-			if rn.WorkspaceID != wsID {
-				continue
-			}
-			for i := range rn.Receipts {
-				rc := rn.Receipts[i]
-				if rc.Tool == "email.send" && rc.ProviderRefID != "" {
-					if latestRcpt == nil || rc.VerifiedAt.After(latestRcpt.VerifiedAt) {
-						cp := rc
-						latestRcpt = &cp
+		if ans == "" {
+			var latestRcpt *store.ActionReceipt
+			for _, rn := range e.store.AllRunsRawSnapshot() {
+				if rn.WorkspaceID != wsID {
+					continue
+				}
+				for i := range rn.Receipts {
+					rc := rn.Receipts[i]
+					if rc.Tool == "email.send" && rc.ProviderRefID != "" {
+						if latestRcpt == nil || rc.VerifiedAt.After(latestRcpt.VerifiedAt) {
+							cp := rc
+							latestRcpt = &cp
+						}
 					}
 				}
 			}
+			if latestRcpt != nil {
+				ans = fmt.Sprintf("✅ 最近一封邮件已通过 SMTP 正式发出（收件人：**%s** · 服务商投递回执：`%s`）。", nonEmptyStrRT(latestRcpt.Target, "目标邮箱"), latestRcpt.ProviderRefID)
+			} else {
+				ans = "目前尚未有已正式发出的外部邮件记录。您可以直接对我说：**“发个邮件给 xxx@domain.com，告诉他……”**，我会立即为您拟定邮件草稿并弹出 **「✓ 批准并立即发送」** 确认卡片。"
+			}
 		}
-		if latestRcpt != nil {
-			return fmt.Sprintf("✅ 最近一封邮件已通过 SMTP 正式发出（收件人：**%s** · 服务商投递回执：`%s`）。", nonEmptyStrRT(latestRcpt.Target, "目标邮箱"), latestRcpt.ProviderRefID)
-		}
-		return "目前尚未有已正式发出的外部邮件记录。您可以直接对我说：**“发个邮件给 xxx@domain.com，告诉他……”**，我会立即为您拟定邮件草稿并弹出 **「✓ 批准并立即发送」** 确认卡片。"
+		emit("content", map[string]any{"delta": ans})
+		trace.ElapsedMs = time.Since(t0).Milliseconds()
+		trace.OutputChars = len([]rune(ans))
+		return ans, trace
 	}
+
 	// Grounded connector readiness & L3 security confirmation Q&A
 	if IsExplanatoryOrConnectorMetaQA(text) && containsAnyKw(text, "邮箱", "邮件", "连接器", "安全确认", "审批", "飞书") {
 		mailReady := false
@@ -423,25 +710,284 @@ func (e *Engine) composeQuickQAReply(ctx context.Context, wsID, text string, dec
 		if mailReady {
 			statusLine = fmt.Sprintf("✅ **当前工作空间 (`%s`) 真实邮箱连接器已就绪**（已激活授权范围：`%s`，凭据通过 AES-256-GCM 主权保险箱加密保护）。", wsID, strings.Join(scopes, " / "))
 		}
-		return statusLine + "\n\n**🛡️ 外发邮件 L3 逐次安全确认机制：**\n1. **L2 草稿先行（零静默外发）**：发起发信请求后，KairoBot 先在本地生成收件人、主题与正文草稿预览，绝不自动对外投递；\n2. **S06 密码学绑定审批**：生成绑定收件人、主题与正文规范化参数的 `proposal_hash`（SHA-256）与一次性防重放令牌 `nonce`；若任何参数发生篡改，旧审批自动失效（`409 APPROVAL_MISMATCH`）；\n3. **确认与真实回执核验**：仅在您点击 **「✓ 批准并立即发送」** 后才通过真实 SMTP TLS 发出，并记录服务商 `Message-ID` 投递回执；点击拒绝则立即终止且确保 **零外部误发**。"
+		ans := statusLine + "\n\n**🛡️ 外发邮件 L3 逐次安全确认机制：**\n1. **L2 草稿先行（零静默外发）**：发起发信请求后，KairoBot 先在本地生成收件人、主题与正文草稿预览，绝不自动对外投递；\n2. **S06 密码学绑定审批**：生成绑定收件人、主题与正文规范化参数的 `proposal_hash`（SHA-256）与一次性防重放令牌 `nonce`；若任何参数发生篡改，旧审批自动失效（`409 APPROVAL_MISMATCH`）；\n3. **确认与真实回执核验**：仅在您点击 **「✓ 批准并立即发送」** 后才通过真实 SMTP TLS 发出，并记录服务商 `Message-ID` 投递回执；点击拒绝则立即终止且确保 **零外部误发**。"
+		emit("content", map[string]any{"delta": ans})
+		trace.ElapsedMs = time.Since(t0).Milliseconds()
+		trace.OutputChars = len([]rune(ans))
+		return ans, trace
 	}
-	replyLang := i18n.EffectiveReplyLang(text, i18n.FromContext(ctx))
-	if e.model != nil {
-		ans, _, _, err := e.model.Generate(ctx, ModelCallRequest{
-			WorkspaceID:  wsID,
-			Role:         "master_agent",
-			Mode:         "fast",
-			SystemPrompt: "You are **KairoBot** (**Kairo**) Master Agent. Answer the user's knowledge question concisely and accurately without creating background runs." + i18n.PromptDirective(replyLang),
-			UserPrompt:   text,
-		})
-		if err == nil && strings.TrimSpace(ans) != "" {
-			return ans
+
+	// Optional Live Global+Domestic Web Grounding for interactive streaming turns asking about today/latest/news/deep topics
+	var liveContextBuf strings.Builder
+	if e.model != nil && mode != "offline" && needsLiveWebGrounding(text, mode) {
+		// Only perform live external search when streaming interactively or explicitly in deep mode
+		if _, isStreaming := e.model.(StreamingModelCaller); isStreaming {
+			emit("stage", ThinkingStepTrace{
+				Key:    "search",
+				Label:  stageLabelLocalized(replyLang, "search_running"),
+				Status: "running",
+				TimeMs: time.Since(t0).Milliseconds(),
+			})
+			sctx, scancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+			items, _ := knowledge.NewClient().GlobalUnifiedSearch(sctx, text, "all", 1, 10)
+			scancel()
+			for idx, it := range items {
+				if idx >= 10 {
+					break
+				}
+				trace.Sources = append(trace.Sources, LiveSourceRef{
+					Title:  it.Title,
+					Source: it.Source,
+					URL:    it.URL,
+					Date:   it.Date,
+					Region: it.Region,
+				})
+				liveContextBuf.WriteString(fmt.Sprintf("%d. [%s · %s] %s — %s\n", idx+1, it.Source, nonEmptyStrRT(it.Date, "recent"), it.Title, truncateForStep(it.Snippet, 120)))
+			}
+			doneSearchStep := ThinkingStepTrace{
+				Key:    "search",
+				Label:  stageLabelLocalized(replyLang, "search_done", len(trace.Sources)),
+				Status: "done",
+				TimeMs: time.Since(t0).Milliseconds(),
+			}
+			trace.Steps = append(trace.Steps, doneSearchStep)
+			emit("sources", map[string]any{"count": len(trace.Sources), "sources": trace.Sources})
+			emit("stage", doneSearchStep)
 		}
 	}
-	if replyLang != i18n.LangZHCN && replyLang != i18n.LangZHTW {
-		return fmt.Sprintf("Regarding \"%s\": This is a direct knowledge inquiry (no background run created). To delegate email triage, calendar planning, verified DOCX/XLSX deliverables, or scheduled monitoring to **KairoBot**, simply describe your task goal.", truncateForStep(text, 48))
+
+	if e.model != nil {
+		sysBuf := strings.Builder{}
+		sysBuf.WriteString("You are **KairoBot** (**Kairo**), a sharp, helpful, trustworthy sovereign personal AI assistant. ")
+		sysBuf.WriteString("Answer directly, clearly, and thoroughly. Maintain full continuity with prior turns in the conversation history when the user refers to previous items, lists, or topics. ")
+		sysBuf.WriteString("Never fabricate unverified specific release numbers or citations.")
+		sysBuf.WriteString(i18n.PromptDirective(replyLang))
+		if strings.TrimSpace(memContextBlock) != "" {
+			sysBuf.WriteString("\n\n[User Confirmed Memories & Rules]:\n" + strings.TrimSpace(memContextBlock))
+		}
+
+		userPrompt := text
+		if liveContextBuf.Len() > 0 {
+			nowDate := time.Now().Format("2006-01-02")
+			userPrompt = fmt.Sprintf("[Live Global & Domestic Reference Signals (%s)]:\n%s\n---\n[User Request]:\n%s", nowDate, liveContextBuf.String(), text)
+		}
+
+		llmMode := "fast"
+		maxTok := 4096
+		if strings.EqualFold(mode, "deep") || len([]rune(text)) > 120 || containsAnyKw(text, "100", "50", "详细", "全面", "深度", "逐一", "每个", "detailed", "comprehensive") {
+			maxTok = 6144
+			if strings.EqualFold(mode, "deep") {
+				llmMode = "deep"
+			}
+		}
+
+		thinkStepStart := ThinkingStepTrace{
+			Key:    "thinking",
+			Label:  stageLabelLocalized(replyLang, "thinking_running"),
+			Status: "running",
+			TimeMs: time.Since(t0).Milliseconds(),
+		}
+		emit("stage", thinkStepStart)
+
+		if sm, ok := e.model.(StreamingModelCaller); ok {
+			var streamMu sync.Mutex
+			var contentAcc, reasonAcc strings.Builder
+			firstContentSeen := false
+			pulseDone := make(chan struct{})
+			var pulseOnce sync.Once
+			stopPulse := func() {
+				pulseOnce.Do(func() { close(pulseDone) })
+			}
+
+			// Background thinking heartbeat so adaptive reasoning models (e.g. StepX :18792 deepseek-v4.1-flash-adaptive)
+			// send live progress ticks every 900ms while internal reasoning tokens are being computed before first content token!
+			go func() {
+				hintsZh := []string{
+					"正在结合会话上下文拆解问题维度…",
+					"正在进行深层逻辑推演与要点组织…",
+					"正在交叉校验信息结构，准备流式输出…",
+				}
+				hintsEn := []string{
+					"Analyzing intent & prior conversation context…",
+					"Running deep adaptive reasoning & structuring points…",
+					"Refining structure & preparing live output stream…",
+				}
+				tk := time.NewTicker(900 * time.Millisecond)
+				defer tk.Stop()
+				tickIdx := 0
+				for {
+					select {
+					case <-ctx.Done():
+						return
+					case <-pulseDone:
+						return
+					case <-tk.C:
+						streamMu.Lock()
+						seen := firstContentSeen
+						rLen := reasonAcc.Len()
+						streamMu.Unlock()
+						if seen {
+							return
+						}
+						hint := hintsEn[tickIdx%len(hintsEn)]
+						if replyLang == i18n.LangZHCN || replyLang == i18n.LangZHTW {
+							hint = hintsZh[tickIdx%len(hintsZh)]
+						}
+						tickIdx++
+						emit("pulse", map[string]any{
+							"phase":          "thinking",
+							"elapsed_ms":     time.Since(t0).Milliseconds(),
+							"has_reasoning":  rLen > 0,
+							"thinking_label": hint,
+						})
+					}
+				}
+			}()
+
+			res, err := sm.GenerateStream(ctx, ModelCallRequest{
+				WorkspaceID:  wsID,
+				Role:         "master_agent",
+				Mode:         llmMode,
+				MaxTokens:    maxTok,
+				SystemPrompt: sysBuf.String(),
+				History:      history,
+				UserPrompt:   userPrompt,
+				OnHeartbeat: func(phase string) {
+					emit("pulse", map[string]any{
+						"phase":      phase,
+						"elapsed_ms": time.Since(t0).Milliseconds(),
+					})
+				},
+			}, func(rDelta, cDelta string) {
+				if rDelta != "" {
+					streamMu.Lock()
+					reasonAcc.WriteString(rDelta)
+					streamMu.Unlock()
+					emit("thinking", map[string]any{
+						"delta":      rDelta,
+						"elapsed_ms": time.Since(t0).Milliseconds(),
+					})
+				}
+				if cDelta != "" {
+					streamMu.Lock()
+					isFirst := !firstContentSeen
+					firstContentSeen = true
+					contentAcc.WriteString(cDelta)
+					outLen := len([]rune(contentAcc.String()))
+					streamMu.Unlock()
+					if isFirst {
+						stopPulse()
+						doneThink := ThinkingStepTrace{
+							Key:    "thinking",
+							Label:  stageLabelLocalized(replyLang, "thinking_done"),
+							Status: "done",
+							TimeMs: time.Since(t0).Milliseconds(),
+						}
+						emit("stage", doneThink)
+						emit("stage", ThinkingStepTrace{
+							Key:    "generating",
+							Label:  stageLabelLocalized(replyLang, "generating_running"),
+							Status: "running",
+							TimeMs: time.Since(t0).Milliseconds(),
+						})
+					}
+					emit("content", map[string]any{
+						"delta":        cDelta,
+						"output_chars": outLen,
+						"elapsed_ms":   time.Since(t0).Milliseconds(),
+					})
+				}
+			})
+			stopPulse()
+
+			streamMu.Lock()
+			partialContent := strings.TrimSpace(contentAcc.String())
+			partialReason := strings.TrimSpace(reasonAcc.String())
+			streamMu.Unlock()
+
+			if err == nil && strings.TrimSpace(res.Content) != "" {
+				finalContent := strings.TrimSpace(res.Content)
+				finalReason := nonEmptyStrRT(res.Reasoning, partialReason)
+				thinkDetail := ""
+				if res.ReasoningTokens > 0 {
+					if replyLang == i18n.LangZHCN || replyLang == i18n.LangZHTW {
+						thinkDetail = fmt.Sprintf("深度推理 %d tokens", res.ReasoningTokens)
+					} else {
+						thinkDetail = fmt.Sprintf("%d reasoning tokens", res.ReasoningTokens)
+					}
+				}
+				trace.Model = res.ModelUsed
+				trace.Reasoning = finalReason
+				trace.ReasoningTokens = res.ReasoningTokens
+				trace.ElapsedMs = time.Since(t0).Milliseconds()
+				trace.OutputChars = len([]rune(finalContent))
+				trace.Steps = append(trace.Steps,
+					ThinkingStepTrace{
+						Key:    "thinking",
+						Label:  stageLabelLocalized(replyLang, "thinking_done"),
+						Detail: thinkDetail,
+						Status: "done",
+						TimeMs: trace.ElapsedMs,
+					},
+					ThinkingStepTrace{
+						Key:    "generating",
+						Label:  stageLabelLocalized(replyLang, "generating_done"),
+						Status: "done",
+						TimeMs: trace.ElapsedMs,
+					},
+				)
+				return finalContent, trace
+			}
+
+			// If user pressed Stop mid-generation, preserve partial streamed text cleanly!
+			if errors.Is(ctx.Err(), context.Canceled) && partialContent != "" {
+				stopNote := "\n\n*(已按您的操作停止继续生成)*"
+				if replyLang != i18n.LangZHCN && replyLang != i18n.LangZHTW {
+					stopNote = "\n\n*(Generation stopped by user)*"
+				}
+				finalPartial := partialContent + stopNote
+				trace.StoppedByUser = true
+				trace.Reasoning = partialReason
+				trace.ElapsedMs = time.Since(t0).Milliseconds()
+				trace.OutputChars = len([]rune(finalPartial))
+				return finalPartial, trace
+			}
+		} else {
+			ans, mdl, _, err := e.model.Generate(ctx, ModelCallRequest{
+				WorkspaceID:  wsID,
+				Role:         "master_agent",
+				Mode:         llmMode,
+				MaxTokens:    maxTok,
+				SystemPrompt: sysBuf.String(),
+				History:      history,
+				UserPrompt:   userPrompt,
+			})
+			if err == nil && strings.TrimSpace(ans) != "" {
+				emit("content", map[string]any{"delta": ans})
+				trace.Model = mdl
+				trace.ElapsedMs = time.Since(t0).Milliseconds()
+				trace.OutputChars = len([]rune(ans))
+				trace.Steps = append(trace.Steps, ThinkingStepTrace{
+					Key:    "thinking",
+					Label:  stageLabelLocalized(replyLang, "thinking_done"),
+					Status: "done",
+					TimeMs: trace.ElapsedMs,
+				})
+				return ans, trace
+			}
+		}
 	}
-	return fmt.Sprintf("关于「%s」：这是直接知识问答，未创建后台异步任务。如需让 **KairoBot** 替您整理邮件、排日程、生成可核验的 DOCX/XLSX 报告或持续监控，请直接交代具体目标。", truncateForStep(text, 36))
+
+	var fallback string
+	if replyLang != i18n.LangZHCN && replyLang != i18n.LangZHTW {
+		fallback = fmt.Sprintf("Regarding \"%s\": This is a direct knowledge inquiry (no background run created). To delegate email triage, calendar planning, verified DOCX/XLSX deliverables, or scheduled monitoring to **KairoBot**, simply describe your task goal.", truncateForStep(text, 48))
+	} else {
+		fallback = fmt.Sprintf("关于「%s」：这是直接知识问答，未创建后台异步任务。如需让 **KairoBot** 替您整理邮件、排日程、生成可核验的 DOCX/XLSX 报告或持续监控，请直接交代具体目标。", truncateForStep(text, 36))
+	}
+	emit("content", map[string]any{"delta": fallback})
+	trace.ElapsedMs = time.Since(t0).Milliseconds()
+	trace.OutputChars = len([]rune(fallback))
+	return fallback, trace
 }
 
 type CreateRunInput struct {
@@ -823,6 +1369,27 @@ func (e *Engine) executeRun(parentCtx context.Context, wsID, runID string) {
 			ambiguous      bool
 			composedParams map[string]any
 		}
+		// Transition ready non-gate steps to "running" in store so live UI & SSE events show exact active step!
+		_, _ = e.store.MutateRunCAS(wsID, runID, 0, func(r *store.RunRecord) error {
+			now := time.Now()
+			var activeTitles []string
+			for _, sIdx := range readyIndices {
+				if sIdx >= 0 && sIdx < len(r.Plan.Steps) {
+					ps := &r.Plan.Steps[sIdx]
+					// Only mark L3 step as running if it already holds an approved ticket (pre-approval check won't invoke external write)
+					if ps.RiskLevel != "L3" || ps.ApprovalID != "" {
+						ps.State = "running"
+					}
+					ps.StartedAt = &now
+					activeTitles = append(activeTitles, ps.Title)
+				}
+			}
+			if len(activeTitles) > 0 {
+				r.ResultSummary = "正在执行：" + strings.Join(activeTitles, " · ")
+			}
+			return nil
+		})
+
 		outcomes := make([]stepOutcome, len(readyIndices))
 		var swg sync.WaitGroup
 
@@ -871,6 +1438,9 @@ func (e *Engine) executeRun(parentCtx context.Context, wsID, runID string) {
 				ps.ErrorCode = oc.errCode
 				ps.ErrorMessage = oc.errMsg
 				ps.CompletedAt = &now
+				if ps.StartedAt != nil {
+					ps.DurationMs = now.Sub(*ps.StartedAt).Milliseconds()
+				}
 				if len(oc.evidence) > 0 {
 					ps.Evidence = oc.evidence
 					r.Evidence = append(r.Evidence, oc.evidence...)
@@ -1435,6 +2005,11 @@ func (e *Engine) ControlRun(ctx context.Context, workspaceID, runID, action stri
 			r.ErrorCode = ""
 			r.FailureCategory = ""
 			r.ResultSummary = "已恢复排队执行"
+			for i := range r.Plan.Steps {
+				if r.Plan.Steps[i].State == "running" && r.Plan.Steps[i].Idempotent {
+					r.Plan.Steps[i].State = "pending"
+				}
+			}
 			return nil
 		})
 		if err == nil && resumed != nil {
@@ -2000,6 +2575,11 @@ func (e *Engine) RecoverInterruptedRuns(ctx context.Context) int {
 				queued, err := e.store.MutateRunCAS(r.WorkspaceID, r.ID, 0, func(rec *store.RunRecord) error {
 					rec.State = store.RunStateQueued
 					rec.ResultSummary = "服务重启后已从持久化检查点自动恢复执行"
+					for i := range rec.Plan.Steps {
+						if rec.Plan.Steps[i].State == "running" && rec.Plan.Steps[i].Idempotent {
+							rec.Plan.Steps[i].State = "pending"
+						}
+					}
 					return nil
 				})
 				if err == nil && queued != nil {

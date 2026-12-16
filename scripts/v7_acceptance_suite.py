@@ -280,6 +280,25 @@ class AcceptanceRunner:
             f"brand={hz.get('brand') if isinstance(hz, dict) else ''}, langs={len(hz_langs)}, en='{h_en}', ja='{h_ja}', es='{h_es}'",
         )
 
+        # 0.5 Verify real-time SSE message streaming (/api/v1/messages/stream) & Thinking Chain UI hooks
+        s_code, s_body, s_hdrs = self.request(
+            "POST",
+            "/api/v1/messages/stream",
+            {"thread_id": "th_gate05_stream", "client_uuid": "gate05_u1", "content": "你好，介绍一下你自己"},
+            headers={"Accept": "text/event-stream"},
+        )
+        sse_txt = str(s_body or "")
+        has_sse_frames = all(ev in sse_txt for ev in ("event: ack", "event: stage", "event: done")) and "text/event-stream" in (s_hdrs.get("content-type") or "")
+        has_think_ui = all(
+            tok in html_str
+            for tok in ("think-card", "globalStreamBar", "mergeInflightTurnsIntoMessages", "stopInflightStream", "apiStreamSSE")
+        )
+        self.check(
+            "0.5 Delegate real-time SSE streaming (/api/v1/messages/stream) emits ack/stage/done & Thinking Chain UI hooks",
+            s_code == 200 and has_sse_frames and has_think_ui,
+            f"http={s_code}, sse_frames={has_sse_frames}, think_ui={has_think_ui}",
+        )
+
     # =========================================================================
     # AT-01: Scheduled Automation Idempotency & Daemon Restart Survival
     # =========================================================================

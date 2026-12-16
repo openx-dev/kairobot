@@ -194,18 +194,42 @@ type ArtifactCommitter interface {
 	ListArtifacts(workspaceID string) ([]ArtifactMetaView, error)
 }
 
+type ChatTurn struct {
+	Role    string `json:"role"` // "user" | "assistant"
+	Content string `json:"content"`
+}
+
 type ModelCallRequest struct {
 	WorkspaceID  string
 	RunID        string
 	Role         string
 	SystemPrompt string
+	History      []ChatTurn
 	UserPrompt   string
 	Mode         string // fast | balanced | deep
+	MaxTokens    int
 	ImageBase64  string
+	OnHeartbeat  func(phase string)
+}
+
+type ModelStreamResult struct {
+	Content          string
+	Reasoning        string
+	ModelUsed        string
+	Cost             float64
+	ReasoningTokens  int
+	PromptTokens     int
+	CompletionTokens int
+	LatencyMs        int64
 }
 
 type ModelCaller interface {
 	Generate(ctx context.Context, req ModelCallRequest) (text string, modelUsed string, cost float64, err error)
+}
+
+type StreamingModelCaller interface {
+	ModelCaller
+	GenerateStream(ctx context.Context, req ModelCallRequest, onDelta func(reasoningDelta, contentDelta string)) (ModelStreamResult, error)
 }
 
 // ---------------------------------------------------------------------------

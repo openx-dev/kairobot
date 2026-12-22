@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="kbBg" x1="36" y1="24" x2="476" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070C1A"/>
+      <stop offset="52%" stop-color="#0E1834"/>
+      <stop offset="100%" stop-color="#15264E"/>
+    </linearGradient>
+    <radialGradient id="kbGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(276 236) rotate(42) scale(238)">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#6366F1" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#070C1A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="kbRim" x1="40" y1="32" x2="472" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.52"/>
+      <stop offset="48%" stop-color="#818CF8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="kbOrbit" x1="104" y1="98" x2="404" y2="414" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="52%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="kbPillar" x1="184" y1="146" x2="184" y2="366" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="kbWingTop" x1="218" y1="252" x2="346" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="kbWingBot" x1="218" y1="260" x2="348" y2="364" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="kbSpark" x1="364" y1="226" x2="420" y2="286" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian-Sapphire Squircle Substrate -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#kbBg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#kbGlow)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" stroke="url(#kbRim)" stroke-width="4"/>
+
+  <!-- Subtle Inner Precision Horizon Ring -->
+  <circle cx="252" cy="256" r="176" stroke="#38BDF8" stroke-opacity="0.11" stroke-width="2" stroke-dasharray="6 10"/>
+
+  <!-- Kairos 270-Degree Chronos Orbital Arc (Open on Right Aperture) -->
+  <path d="M 378 159 A 158 158 0 1 0 378 353" stroke="url(#kbOrbit)" stroke-width="20" stroke-linecap="round"/>
+
+  <!-- Sculpted Architectural 'K' Monogram: Left Platinum Pillar -->
+  <rect x="162" y="148" width="42" height="216" rx="15" fill="url(#kbPillar)"/>
+
+  <!-- Faceted Upper Prism Wing -->
+  <path d="M 218 242 L 306 153 C 311 148 318 148 325 148 H 344 C 352 148 356 157 350 163 L 263 251 C 258 256 250 256 244 256 H 224 C 216 256 212 248 218 242 Z" fill="url(#kbWingTop)"/>
+
+  <!-- Faceted Lower Prism Wing -->
+  <path d="M 244 256 C 250 256 258 256 263 261 L 350 349 C 356 355 352 364 344 364 H 325 C 318 364 311 364 306 359 L 218 270 C 212 264 216 256 224 256 H 244 Z" fill="url(#kbWingBot)"/>
+
+  <!-- Decisive Kairos 4-Point Prism Spark at Right Orbital Aperture -->
+  <path d="M 392 220 C 394.5 241 403 249.5 424 252 C 403 254.5 394.5 263 392 284 C 389.5 263 381 254.5 360 252 C 381 249.5 389.5 241 392 220 Z" fill="url(#kbSpark)"/>
+</svg>

@@ -137,11 +137,12 @@ body.light .estop-banner{color:#991B1B;background:rgba(220,38,38,.12)}
 }
 .logo{
   width:36px;height:36px;border-radius:11px;
-  background:linear-gradient(135deg,#2563EB 0%,#06B6D4 55%,#10B981 100%);
+  background:linear-gradient(145deg,#070C1A 0%,#0E1834 54%,#162852 100%);
+  border:1px solid rgba(56,189,248,.38);
   display:flex;align-items:center;justify-content:center;flex-shrink:0;
-  box-shadow:0 4px 14px rgba(37,99,235,.34);
+  box-shadow:0 4px 14px rgba(8,15,34,.36),inset 0 1px 0 rgba(255,255,255,.14);
 }
-.logo svg{width:22px;height:22px}
+.logo svg{width:26px;height:26px}
 .brand-t{min-width:0;overflow:hidden}
 .brand-name{display:block;font-size:16px;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -389,12 +390,13 @@ body:not([data-tab="delegate"]) .hdr-chat-only{display:none!important}
   padding:22px 10px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;
 }
 .starter-logo{
-  width:48px;height:48px;border-radius:15px;
-  background:linear-gradient(135deg,#2563EB 0%,#06B6D4 55%,#10B981 100%);
+  width:52px;height:52px;border-radius:16px;
+  background:linear-gradient(145deg,#070C1A 0%,#0E1834 54%,#162852 100%);
+  border:1px solid rgba(56,189,248,.42);
   display:flex;align-items:center;justify-content:center;
-  box-shadow:0 6px 20px rgba(37,99,235,.28);margin-bottom:2px;
+  box-shadow:0 8px 24px rgba(8,15,34,.38),inset 0 1px 0 rgba(255,255,255,.16);margin-bottom:2px;
 }
-.starter-logo svg{width:28px;height:28px}
+.starter-logo svg{width:36px;height:36px}
 .starter-grid{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;margin-top:6px;
 }
@@ -804,6 +806,32 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true">
+  <defs>
+    <linearGradient id="kairoOrbGrad" x1="5" y1="5" x2="30" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="52%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="kairoPillarGrad" x1="12" y1="9" x2="12" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="kairoWingTopGrad" x1="15" y1="18" x2="26" y2="9" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="kairoWingBotGrad" x1="15" y1="18" x2="26" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="kairoSparkGrad" x1="26" y1="15" x2="32" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+  </defs>
+</svg>
 <div class="shell" id="appShell">
 
   <!-- DESKTOP LEFT NAVIGATION RAIL (今日 · 交代 · 事务 · 我的 / Today · Delegate · Tasks · Me) -->
@@ -811,11 +839,11 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
     <div class="brand" data-action="switch-tab" data-tab="delegate">
       <div class="logo">
         <svg viewBox="0 0 36 36" fill="none">
-          <path d="M9 7.5H27C30 7.5 32.5 10 32.5 13V21.5C32.5 24.5 30 27 27 27H16L9.8 31.2C8.8 31.9 7.5 31.1 7.5 29.9V26.6C5.1 25.8 3.5 23.8 3.5 21.5V13C3.5 10 6 7.5 9 7.5Z" fill="#fff"/>
-          <path d="M12 15.5V19.5" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M17 12.5V22.5" stroke="#0891B2" stroke-width="2.7" stroke-linecap="round"/>
-          <path d="M22 14V21" stroke="#0D9488" stroke-width="2.6" stroke-linecap="round"/>
-          <circle cx="26.8" cy="13.5" r="2" fill="#F59E0B"/>
+          <path d="M27.3 10.6A12.2 12.2 0 1 0 27.3 25.4" stroke="url(#kairoOrbGrad)" stroke-width="2.15" stroke-linecap="round"/>
+          <rect x="10.4" y="9.8" width="3.7" height="16.4" rx="1.4" fill="url(#kairoPillarGrad)"/>
+          <path d="M15.4 17.0L21.9 10.4C22.4 9.9 22.9 9.8 23.6 9.8H25.2C26.0 9.8 26.4 10.7 25.8 11.3L19.4 17.8C18.9 18.2 18.3 18.3 17.6 18.3H16.0C15.2 18.3 14.8 17.5 15.4 17.0Z" fill="url(#kairoWingTopGrad)"/>
+          <path d="M17.6 17.7C18.3 17.7 18.9 17.8 19.4 18.2L25.8 24.7C26.4 25.3 26.0 26.2 25.2 26.2H23.6C22.9 26.2 22.4 26.1 21.9 25.6L15.4 19.0C14.8 18.5 15.2 17.7 16.0 17.7H17.6Z" fill="url(#kairoWingBotGrad)"/>
+          <path d="M29.2 14.6C29.5 16.7 30.3 17.5 32.4 17.8C30.3 18.1 29.5 18.9 29.2 21.0C28.9 18.9 28.1 18.1 26.0 17.8C28.1 17.5 28.9 16.7 29.2 14.6Z" fill="url(#kairoSparkGrad)"/>
         </svg>
       </div>
       <div class="brand-t">
@@ -889,11 +917,11 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
       <div class="brand hdr-brand-mobile" data-action="switch-tab" data-tab="delegate">
         <div class="logo">
           <svg viewBox="0 0 36 36" fill="none">
-            <path d="M9 7.5H27C30 7.5 32.5 10 32.5 13V21.5C32.5 24.5 30 27 27 27H16L9.8 31.2C8.8 31.9 7.5 31.1 7.5 29.9V26.6C5.1 25.8 3.5 23.8 3.5 21.5V13C3.5 10 6 7.5 9 7.5Z" fill="#fff"/>
-            <path d="M12 15.5V19.5" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M17 12.5V22.5" stroke="#0891B2" stroke-width="2.7" stroke-linecap="round"/>
-            <path d="M22 14V21" stroke="#0D9488" stroke-width="2.6" stroke-linecap="round"/>
-            <circle cx="26.8" cy="13.5" r="2" fill="#F59E0B"/>
+            <path d="M27.3 10.6A12.2 12.2 0 1 0 27.3 25.4" stroke="url(#kairoOrbGrad)" stroke-width="2.15" stroke-linecap="round"/>
+            <rect x="10.4" y="9.8" width="3.7" height="16.4" rx="1.4" fill="url(#kairoPillarGrad)"/>
+            <path d="M15.4 17.0L21.9 10.4C22.4 9.9 22.9 9.8 23.6 9.8H25.2C26.0 9.8 26.4 10.7 25.8 11.3L19.4 17.8C18.9 18.2 18.3 18.3 17.6 18.3H16.0C15.2 18.3 14.8 17.5 15.4 17.0Z" fill="url(#kairoWingTopGrad)"/>
+            <path d="M17.6 17.7C18.3 17.7 18.9 17.8 19.4 18.2L25.8 24.7C26.4 25.3 26.0 26.2 25.2 26.2H23.6C22.9 26.2 22.4 26.1 21.9 25.6L15.4 19.0C14.8 18.5 15.2 17.7 16.0 17.7H17.6Z" fill="url(#kairoWingBotGrad)"/>
+            <path d="M29.2 14.6C29.5 16.7 30.3 17.5 32.4 17.8C30.3 18.1 29.5 18.9 29.2 21.0C28.9 18.9 28.1 18.1 26.0 17.8C28.1 17.5 28.9 16.7 29.2 14.6Z" fill="url(#kairoSparkGrad)"/>
           </svg>
         </div>
         <div class="brand-t">
@@ -952,17 +980,6 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
               </div>
             </div>
 
-            <!-- Cross-Brand Non-StepX BYOK 1-Tap Setup Card -->
-            <div class="card warn-card" id="todayByokSetupCard" style="display:none;padding:11px 13px">
-              <div class="row-wrap" style="justify-content:space-between;align-items:center;gap:8px">
-                <div class="grow" style="min-width:200px">
-                  <div style="font-size:13.3px;font-weight:800" data-i18n="byok_banner_t">🔑 一键配置 AI 模型密钥</div>
-                  <div style="font-size:11.5px;color:var(--text2);margin-top:3px;line-height:1.45" data-i18n="byok_banner_d">支持 DeepSeek、Qwen、OpenAI、Claude、Gemini 一键预填，本地加密保存。</div>
-                </div>
-                <button class="btn sm ai" data-action="open-me-panel" data-panel="models" data-i18n="byok_banner_btn">⚡ 配置模型</button>
-              </div>
-            </div>
-
             <!-- 1. Pending Approvals / Action Required (Only visible when items exist) -->
             <div id="todayPinnedAlerts"></div>
 
@@ -986,8 +1003,8 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
             <div class="chips" id="inlinePulseScopeBar" style="margin-bottom:10px">
               <button class="chip on" data-action="filter-inline-pulse" data-scope="all" data-topic="" data-i18n="pulse_cat_all">🌍 综合</button>
               <button class="chip" data-action="filter-inline-pulse" data-scope="global" data-topic="Global AI & Tech" data-i18n="pulse_cat_global">🌐 国际</button>
-              <button class="chip" data-action="filter-inline-pulse" data-scope="cn" data-topic="科技与大模型热点" data-i18n="pulse_cat_cn">🇨🇳 国内</button>
-              <button class="chip" data-action="filter-inline-pulse" data-scope="all" data-topic="开源大模型 AI Agent" data-i18n="pulse_cat_ai">🤖 AI前沿</button>
+              <button class="chip" data-action="filter-inline-pulse" data-scope="cn" data-topic="cn_tech" data-i18n="pulse_cat_cn">🇨🇳 国内</button>
+              <button class="chip" data-action="filter-inline-pulse" data-scope="all" data-topic="ai_oss" data-i18n="pulse_cat_ai">🤖 AI前沿</button>
             </div>
             <div id="todayInlinePulseList"></div>
 
@@ -1035,11 +1052,11 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
               <div class="starter-hero">
                 <div class="starter-logo">
                   <svg viewBox="0 0 36 36" fill="none">
-                    <path d="M9 7.5H27C30 7.5 32.5 10 32.5 13V21.5C32.5 24.5 30 27 27 27H16L9.8 31.2C8.8 31.9 7.5 31.1 7.5 29.9V26.6C5.1 25.8 3.5 23.8 3.5 21.5V13C3.5 10 6 7.5 9 7.5Z" fill="#fff"/>
-                    <path d="M12 15.5V19.5" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/>
-                    <path d="M17 12.5V22.5" stroke="#0891B2" stroke-width="2.7" stroke-linecap="round"/>
-                    <path d="M22 14V21" stroke="#0D9488" stroke-width="2.6" stroke-linecap="round"/>
-                    <circle cx="26.8" cy="13.5" r="2" fill="#F59E0B"/>
+                    <path d="M27.3 10.6A12.2 12.2 0 1 0 27.3 25.4" stroke="url(#kairoOrbGrad)" stroke-width="2.15" stroke-linecap="round"/>
+                    <rect x="10.4" y="9.8" width="3.7" height="16.4" rx="1.4" fill="url(#kairoPillarGrad)"/>
+                    <path d="M15.4 17.0L21.9 10.4C22.4 9.9 22.9 9.8 23.6 9.8H25.2C26.0 9.8 26.4 10.7 25.8 11.3L19.4 17.8C18.9 18.2 18.3 18.3 17.6 18.3H16.0C15.2 18.3 14.8 17.5 15.4 17.0Z" fill="url(#kairoWingTopGrad)"/>
+                    <path d="M17.6 17.7C18.3 17.7 18.9 17.8 19.4 18.2L25.8 24.7C26.4 25.3 26.0 26.2 25.2 26.2H23.6C22.9 26.2 22.4 26.1 21.9 25.6L15.4 19.0C14.8 18.5 15.2 17.7 16.0 17.7H17.6Z" fill="url(#kairoWingBotGrad)"/>
+                    <path d="M29.2 14.6C29.5 16.7 30.3 17.5 32.4 17.8C30.3 18.1 29.5 18.9 29.2 21.0C28.9 18.9 28.1 18.1 26.0 17.8C28.1 17.5 28.9 16.7 29.2 14.6Z" fill="url(#kairoSparkGrad)"/>
                   </svg>
                 </div>
                 <div style="font-size:18px;font-weight:850;letter-spacing:.2px" data-i18n="delegate_welcome_t">你好，我是 Kairo</div>
@@ -1155,32 +1172,32 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
                   <span class="fold-arrow">▾</span>
                 </summary>
                 <div class="fold-body">
-                  <input class="inp" id="autoTitleInp" placeholder="想定时做什么？（如：每天早 8:30 汇总全球 AI 早报）" style="margin-bottom:8px"/>
+                  <input class="inp" id="autoTitleInp" data-i18n-ph="auto_title_ph" placeholder="What to run on schedule? (e.g. Daily 08:30 Global AI Digest)" style="margin-bottom:8px"/>
                   <div class="row" style="margin-bottom:8px;gap:7px">
                     <select class="inp grow" id="autoSchedSel">
-                      <option value="daily">每天定时</option>
-                      <option value="workdays">工作日 (周一至五)</option>
-                      <option value="weekly">每周定时</option>
-                      <option value="once">仅提醒一次</option>
-                      <option value="interval:30m">每 30 分钟巡检</option>
+                      <option value="daily" data-i18n="sched_daily">Daily</option>
+                      <option value="workdays" data-i18n="sched_workdays">Workdays (Mon–Fri)</option>
+                      <option value="weekly" data-i18n="sched_weekly">Weekly</option>
+                      <option value="once" data-i18n="sched_once">One-time</option>
+                      <option value="interval:30m" data-i18n="sched_30m">Every 30 Minutes</option>
                     </select>
-                    <input class="inp" id="autoTimeInp" value="08:30" style="width:98px;flex-shrink:0" title="时间 HH:MM"/>
+                    <input class="inp" id="autoTimeInp" value="08:30" style="width:98px;flex-shrink:0" title="HH:MM"/>
                   </div>
                   <details style="margin-bottom:8px">
-                    <summary style="font-size:11.5px;color:var(--muted);cursor:pointer;list-style:none">更多选项（触发方式与跨时区） ▾</summary>
+                    <summary style="font-size:11.5px;color:var(--muted);cursor:pointer;list-style:none" data-i18n="auto_more_opts">More options (trigger mode &amp; IANA timezone) ▾</summary>
                     <div class="row-wrap" style="margin-top:7px">
                       <select class="inp" id="autoKindSel" style="flex:1;min-width:135px">
-                        <option value="agent_run">🤖 自动执行并汇总</option>
-                        <option value="reminder">🔔 仅发送提醒通知</option>
-                        <option value="condition">📡 有新动态时提醒</option>
+                        <option value="agent_run" data-i18n="auto_kind_run">🤖 Autonomous Agent Run</option>
+                        <option value="reminder" data-i18n="auto_kind_rem">🔔 Notification Reminder</option>
+                        <option value="condition" data-i18n="auto_kind_cond">📡 Signal Condition Trigger</option>
                       </select>
                       <select class="inp grow" id="autoTzSel" style="min-width:155px">
-                        <option value="Asia/Shanghai">北京时间 (UTC+8)</option>
-                        <option value="Asia/Tokyo">东京时间 (UTC+9)</option>
-                        <option value="America/New_York">美东时间 (EST/EDT)</option>
-                        <option value="America/Los_Angeles">美西时间 (PST/PDT)</option>
-                        <option value="Europe/London">伦敦时间 (GMT/BST)</option>
-                        <option value="UTC">标准时间 (UTC)</option>
+                        <option value="UTC">UTC (Coordinated Universal)</option>
+                        <option value="America/New_York">New York (EST/EDT)</option>
+                        <option value="America/Los_Angeles">San Francisco (PST/PDT)</option>
+                        <option value="Europe/London">London (GMT/BST)</option>
+                        <option value="Asia/Tokyo">Tokyo (UTC+9)</option>
+                        <option value="Asia/Shanghai">Beijing / Singapore (UTC+8)</option>
                       </select>
                     </div>
                   </details>
@@ -1285,12 +1302,12 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
               <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
                 <div class="row grow" style="gap:11px">
                   <div class="logo" style="width:42px;height:42px;border-radius:13px">
-                    <svg viewBox="0 0 36 36" fill="none">
-                      <path d="M9 7.5H27C30 7.5 32.5 10 32.5 13V21.5C32.5 24.5 30 27 27 27H16L9.8 31.2C8.8 31.9 7.5 31.1 7.5 29.9V26.6C5.1 25.8 3.5 23.8 3.5 21.5V13C3.5 10 6 7.5 9 7.5Z" fill="#fff"/>
-                      <path d="M12 15.5V19.5" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/>
-                      <path d="M17 12.5V22.5" stroke="#0891B2" stroke-width="2.7" stroke-linecap="round"/>
-                      <path d="M22 14V21" stroke="#0D9488" stroke-width="2.6" stroke-linecap="round"/>
-                      <circle cx="26.8" cy="13.5" r="2" fill="#F59E0B"/>
+                    <svg viewBox="0 0 36 36" fill="none" style="width:30px;height:30px">
+                      <path d="M27.3 10.6A12.2 12.2 0 1 0 27.3 25.4" stroke="url(#kairoOrbGrad)" stroke-width="2.15" stroke-linecap="round"/>
+                      <rect x="10.4" y="9.8" width="3.7" height="16.4" rx="1.4" fill="url(#kairoPillarGrad)"/>
+                      <path d="M15.4 17.0L21.9 10.4C22.4 9.9 22.9 9.8 23.6 9.8H25.2C26.0 9.8 26.4 10.7 25.8 11.3L19.4 17.8C18.9 18.2 18.3 18.3 17.6 18.3H16.0C15.2 18.3 14.8 17.5 15.4 17.0Z" fill="url(#kairoWingTopGrad)"/>
+                      <path d="M17.6 17.7C18.3 17.7 18.9 17.8 19.4 18.2L25.8 24.7C26.4 25.3 26.0 26.2 25.2 26.2H23.6C22.9 26.2 22.4 26.1 21.9 25.6L15.4 19.0C14.8 18.5 15.2 17.7 16.0 17.7H17.6Z" fill="url(#kairoWingBotGrad)"/>
+                      <path d="M29.2 14.6C29.5 16.7 30.3 17.5 32.4 17.8C30.3 18.1 29.5 18.9 29.2 21.0C28.9 18.9 28.1 18.1 26.0 17.8C28.1 17.5 28.9 16.7 29.2 14.6Z" fill="url(#kairoSparkGrad)"/>
                     </svg>
                   </div>
                   <div class="grow">
@@ -1305,47 +1322,59 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
             <!-- 2. Everyday Appearance, Language & Voice (Visible & Effortless!) -->
             <div class="sec-hd" style="margin-top:4px"><span data-i18n="appearance_voice_t">🎨 外观、语言与语音</span></div>
             <div class="me-list-card" data-me-keywords="外观 主题 深色 浅色 语言 多语言 字号 语音 播报">
-              <div class="li">
-                <div>
+              <div class="li" style="gap:10px">
+                <div class="grow">
                   <div class="lt" data-i18n="pref_lang_t">🌐 界面与回复语言</div>
                   <div class="ls" data-i18n="pref_lang_d">支持中 / 英 / 日 / 韩等 8 种语言切换</div>
                 </div>
-                <button class="btn sm sec" data-action="toggle-lang" id="meLangBtn">🇨🇳 简体中文 ▾</button>
+                <button class="btn xs sec" style="flex-shrink:0" data-action="toggle-lang" id="meLangBtn">🇨🇳 简体中文 ▾</button>
               </div>
-              <div class="li">
-                <div>
+              <div class="li" style="gap:10px">
+                <div class="grow">
                   <div class="lt" data-i18n="pref_theme_t">🌓 深浅外观与字号</div>
                   <div class="ls" data-i18n="pref_theme_d">切换深色/浅色主题与舒适大字号</div>
                 </div>
-                <div class="row" style="gap:6px">
-                  <button class="btn sm sec" data-action="toggle-theme" data-i18n="btn_theme_toggle">深/浅色</button>
-                  <button class="btn sm sec" data-action="toggle-font" data-i18n="btn_font_toggle">标准/大字</button>
+                <div class="row" style="gap:5px;flex-shrink:0">
+                  <button class="btn xs sec" data-action="toggle-theme" data-i18n="btn_theme_toggle">深/浅色</button>
+                  <button class="btn xs sec" data-action="toggle-font" data-i18n="btn_font_toggle">标准/大字</button>
                 </div>
               </div>
-              <div class="li">
-                <div>
+              <div class="li" style="gap:10px">
+                <div class="grow">
                   <div class="lt" data-i18n="pref_tts_t">🔊 回复自动语音朗读</div>
                   <div class="ls" id="meVoiceEngineDesc" data-i18n="pref_tts_d">本机离线语音合成，保护隐私</div>
                 </div>
-                <label class="switch">
+                <label class="switch" style="flex-shrink:0">
                   <input type="checkbox" id="chkAutoSpeak" data-action="toggle-auto-speak"/>
                   <i></i>
                 </label>
               </div>
             </div>
 
-            <!-- 3. Core Capabilities (Clean Single-Column iOS Settings List) -->
+            <!-- 3. Core Capabilities & Consolidated 1-Tap AI Model API Key Setup (Moved out of Top Header into Me!) -->
             <div class="sec-hd"><span data-i18n="me_core_hd">🧰 核心功能</span></div>
+            <div class="card warn-card" id="meByokSetupCard" style="display:none;padding:11px 13px;margin-bottom:10px" data-me-keywords="API Key BYOK OpenAI Claude Gemini DeepSeek Qwen 模型密钥">
+              <div class="row-wrap" style="justify-content:space-between;align-items:center;gap:8px">
+                <div class="grow" style="min-width:190px">
+                  <div style="font-size:13.3px;font-weight:800" data-i18n="byok_banner_t">🔑 Configure Your AI Model API Key in 1 Tap</div>
+                  <div style="font-size:11.5px;color:var(--text2);margin-top:3px;line-height:1.45" data-i18n="byok_banner_d">1-tap presets for OpenAI, Claude, Gemini, DeepSeek &amp; Qwen — encrypted locally.</div>
+                </div>
+                <button class="btn sm ai" data-action="open-me-panel" data-panel="models" data-i18n="byok_banner_btn">⚡ Setup Model</button>
+              </div>
+            </div>
             <div class="me-list-card" id="meHubGrid">
-              <button class="me-row-btn" data-action="open-me-panel" data-panel="models" data-me-keywords="模型 AI DeepSeek OpenAI Claude Gemini Qwen API Key">
+              <button class="me-row-btn" data-action="open-me-panel" data-panel="models" data-me-keywords="模型 AI DeepSeek OpenAI Claude Gemini Qwen API Key BYOK">
                 <div class="row grow" style="gap:11px">
                   <div class="me-row-ico" style="background:rgba(37,99,235,.15)">🤖</div>
                   <div class="grow">
                     <div class="lt" data-i18n="hub_models_t">AI 模型设置</div>
-                    <div class="ls" id="hubModelsSub" data-i18n="hub_models_d">内置大模型免配置直连 · 支持自定义 API Key</div>
+                    <div class="ls" id="hubModelsSub" data-i18n="hub_models_d">内置大模型免配置直连 · 支持一键配置 API Key</div>
                   </div>
                 </div>
-                <span class="me-row-chev">›</span>
+                <div class="row" style="gap:6px;flex-shrink:0">
+                  <span class="tag l2" id="meByokStatusTag">AI Ready</span>
+                  <span class="me-row-chev">›</span>
+                </div>
               </button>
 
               <button class="me-row-btn" data-action="open-me-panel" data-panel="artifacts" data-me-keywords="文件 文档 Word Excel PDF 下载 预览 分享">
@@ -1408,7 +1437,7 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
                     <div class="me-row-ico" style="background:rgba(59,130,246,.14)">🗂️</div>
                     <div class="grow">
                       <div class="lt" data-i18n="switch_ws_btn">切换隔离空间（个人 / 工作）</div>
-                      <div class="ls">不同空间的对话、记忆与文件互相独立隔离</div>
+                      <div class="ls" data-i18n="switch_ws_desc"> Isolated chats, memories &amp; files per workspace</div>
                     </div>
                   </div>
                   <span class="me-row-chev">›</span>
@@ -1697,36 +1726,36 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
     </div>
     <div class="sheet-b">
       <div class="card hi" style="padding:11px 13px;margin-bottom:11px">
-        <div style="font-size:13px;font-weight:800">🛡️ 物理级多租户隔离 · 跨端实时同步</div>
-        <div style="font-size:11.6px;color:var(--text2);margin-top:3px;line-height:1.5">每个云端账号拥有独立隔离的加密记忆库、后台任务状态机、AES-256-GCM 凭据保险箱与文档空间，支持 Android、iPhone/iPad (PWA) 与桌面浏览器无缝协同。</div>
+        <div style="font-size:13px;font-weight:800" data-i18n="cloud_auth_card_t">🛡️ Physical Multi-Tenant Isolation · Cross-Device Sync</div>
+        <div style="font-size:11.6px;color:var(--text2);margin-top:3px;line-height:1.5" data-i18n="cloud_auth_card_d">Each cloud account gets an isolated encrypted memory store, durable DAG run state machine, AES-256-GCM vault, and deliverable space across Android, iOS PWA, and desktop browsers.</div>
       </div>
 
       <div class="seg" id="cloudAuthSeg">
-        <button class="on" data-action="switch-cloud-auth-tab" data-tab="login">登录已有账号</button>
-        <button data-action="switch-cloud-auth-tab" data-tab="register">注册独立新空间</button>
+        <button class="on" data-action="switch-cloud-auth-tab" data-tab="login" data-i18n="cloud_tab_login">Sign In</button>
+        <button data-action="switch-cloud-auth-tab" data-tab="register" data-i18n="cloud_tab_reg">Create Account</button>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:9px">
         <div>
-          <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px">用户名 Username</div>
-          <input class="inp" id="cloudAuthUsername" autocomplete="username" autocapitalize="none" placeholder="3-32 位字母、数字或下划线（如 alex）"/>
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px" data-i18n="cloud_lbl_user">Username</div>
+          <input class="inp" id="cloudAuthUsername" autocomplete="username" autocapitalize="none" data-i18n-ph="cloud_ph_user" placeholder="3–32 letters, digits or underscore (e.g. alex)"/>
         </div>
         <div id="cloudAuthNickWrap" style="display:none">
-          <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px">显示昵称 Display Name</div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px" data-i18n="cloud_lbl_nick">Display Name</div>
           <input class="inp" id="cloudAuthDisplayName" autocomplete="name" placeholder="How Kairo should address you (e.g. Alex)"/>
         </div>
         <div>
-          <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px">安全密码 Password</div>
-          <input class="inp" id="cloudAuthPassword" type="password" autocomplete="current-password" placeholder="至少 6 位登录密码（PBKDF2-SHA256 强哈希存储）"/>
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px" data-i18n="cloud_lbl_pwd">Password</div>
+          <input class="inp" id="cloudAuthPassword" type="password" autocomplete="current-password" data-i18n-ph="cloud_ph_pwd" placeholder="At least 6 chars (PBKDF2-SHA256 hashed)"/>
         </div>
       </div>
 
       <div id="cloudAuthError" style="display:none;margin-top:10px;padding:9px 11px;border-radius:11px;background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);color:var(--danger);font-size:12.2px;font-weight:700"></div>
 
-      <button class="btn ai touch" id="btnSubmitCloudAuth" style="width:100%;margin-top:13px" data-action="submit-cloud-auth">🔐 登录云端主权空间</button>
+      <button class="btn ai touch" id="btnSubmitCloudAuth" style="width:100%;margin-top:13px" data-action="submit-cloud-auth">🔐 Sign In to Sovereign Cloud</button>
 
       <div id="cloudAuthLocalFallbackWrap" style="display:none;margin-top:10px">
-        <button class="btn sm sec" style="width:100%" data-action="fallback-local-from-auth">📱 暂不登录云端，切回手机本机离线独立模式</button>
+        <button class="btn sm sec" style="width:100%" data-action="fallback-local-from-auth" data-i18n="cloud_fallback_btn">📱 Skip Cloud — Switch Back to On-Device Sovereign Mode</button>
       </div>
     </div>
   </div>
@@ -1821,9 +1850,20 @@ const I18N_BASE = {
     onboard_banner_d: 'Zero permissions required. Set your name & timezone in 10s.',
     onboard_start_btn: 'Quick Setup',
     onboard_later_btn: 'Later',
-    byok_banner_t: '🔑 Configure Your AI Model API Key in 1 Tap',
-    byok_banner_d: '1-tap presets for OpenAI, Claude, Gemini, DeepSeek & Qwen — encrypted locally.',
-    byok_banner_btn: '⚡ Setup Model',
+    byok_banner_t: '🔑 1-Tap AI Model & API Key Setup',
+    byok_banner_d: '1-tap presets for OpenAI, Claude, Gemini, DeepSeek & Qwen — AES-256-GCM encrypted locally.',
+    byok_banner_btn: '⚡ Setup Key',
+    auto_title_ph: 'What to run on schedule? (e.g. Daily 08:30 Global AI Digest)',
+    sched_daily: 'Daily',
+    sched_workdays: 'Workdays (Mon–Fri)',
+    sched_weekly: 'Weekly',
+    sched_once: 'One-time',
+    sched_30m: 'Every 30 Minutes',
+    auto_more_opts: 'More options (trigger mode & IANA timezone) ▾',
+    auto_kind_run: '🤖 Autonomous Agent Run',
+    auto_kind_rem: '🔔 Notification Reminder',
+    auto_kind_cond: '📡 Signal Condition Trigger',
+    switch_ws_desc: 'Isolated chats, memories & files per workspace',
     live_pulse_feed_hd: '🔥 Live Global & Tech Headlines',
     pulse_search_btn: 'Topic',
     pulse_refresh_btn: 'Refresh',
@@ -1951,6 +1991,16 @@ const I18N_BASE = {
     voice_fill_btn: 'Insert Text',
     voice_send_btn: 'Send Now',
     cloud_auth_title: '☁️ Sign In / Register KairoBot Cloud',
+    cloud_auth_card_t: '🛡️ Physical Multi-Tenant Isolation · Cross-Device Sync',
+    cloud_auth_card_d: 'Each cloud account owns an isolated encrypted memory vault, durable DAG run state machine, AES-256-GCM credentials, and file space across Android, iOS PWA, and desktop browsers.',
+    cloud_tab_login: 'Sign In',
+    cloud_tab_reg: 'Create Space',
+    cloud_lbl_user: 'Username',
+    cloud_ph_user: '3–32 letters, digits or underscore (e.g. alex)',
+    cloud_lbl_nick: 'Display Name',
+    cloud_lbl_pwd: 'Password',
+    cloud_ph_pwd: 'At least 6 characters (PBKDF2-SHA256 hashed)',
+    cloud_fallback_btn: '📱 Skip Cloud — Switch Back to On-Device Sovereign Mode',
     lang_sheet_title: '🌐 Choose Language',
     lang_sheet_desc: 'Switch interface, news digest, and Kairo AI reply language instantly.'
   },
@@ -2111,6 +2161,27 @@ const I18N_BASE = {
     voice_fill_btn: '填入输入框',
     voice_send_btn: '识别并发送',
     cloud_auth_title: '☁️ 登录 / 注册 KairoBot 云端空间',
+    cloud_auth_card_t: '🛡️ 物理级多租户隔离 · 跨端实时同步',
+    cloud_auth_card_d: '每个云端账号拥有独立隔离的加密记忆库、后台任务状态机、AES-256-GCM 凭据保险箱与文档空间，支持 Android、iOS PWA 与桌面端无缝协同。',
+    cloud_tab_login: '登录已有账号',
+    cloud_tab_reg: '注册独立新空间',
+    cloud_lbl_user: '用户名 Username',
+    cloud_ph_user: '3–32 位字母、数字或下划线（如 alex）',
+    cloud_lbl_nick: '显示昵称 Display Name',
+    cloud_lbl_pwd: '安全密码 Password',
+    cloud_ph_pwd: '至少 6 位登录密码（PBKDF2-SHA256 强哈希存储）',
+    cloud_fallback_btn: '📱 暂不登录云端，切回手机本机离线独立模式',
+    auto_title_ph: '想定时做什么？（如：每天早 8:30 汇总全球 AI 早报）',
+    sched_daily: '每天定时',
+    sched_workdays: '工作日 (周一至五)',
+    sched_weekly: '每周定时',
+    sched_once: '仅提醒一次',
+    sched_30m: '每 30 分钟巡检',
+    auto_more_opts: '更多选项（触发方式与跨时区） ▾',
+    auto_kind_run: '🤖 自动执行并汇总',
+    auto_kind_rem: '🔔 仅发送提醒通知',
+    auto_kind_cond: '📡 有新动态时提醒',
+    switch_ws_desc: '不同空间的对话、记忆与文件互相独立隔离',
     lang_sheet_title: '🌐 选择语言 · Language',
     lang_sheet_desc: '一键切换界面语言、实时热点简报及 Kairo 的回复语言。'
   }
@@ -2518,9 +2589,16 @@ function updateHybridEnvironmentStatus(payload) {
   if (typeof payload.stepx_gateway_detected === 'boolean') state.stepxGatewayDetected = payload.stepx_gateway_detected;
   if (typeof payload.needs_byok_setup === 'boolean') state.needsByokSetup = payload.needs_byok_setup;
 
-  const byokCard = $('todayByokSetupCard');
-  if (byokCard) {
-    byokCard.style.display = state.needsByokSetup ? 'block' : 'none';
+  const meByokCard = $('meByokSetupCard');
+  if (meByokCard) {
+    meByokCard.style.display = state.needsByokSetup ? 'block' : 'none';
+  }
+  const meByokTag = $('meByokStatusTag');
+  if (meByokTag) {
+    meByokTag.className = 'tag ' + (state.needsByokSetup ? 'l3' : 'l2');
+    meByokTag.textContent = state.needsByokSetup
+      ? tr('🔑 待配密钥', '🔑 Setup Key')
+      : tr('✓ 已就绪', '✓ Ready');
   }
   const railBox = $('railHealthBox');
   if (railBox) {
@@ -2529,8 +2607,8 @@ function updateHybridEnvironmentStatus(payload) {
       railBox.textContent = `☁️ Cloud Multi-Tenant Ready${uLbl}`;
     } else {
       railBox.textContent = state.stepxGatewayDetected
-        ? '🟢 StepX Local Loopback Ready'
-        : '📱 Local Sovereign Mode (BYOK)';
+        ? tr('🟢 本地 AI 引擎已就绪', '🟢 Local AI Engine Ready')
+        : tr('📱 本机主权模式 (BYOK)', '📱 Local Sovereign Mode (BYOK)');
     }
   }
 }
@@ -2547,8 +2625,8 @@ function setCloudAuthTabUI(tab) {
   const submitBtn = $('btnSubmitCloudAuth');
   if (submitBtn) {
     submitBtn.textContent = state.cloudAuthTab === 'register'
-      ? '✨ 注册并进入独立云端空间'
-      : '🔐 登录云端主权空间';
+      ? tr('✨ 注册并进入独立云端空间', '✨ Create Isolated Cloud Space')
+      : tr('🔐 登录云端主权空间', '🔐 Sign In to Sovereign Cloud');
   }
   const errEl = $('cloudAuthError');
   if (errEl) errEl.style.display = 'none';
@@ -2895,9 +2973,13 @@ function setAppLanguage(nextLang, showToast = true) {
   state.lang = normalizeLangCode(nextLang);
   localStorage.setItem('kairo_lang', state.lang);
   localStorage.setItem('xl_v7_lang', state.lang);
+  state.inlinePulseLoaded = false;
+  state.inlinePulseItems = [];
   applyAppearance();
   renderLangSheetList();
+  updateHybridEnvironmentStatus({});
   refreshToday().catch(() => {});
+  loadInlineTodayPulse(state.inlinePulseTopic, state.inlinePulseScope, true).catch(() => {});
   if (state.activeTab === 'tasks') refreshTasksPane().catch(() => {});
   if (state.activeTab === 'me') refreshMeOverview();
   if (showToast) {
@@ -3434,22 +3516,22 @@ function renderTodayPinnedAlerts() {
   state.approvals.forEach(ap => {
     html += `<div class="card warn-card" style="padding:11px 13px">
       <div class="row" style="justify-content:space-between;align-items:center">
-        <span class="tag l3">🛡️ 待确认外发操作 (${esc(ap.risk_level || 'L3')})</span>
+        <span class="tag l3">🛡️ ${esc(tr('待确认外发操作', 'Pending Outbound Approval'))} (${esc(ap.risk_level || 'L3')})</span>
         <div class="row" style="gap:6px">
-          ${ap.run_id ? `<button class="btn xs sec" data-action="open-run" data-id="${esc(ap.run_id)}">任务详情</button>` : ''}
-          <button class="btn xs warn" data-action="open-s06" data-id="${esc(ap.id)}">核验确认 ›</button>
+          ${ap.run_id ? `<button class="btn xs sec" data-action="open-run" data-id="${esc(ap.run_id)}">${esc(tr('任务详情', 'Run Detail'))}</button>` : ''}
+          <button class="btn xs warn" data-action="open-s06" data-id="${esc(ap.id)}">${esc(tr('核验确认 ›', 'Review & Approve ›'))}</button>
         </div>
       </div>
-      <div class="lt" style="margin-top:6px;font-size:13.4px">${esc(ap.target || ap.recipient || ap.title || ap.action || '外部敏感写入请求')}</div>
+      <div class="lt" style="margin-top:6px;font-size:13.4px">${esc(ap.target || ap.recipient || ap.title || ap.action || tr('外部敏感写入请求', 'Sensitive outbound write request'))}</div>
     </div>`;
   });
   state.takeovers.forEach(tk => {
     html += `<div class="card danger-card" style="padding:11px 13px">
       <div class="row" style="justify-content:space-between;align-items:center">
-        <span class="tag l4">🧑‍💻 需人工完成验证</span>
-        <button class="btn xs ai" data-action="open-takeover" data-id="${esc(tk.id || tk.takeover_id)}">前往处理 ›</button>
+        <span class="tag l4">🧑‍💻 ${esc(tr('需人工完成验证', 'Manual Verification Required'))}</span>
+        <button class="btn xs ai" data-action="open-takeover" data-id="${esc(tk.id || tk.takeover_id)}">${esc(tr('前往处理 ›', 'Verify ›'))}</button>
       </div>
-      <div class="lt" style="margin-top:6px;font-size:13.4px">${esc(tk.title || tk.url || '受控网页等待本人完成登录或验证码')}</div>
+      <div class="lt" style="margin-top:6px;font-size:13.4px">${esc(tk.title || tk.url || tr('受控网页等待本人完成登录或验证码', 'Controlled browser session awaiting human login/MFA'))}</div>
     </div>`;
   });
   box.innerHTML = html;
@@ -3595,8 +3677,8 @@ async function loadInlineTodayPulse(topic, scope, forceReload = false) {
   if (state.inlinePulseInflight && !forceReload && !filterChanged) {
     return;
   }
-  // Hydrate instant SWR cache on initial load so Discover renders in <5ms
-  const cacheKey = `xl_v8_pulse_${state.inlinePulseScope}_${state.inlinePulseTopic || 'default'}`;
+  // Hydrate instant SWR cache scoped by App language so language switches show native headlines
+  const cacheKey = `xl_v8_pulse_${state.lang}_${state.inlinePulseScope}_${state.inlinePulseTopic || 'default'}`;
   if (!forceReload && !state.inlinePulseItems.length) {
     try {
       const cached = JSON.parse(localStorage.getItem(cacheKey) || '[]');
@@ -3607,11 +3689,18 @@ async function loadInlineTodayPulse(topic, scope, forceReload = false) {
     } catch (_) {}
   }
   if (!state.inlinePulseItems.length || forceReload || filterChanged) {
-    box.innerHTML = `<div class="card" style="padding:14px"><div class="row" style="justify-content:center;gap:8px"><div class="spin"></div><span class="ls">${esc(tr('正在同步全球与国内最新科技 AI 热点…', 'Loading live global & domestic tech headlines…'))}</span></div></div>`;
+    box.innerHTML = `<div class="card" style="padding:14px"><div class="row" style="justify-content:center;gap:8px"><div class="spin"></div><span class="ls">${esc(tr('正在同步全球与国内最新科技 AI 热点…', 'Loading live global & tech headlines…'))}</span></div></div>`;
   }
   state.inlinePulseInflight = true;
   try {
-    const qTopic = state.inlinePulseTopic || tr('全球最新科技与开源AI大模型动态', 'Latest global AI & tech breakthroughs');
+    let qTopic = state.inlinePulseTopic;
+    if (qTopic === 'cn_tech') {
+      qTopic = tr('科技与大模型热点', 'China tech & AI breakthroughs');
+    } else if (qTopic === 'ai_oss') {
+      qTopic = tr('开源大模型 AI Agent', 'Open-source LLMs & AI Agents');
+    } else if (!qTopic) {
+      qTopic = tr('全球最新科技与开源AI大模型动态', 'Latest global AI & tech breakthroughs');
+    }
     const p = await apiGet(`/api/pulse?topic=${encodeURIComponent(qTopic)}&scope=${encodeURIComponent(state.inlinePulseScope)}&limit=12`).catch(() => ({ items: [] }));
     const items = p.items || [];
     if (items.length) {
@@ -5013,6 +5102,16 @@ function renderRunsList() {
       ? `📄 ${artCnt} ${tr('份文件', 'files')}`
       : (steps.length > 1 ? tr(`步骤 ${dispDone}/${totalCnt}`, `${dispDone}/${totalCnt} steps`) : '');
 
+      let stepSub = r.current_step || '';
+      if (!isChineseLang() && /[\u4e00-\u9fff]/.test(stepSub)) {
+        stepSub = isWaitApr ? '🛡️ Awaiting L3 cryptographic owner confirmation'
+          : (st === 'SUCCEEDED' ? '✓ Completed & verified deliverables'
+          : (st === 'RUNNING' ? 'Advancing durable DAG steps…' : 'Tap to inspect run details'));
+      }
+      if (!stepSub) {
+        stepSub = st === 'SUCCEEDED' ? tr('已完成', 'Completed') : tr('点击查看详情', 'Tap for details');
+      }
+
     return `<div class="card ${(isUnk || isWaitApr || isWaitExt || isWaitInp) ? 'warn-card' : ''}" style="padding:11px 13px;cursor:pointer" data-action="open-run" data-id="${esc(r.id)}">
       <div class="row" style="justify-content:space-between;align-items:center">
         ${runStateBadgeHTML(st)}
@@ -5021,7 +5120,7 @@ function renderRunsList() {
       <div class="lt" style="margin-top:6px;font-size:13.6px">${esc(title)}</div>
       ${isRunActiveState(st) ? `<div class="prog" style="margin:6px 0"><i style="width:${Math.max(12, pct)}%"></i></div>` : ''}
       <div class="row" style="justify-content:space-between;font-size:11.4px;color:var(--muted);gap:6px;margin-top:6px">
-        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.current_step || (st === 'SUCCEEDED' ? tr('已完成', 'Completed') : tr('点击查看详情', 'Tap for details')))}</span>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(stepSub)}</span>
         <div class="row" style="gap:5px;flex-shrink:0">
           ${isWaitApr ? `<button class="btn xs warn" data-action="open-s06" data-id="${esc(r.pending_approval_id)}">🛡️ ${esc(tr('去确认', 'Confirm'))}</button>` : ''}
           ${isWaitInp ? `<button class="btn xs ai" data-action="reply-wait-input" data-id="${esc(r.id)}" data-thread-id="${esc(r.thread_id || '')}">💬 ${esc(tr('补充', 'Reply'))}</button><button class="btn xs danger" data-action="control-run" data-id="${esc(r.id)}" data-ctrl="cancel" data-ver="${ver}">✕</button>` : ''}
@@ -5222,22 +5321,22 @@ function renderAutomationsList() {
   const box = $('automationsListBox');
   if (box) {
     if (!state.automations.length) {
-      box.innerHTML = `<div class="empty">暂无自动化规则，可在上方展开创建每日早报或条件提醒。</div>`;
+      box.innerHTML = `<div class="empty">${esc(tr('暂无自动化规则，可在上方展开创建每日早报或条件提醒。', 'No scheduled automations yet — expand above to schedule a daily briefing or monitor.'))}</div>`;
     } else {
       box.innerHTML = state.automations.map(a => {
         const aid = a.id || a.automation_id;
-        const occs = a.occurrences || a.history || [];
         const trigMap = { daily: '每天定时', workdays: '工作日', weekly: '每周定时', once: '单次定时', interval: `每 ${a.every_minutes || 30} 分钟巡检`, condition: '条件监控' };
+        const trigEnMap = { daily: 'Daily', workdays: 'Workdays', weekly: 'Weekly', once: 'One-time', interval: `Every ${a.every_minutes || 30}m`, condition: 'Condition Monitor' };
         const rawTrig = a.trigger_kind || a.schedule_type || 'daily';
-        const trigLbl = state.lang === 'en-US' ? rawTrig : (trigMap[rawTrig] || rawTrig);
+        const trigLbl = isChineseLang() ? (trigMap[rawTrig] || rawTrig) : (trigEnMap[rawTrig] || rawTrig);
         const hhmm = a.time_of_day || (typeof a.hour === 'number' && rawTrig !== 'interval' ? `${String(a.hour).padStart(2, '0')}:${String(a.minute || 0).padStart(2, '0')}` : '');
-        const schedParts = [trigLbl, hhmm || a.cron || a.cron_expr, '🌍 ' + (a.timezone || 'Asia/Shanghai')].filter(Boolean);
+        const schedParts = [trigLbl, hhmm || a.cron || a.cron_expr, '🌍 ' + (a.timezone || 'UTC')].filter(Boolean);
         return `<div class="card" style="padding:11px 13px">
           <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px">
             <div class="grow">
-              <div class="lt" style="font-size:13.5px">⏰ ${esc(a.name || a.title || a.prompt || tr('定时提醒任务', 'Scheduled Reminder'))}</div>
+              <div class="lt" style="font-size:13.5px">⏰ ${esc(a.name || a.title || a.prompt || tr('定时提醒任务', 'Scheduled Automation'))}</div>
               <div class="ls">${schedParts.map(esc).join(' · ')}</div>
-              <div class="ls" style="color:var(--accent2)">${esc(tr('下次执行: ', 'Next: '))}${esc(a.next_at || a.next_run_at || tr('已就绪', 'Scheduled'))}</div>
+              <div class="ls" style="color:var(--accent2)">${esc(tr('下次执行: ', 'Next Run: '))}${esc(a.next_at || a.next_run_at || tr('已就绪', 'Scheduled'))}</div>
             </div>
             <label class="switch">
               <input type="checkbox" ${a.enabled !== false ? 'checked' : ''} data-action="toggle-automation" data-id="${esc(aid)}"/>
@@ -5260,11 +5359,11 @@ function renderAutomationsList() {
         <div class="row" style="justify-content:space-between">
           <div>
             <div class="lt">📡 ${esc(g.title || g.target)}</div>
-            <div class="ls">每 ${g.every_minutes || 30} 分钟双语巡检 · 已收录 ${(g.latest_items || []).length} 条情报</div>
+            <div class="ls">${esc(tr(`每 ${g.every_minutes || 30} 分钟双语巡检 · 已收录 ${(g.latest_items || []).length} 条情报`, `Every ${g.every_minutes || 30}m multilingual scan · ${(g.latest_items || []).length} signals captured`))}</div>
           </div>
-          <button class="btn sm danger" data-action="delete-legacy-tracker" data-id="${esc(g.id)}">移除</button>
+          <button class="btn sm danger" data-action="delete-legacy-tracker" data-id="${esc(g.id)}">${esc(tr('移除', 'Remove'))}</button>
         </div>
-      </div>`).join('') : `<div class="empty" style="padding:10px">暂无实时情报巡检项</div>`;
+      </div>`).join('') : `<div class="empty" style="padding:10px">${esc(tr('暂无实时情报巡检项', 'No live topic trackers yet'))}</div>`;
   }
 }
 
@@ -5432,34 +5531,38 @@ async function renderMemoryPanel(cat = '', q = '') {
   ]);
   const mems = mRes.memories || mRes.items || (Array.isArray(mRes) ? mRes : []);
   const props = (pRes.proposals || pRes.items || []).filter(p => !p.status || p.status === 'pending');
-  const catName = { fact: '事实', preference: '偏好', project: '项目', rule: '规则', relation: '关系' };
-  const scopeName = { global: '全局', project: '项目', task: '单任务', connector: '连接器' };
+  const catName = isChineseLang()
+    ? { fact: '事实', preference: '偏好', project: '项目', rule: '规则', relation: '关系' }
+    : { fact: 'Fact', preference: 'Preference', project: 'Project', rule: 'Rule', relation: 'Relation' };
+  const scopeName = isChineseLang()
+    ? { global: '全局', project: '项目', task: '单任务', connector: '连接器' }
+    : { global: 'Global', project: 'Project', task: 'Task', connector: 'Connector' };
 
   let h = `<div class="row" style="margin-bottom:8px;gap:6px">
-    <input class="inp grow" id="memSearchQ" value="${esc(q)}" placeholder="🔍 搜索记忆内容或标签…"/>
-    <button class="btn sm sec" data-action="search-memories">搜索</button>
+    <input class="inp grow" id="memSearchQ" value="${esc(q)}" placeholder="${esc(tr('🔍 搜索记忆内容或标签…', '🔍 Search memories or tags…'))}"/>
+    <button class="btn sm sec" data-action="search-memories">${esc(tr('搜索', 'Search'))}</button>
   </div>
   <div class="chips-scroll" style="margin-bottom:10px">
-    ${[['','全部'],['preference','偏好'],['fact','事实'],['project','项目'],['rule','规则'],['relation','关系']].map(([k, lbl]) =>
-      `<button class="chip ${cat === k ? 'on' : ''}" data-action="filter-mem-cat" data-cat="${k}">${lbl}</button>`
+    ${[['', tr('全部', 'All')], ['preference', tr('偏好', 'Preferences')], ['fact', tr('事实', 'Facts')], ['project', tr('项目', 'Projects')], ['rule', tr('规则', 'Rules')], ['relation', tr('关系', 'Relations')]].map(([k, lbl]) =>
+      `<button class="chip ${cat === k ? 'on' : ''}" data-action="filter-mem-cat" data-cat="${k}">${esc(lbl)}</button>`
     ).join('')}
   </div>`;
 
   // Candidate Proposals Queue (MEM-05)
   if (props.length) {
     h += `<div class="card warn-card" style="padding:11px 13px">
-      <div class="lt" style="margin-bottom:6px;font-size:13.2px">✨ 待确认的候选记忆 (${props.length})</div>
+      <div class="lt" style="margin-bottom:6px;font-size:13.2px">✨ ${esc(tr(`待确认的候选记忆 (${props.length})`, `Candidate Memories Pending Review (${props.length})`))}</div>
       ${props.map(p => {
         const pScope = p.suggested_scope || p.scope || 'global';
         const pCat = p.category || p.kind || 'preference';
         return `<div class="li" style="padding:8px 0">
         <div class="grow">
-          <div class="lt" style="font-size:13px">${esc(catName[pCat] || p.title || p.key || '偏好')}：${esc(p.value || p.content)}</div>
-          <div class="ls">范围: ${esc(scopeName[pScope] || pScope)} · 来源: 对话推断</div>
+          <div class="lt" style="font-size:13px">${esc(catName[pCat] || p.title || p.key || tr('偏好', 'Preference'))}: ${esc(p.value || p.content)}</div>
+          <div class="ls">${esc(tr('范围: ', 'Scope: '))}${esc(scopeName[pScope] || pScope)} · ${esc(tr('来源: 对话推断', 'Source: Inferred from chat'))}</div>
         </div>
         <div class="row" style="gap:5px;flex-shrink:0">
-          <button class="btn xs ai" data-action="decide-mem-proposal" data-id="${esc(p.id)}" data-decision="accept">确认</button>
-          <button class="btn xs danger" data-action="decide-mem-proposal" data-id="${esc(p.id)}" data-decision="reject">忽略</button>
+          <button class="btn xs ai" data-action="decide-mem-proposal" data-id="${esc(p.id)}" data-decision="accept">${esc(tr('确认', 'Confirm'))}</button>
+          <button class="btn xs danger" data-action="decide-mem-proposal" data-id="${esc(p.id)}" data-decision="reject">${esc(tr('忽略', 'Ignore'))}</button>
         </div>
       </div>`;
       }).join('')}
@@ -5469,36 +5572,36 @@ async function renderMemoryPanel(cat = '', q = '') {
   // Collapsible Manual Add Memory Form
   h += `<details class="fold-box">
     <summary>
-      <span>＋ 手动添加偏好或规则</span>
+      <span>＋ ${esc(tr('手动添加偏好或规则', 'Add Preference or Rule Manually'))}</span>
       <span class="fold-arrow">▾</span>
     </summary>
     <div class="fold-body">
       <div class="row-wrap" style="margin-bottom:7px">
         <select class="inp" id="newMemCat" style="flex:1;min-width:110px">
-          <option value="preference">个人偏好</option>
-          <option value="fact">确认事实</option>
-          <option value="rule">行为规则</option>
-          <option value="project">项目信息</option>
+          <option value="preference">${esc(tr('个人偏好', 'Preference'))}</option>
+          <option value="fact">${esc(tr('确认事实', 'Verified Fact'))}</option>
+          <option value="rule">${esc(tr('行为规则', 'Standing Rule'))}</option>
+          <option value="project">${esc(tr('项目信息', 'Project Context'))}</option>
         </select>
         <select class="inp" id="newMemScope" style="flex:1;min-width:110px">
-          <option value="global">全局有效</option>
-          <option value="project">仅当前项目</option>
-          <option value="task">仅单次任务</option>
+          <option value="global">${esc(tr('全局有效', 'Global Scope'))}</option>
+          <option value="project">${esc(tr('仅当前项目', 'Current Project'))}</option>
+          <option value="task">${esc(tr('仅单次任务', 'Single Task'))}</option>
         </select>
       </div>
-      <input class="inp" id="newMemKey" placeholder="标签名（可选，如：seat_pref）" style="margin-bottom:7px"/>
+      <input class="inp" id="newMemKey" placeholder="${esc(tr('标签名（可选，如：seat_pref）', 'Tag key (optional, e.g. seat_pref)'))}" style="margin-bottom:7px"/>
       <div class="row" style="gap:6px">
-        <input class="inp grow" id="newMemVal" placeholder="记忆内容（自动拦截密码与密钥）"/>
-        <button class="btn sm ai" data-action="create-memory">保存</button>
+        <input class="inp grow" id="newMemVal" placeholder="${esc(tr('记忆内容（自动拦截密码与密钥）', 'Memory value (secrets auto-blocked by DLP)'))}"/>
+        <button class="btn sm ai" data-action="create-memory">${esc(tr('保存', 'Save'))}</button>
       </div>
     </div>
   </details>`;
 
   h += `<div class="sec-hd" style="margin-top:2px">
-    <span>已存记忆 (${mems.length})</span>
+    <span>${esc(tr(`已存记忆 (${mems.length})`, `Saved Memories (${mems.length})`))}</span>
     <div class="row" style="gap:5px">
-      <button class="btn xs ghost" data-action="download-url" data-url="/api/v1/memories/export?format=json&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_memories_${esc(state.workspaceId)}.json">导出 JSON</button>
-      <button class="btn xs ghost" data-action="download-url" data-url="/api/v1/memories/export?format=csv&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_memories_${esc(state.workspaceId)}.csv">导出 CSV</button>
+      <button class="btn xs ghost" data-action="download-url" data-url="/api/v1/memories/export?format=json&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_memories_${esc(state.workspaceId)}.json">${esc(tr('导出 JSON', 'Export JSON'))}</button>
+      <button class="btn xs ghost" data-action="download-url" data-url="/api/v1/memories/export?format=csv&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_memories_${esc(state.workspaceId)}.csv">${esc(tr('导出 CSV', 'Export CSV'))}</button>
     </div>
   </div>
   <div class="card" style="padding:8px 13px">` + (mems.length ? mems.map(m => {
@@ -5508,17 +5611,17 @@ async function renderMemoryPanel(cat = '', q = '') {
     <div class="li" style="padding:9px 0">
       <div class="grow">
         <div class="row-wrap" style="gap:5px;margin-bottom:3px">
-          <span class="tag l1">${esc(catName[m.category] || m.category || '事实')}</span>
-          <span class="tag l0">${esc(scopeName[m.scope] || m.scope || '全局')}</span>
-          <span class="tag ${m.confidence === 'inferred' ? 'l3' : 'l2'}">${m.confidence === 'inferred' ? '推断' : '已确认'}</span>
-          ${(m.revisions && m.revisions.length) ? `<span class="tag l0">${m.revisions.length}次变更</span>` : ''}
+          <span class="tag l1">${esc(catName[m.category] || m.category || tr('事实', 'Fact'))}</span>
+          <span class="tag l0">${esc(scopeName[m.scope] || m.scope || tr('全局', 'Global'))}</span>
+          <span class="tag ${m.confidence === 'inferred' ? 'l3' : 'l2'}">${esc(m.confidence === 'inferred' ? tr('推断', 'Inferred') : tr('已确认', 'Confirmed'))}</span>
+          ${(m.revisions && m.revisions.length) ? `<span class="tag l0">${esc(tr(`${m.revisions.length}次变更`, `${m.revisions.length} rev`))}</span>` : ''}
         </div>
         <div class="lt" style="font-size:13.4px">${esc(valStr)}</div>
-        ${showKey ? `<div class="ls">键: ${esc(m.key)}</div>` : ''}
+        ${showKey ? `<div class="ls">${esc(tr('键: ', 'Key: '))}${esc(m.key)}</div>` : ''}
       </div>
-      <button class="btn xs danger" data-action="delete-memory" data-id="${esc(m.id)}">删除</button>
+      <button class="btn xs danger" data-action="delete-memory" data-id="${esc(m.id)}">${esc(tr('删除', 'Delete'))}</button>
     </div>`;
-  }).join('') : `<div class="empty">当前空间暂无匹配的记忆条目</div>`) + `</div>`;
+  }).join('') : `<div class="empty">${esc(tr('当前空间暂无匹配的记忆条目', 'No memories saved in this workspace yet.'))}</div>`) + `</div>`;
 
   $('meSubBody').innerHTML = h;
 }
@@ -5598,25 +5701,33 @@ async function renderConnectorsPolicyPanel() {
     apiGet('/api/v1/permissions').catch(() => ({ grants: [] })),
     apiGet('/api/v1/audit?limit=30').catch(() => ({ events: [] }))
   ]);
+  const enFallbackNames = {
+    email: 'Email Steward (TLS IMAP/SMTP & Local Inbox)',
+    calendar: 'Dual-Timezone Calendar (CalDAV & Native)',
+    web_search: 'Global Multilingual Live Search',
+    workspace_files: 'Isolated Deliverable Sandbox (DOCX/XLSX/PDF)',
+    amoo_bridge: 'On-Device Cross-App Action Bridge',
+    custom_mcp: 'Managed External MCP Connector'
+  };
   const catalog = catRes.catalog || catRes.items || [
-    { id: 'email', name: '邮箱管家 (IMAP/SMTP & 本地信箱)', scopes: ['read', 'draft', 'send'] },
-    { id: 'calendar', name: '双时区日历管家 (CalDAV & 本机日历)', scopes: ['read', 'draft', 'create'] },
-    { id: 'web_search', name: '全球双语受控搜索', scopes: ['read'] },
-    { id: 'workspace_files', name: '隔离文件沙箱 (XLSX/DOCX/PDF)', scopes: ['read', 'create'] },
-    { id: 'amoo_bridge', name: 'StepOS 本机跨应用协同桥', scopes: ['draft'] },
-    { id: 'custom_mcp', name: '受管外部 MCP 连接器', scopes: ['read'] }
+    { id: 'email', name: '邮箱管家 (IMAP/SMTP & 本地信箱)', name_en: enFallbackNames.email, scopes: ['read', 'draft', 'send'] },
+    { id: 'calendar', name: '双时区日历管家 (CalDAV & 本机日历)', name_en: enFallbackNames.calendar, scopes: ['read', 'draft', 'create'] },
+    { id: 'web_search', name: '全球双语受控搜索', name_en: enFallbackNames.web_search, scopes: ['read'] },
+    { id: 'workspace_files', name: '隔离文件沙箱 (XLSX/DOCX/PDF)', name_en: enFallbackNames.workspace_files, scopes: ['read', 'create'] },
+    { id: 'amoo_bridge', name: 'StepOS 本机跨应用协同桥', name_en: enFallbackNames.amoo_bridge, scopes: ['draft'] },
+    { id: 'custom_mcp', name: '受管外部 MCP 连接器', name_en: enFallbackNames.custom_mcp, scopes: ['read'] }
   ];
   const conns = connRes.connections || connRes.items || (Array.isArray(connRes) ? connRes : []);
   state.cachedConnections = conns;
   const grants = permRes.grants || [];
   const audits = audRes.events || audRes.audit || (Array.isArray(audRes) ? audRes : []);
 
-  let h = `<div class="sec-hd"><span>🔌 连接器目录与授权范围</span></div>
+  let h = `<div class="sec-hd"><span>🔌 ${esc(tr('连接器目录与授权范围', 'Connector Catalog & Scopes'))}</span></div>
   <div class="card" style="padding:8px 13px">
     ${catalog.map(c => {
       const cid = c.provider || c.id || c.connector_id || 'connector';
       const isEmail = String(cid).toLowerCase() === 'email';
-      const cname = (state.lang === 'en-US' ? (c.name_en || c.name) : (c.name_zh || c.name)) || cid;
+      const cname = (!isChineseLang() ? (c.name_en || enFallbackNames[String(cid).toLowerCase()] || c.name) : (c.name_zh || c.name)) || cid;
       const active = conns.find(x => {
         const xProv = String(x.provider || x.connector_id || x.id || '').toLowerCase();
         const xSt = String(x.status || '').toUpperCase();
@@ -5630,23 +5741,23 @@ async function renderConnectorsPolicyPanel() {
       if (isRealEmail) {
         subLine = `<div class="ls" style="color:var(--ok);font-weight:700;margin-top:2px">✉️ ${esc(active.account || '')} · ${esc(emMeta.imap_host)}:${esc(emMeta.imap_port || '993')} / ${esc(emMeta.smtp_host || '')}:${esc(emMeta.smtp_port || '465')}</div>`;
       } else if (isEmail && active && active.account) {
-        subLine = `<div class="ls" style="margin-top:2px">当前模式: 本地沙箱（点击右侧「配置邮箱」绑定飞书/企业邮等真实 IMAP/SMTP）</div>`;
+        subLine = `<div class="ls" style="margin-top:2px">${esc(tr('当前模式: 本地沙箱（点击右侧「配置邮箱」绑定真实 IMAP/SMTP）', 'Mode: Local sandbox (tap Configure Email to bind live TLS IMAP/SMTP)'))}</div>`;
       }
       let actionBtns = '';
       if (isEmail) {
         actionBtns = `<div class="row" style="gap:6px;flex-shrink:0">
-          <button class="btn xs ai" data-action="open-email-config">${isRealEmail ? '⚙️ 配置/测活' : '✉️ 配置邮箱'}</button>
-          ${active ? `<button class="btn xs danger" data-action="disconnect-connector" data-id="${esc(discId)}">断开</button>` : ''}
+          <button class="btn xs ai" data-action="open-email-config">${esc(isRealEmail ? tr('⚙️ 配置/测活', '⚙️ Configure') : tr('✉️ 配置邮箱', '✉️ Setup Email'))}</button>
+          ${active ? `<button class="btn xs danger" data-action="disconnect-connector" data-id="${esc(discId)}">${esc(tr('断开', 'Disconnect'))}</button>` : ''}
         </div>`;
       } else {
         actionBtns = active
-          ? `<button class="btn xs danger" data-action="disconnect-connector" data-id="${esc(discId)}">断开</button>`
-          : `<button class="btn xs ai" data-action="connect-connector" data-id="${esc(cid)}">连接</button>`;
+          ? `<button class="btn xs danger" data-action="disconnect-connector" data-id="${esc(discId)}">${esc(tr('断开', 'Disconnect'))}</button>`
+          : `<button class="btn xs ai" data-action="connect-connector" data-id="${esc(cid)}">${esc(tr('连接', 'Connect'))}</button>`;
       }
       return `<div class="li" style="padding:9px 0">
         <div class="grow">
-          <div class="lt" style="font-size:13.3px">${esc(cname)} ${active ? (isRealEmail ? '<span class="tag l2">真实邮箱已就绪</span>' : '<span class="tag l2">已连接</span>') : '<span class="tag l0">未连接</span>'}</div>
-          <div class="ls">权限范围: ${esc(scopes.join(' · '))}</div>
+          <div class="lt" style="font-size:13.3px">${esc(cname)} ${active ? (isRealEmail ? `<span class="tag l2">${esc(tr('真实邮箱已就绪', 'Live TLS Ready'))}</span>` : `<span class="tag l2">${esc(tr('已连接', 'Connected'))}</span>`) : `<span class="tag l0">${esc(tr('未连接', 'Not Connected'))}</span>`}</div>
+          <div class="ls">${esc(tr('权限范围: ', 'Scopes: '))}${esc(scopes.join(' · '))}</div>
           ${subLine}
         </div>
         ${actionBtns}
@@ -5654,43 +5765,43 @@ async function renderConnectorsPolicyPanel() {
     }).join('')}
   </div>
 
-  <div class="sec-hd"><span>🛡️ 风险分级与常驻许可</span></div>
+  <div class="sec-hd"><span>🛡️ ${esc(tr('风险分级与常驻许可', 'L0–L4 Risk Policy & Standing Grants'))}</span></div>
   <div class="card" style="padding:11px 13px">
     <div class="row-wrap" style="gap:5px;margin-bottom:8px">
-      <span class="tag l0">L0 公开读</span>
-      <span class="tag l1">L1 私有读</span>
-      <span class="tag l2">L2 草稿写</span>
-      <span class="tag l3">L3 外发逐次确认</span>
-      <span class="tag l4">L4 人工接管</span>
+      <span class="tag l0">${esc(tr('L0 公开读', 'L0 Public Read'))}</span>
+      <span class="tag l1">${esc(tr('L1 私有读', 'L1 Private Read'))}</span>
+      <span class="tag l2">${esc(tr('L2 草稿写', 'L2 Draft Write'))}</span>
+      <span class="tag l3">${esc(tr('L3 外发逐次确认', 'L3 Outbound Approval'))}</span>
+      <span class="tag l4">${esc(tr('L4 人工接管', 'L4 Human Takeover'))}</span>
     </div>
     ${grants.length ? grants.map(g => {
       const maxC = Number(g.max_calls || 0);
-      const remLabel = maxC <= 0 ? '不限次数' : String(Math.max(0, maxC - Number(g.used_calls || 0)));
+      const remLabel = maxC <= 0 ? tr('不限次数', 'Unlimited') : String(Math.max(0, maxC - Number(g.used_calls || 0)));
       return `<div class="li" style="padding:7px 0">
         <div class="grow">
           <div class="lt" style="font-size:12.8px">${esc(g.connector_id)} · ${esc((g.tool_allowlist || []).join(', '))}</div>
-          <div class="ls">可用额度: ${esc(remLabel)}${g.expires_at ? ' · 到期: ' + esc(String(g.expires_at).slice(0, 10)) : ''}</div>
+          <div class="ls">${esc(tr('可用额度: ', 'Quota: '))}${esc(remLabel)}${g.expires_at ? ' · ' + esc(tr('到期: ', 'Expires: ')) + esc(String(g.expires_at).slice(0, 10)) : ''}</div>
         </div>
-        <button class="btn xs danger" data-action="revoke-grant" data-id="${esc(g.id)}">撤销</button>
+        <button class="btn xs danger" data-action="revoke-grant" data-id="${esc(g.id)}">${esc(tr('撤销', 'Revoke'))}</button>
       </div>`;
-    }).join('') : `<div class="ls">当前无常驻写授权，所有外发与删除操作均需逐次确认。</div>`}
+    }).join('') : `<div class="ls">${esc(tr('当前无常驻写授权，所有外发与删除操作均需逐次确认。', 'Zero standing outbound write grants — every L3 action requires per-action cryptographic approval.'))}</div>`}
   </div>
 
   <details class="fold-box">
     <summary>
-      <span>📜 安全审计记录 (${audits.length})</span>
+      <span>📜 ${esc(tr(`安全审计记录 (${audits.length})`, `Security Audit Log (${audits.length})`))}</span>
       <span class="fold-arrow">▾</span>
     </summary>
     <div class="fold-body" style="padding:8px 13px 12px">
       <div class="row" style="justify-content:flex-end;margin-bottom:6px">
-        <button class="btn xs sec" data-action="download-url" data-url="/api/v1/audit?format=json&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_audit_${esc(state.workspaceId)}.json">导出脱敏日志</button>
+        <button class="btn xs sec" data-action="download-url" data-url="/api/v1/audit?format=json&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_audit_${esc(state.workspaceId)}.json">${esc(tr('导出脱敏日志', 'Export Redacted JSON'))}</button>
       </div>
       ${audits.length ? audits.slice(0, 15).map(ev => `<div class="li" style="padding:7px 0">
         <div class="grow">
-          <div class="lt" style="font-size:12.2px">${esc(ev.action || ev.event || ev.type || 'audit')} <span class="tag l0">${esc(ev.decision || ev.status || '已记录')}</span></div>
+          <div class="lt" style="font-size:12.2px">${esc(ev.action || ev.event || ev.type || 'audit')} <span class="tag l0">${esc(ev.decision || ev.status || tr('已记录', 'Logged'))}</span></div>
           <div class="ls">${esc(ev.detail || ev.summary || ev.target || '')}</div>
         </div>
-      </div>`).join('') : `<div class="empty" style="padding:8px">暂无审计事件</div>`}
+      </div>`).join('') : `<div class="empty" style="padding:8px">${esc(tr('暂无审计事件', 'No audit events recorded yet'))}</div>`}
     </div>
   </details>`;
   $('meSubBody').innerHTML = h;
@@ -5813,10 +5924,10 @@ async function renderArtifactSpacePanel() {
   const items = res.artifacts || res.items || (Array.isArray(res) ? res : []);
 
   let h = `<div class="card hi" style="padding:11px 13px">
-    <div style="font-size:13px;font-weight:800;margin-bottom:6px">⚡ 快速生成样本文档</div>
+    <div style="font-size:13px;font-weight:800;margin-bottom:6px">⚡ ${esc(tr('快速生成样本文档', 'Generate Verified Sample Deliverables'))}</div>
     <div class="row" style="gap:7px">
-      <button class="btn xs ai grow" data-action="quick-gen-artifact" data-fmt="xlsx">📊 生成核验表格 .XLSX</button>
-      <button class="btn xs sec grow" data-action="quick-gen-artifact" data-fmt="docx">📄 生成研究报告 .DOCX</button>
+      <button class="btn xs ai grow" data-action="quick-gen-artifact" data-fmt="xlsx">📊 ${esc(tr('生成核验表格 .XLSX', 'Verified Sheet .XLSX'))}</button>
+      <button class="btn xs sec grow" data-action="quick-gen-artifact" data-fmt="docx">📄 ${esc(tr('生成研究报告 .DOCX', 'Research Report .DOCX'))}</button>
     </div>
   </div>
   <div class="card" style="padding:8px 13px">
@@ -5829,17 +5940,17 @@ async function renderArtifactSpacePanel() {
           <div class="art-ext">${esc(ext)}</div>
           <div class="grow" style="overflow:hidden">
             <div class="lt" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fn)}</div>
-            <div class="ls">v${a.version || 1} · ${a.size ? Math.max(1, Math.round(a.size / 1024)) + ' KB · ' : ''}已校验</div>
+            <div class="ls">v${a.version || 1} · ${a.size ? Math.max(1, Math.round(a.size / 1024)) + ' KB · ' : ''}${esc(tr('已校验', 'Verified'))}</div>
           </div>
         </div>
         <div class="row" style="gap:4px;flex-shrink:0">
-          <button class="btn xs sec" data-action="preview-artifact" data-id="${esc(aid)}" data-name="${esc(fn)}">预览</button>
-          <button class="btn xs ai" data-action="download-artifact" data-id="${esc(aid)}" data-name="${esc(fn)}" data-ticket="${esc(a.download_ticket || '')}">下载</button>
-          <button class="btn xs sec" data-action="share-artifact" data-id="${esc(aid)}" data-name="${esc(fn)}">分享</button>
+          <button class="btn xs sec" data-action="preview-artifact" data-id="${esc(aid)}" data-name="${esc(fn)}">${esc(tr('预览', 'Preview'))}</button>
+          <button class="btn xs ai" data-action="download-artifact" data-id="${esc(aid)}" data-name="${esc(fn)}" data-ticket="${esc(a.download_ticket || '')}">${esc(tr('下载', 'Download'))}</button>
+          <button class="btn xs sec" data-action="share-artifact" data-id="${esc(aid)}" data-name="${esc(fn)}">${esc(tr('分享', 'Share'))}</button>
           <button class="btn xs danger" data-action="delete-artifact" data-id="${esc(aid)}">✕</button>
         </div>
       </div>`;
-    }).join('') : `<div class="empty">当前空间暂无已生成的文档文件。</div>`}
+    }).join('') : `<div class="empty">${esc(tr('当前空间暂无已生成的文档文件。', 'No generated deliverables in this workspace yet.'))}</div>`}
   </div>`;
   $('meSubBody').innerHTML = h;
 }
@@ -5860,14 +5971,14 @@ async function renderModelsBudgetPanel() {
 
   let h = `<div class="card hi" style="padding:12px 13px">
     <div class="row-wrap" style="justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px">
-      <div style="font-size:13.4px;font-weight:800">🧭 大模型接入模式</div>
+      <div style="font-size:13.4px;font-weight:800">🧭 ${esc(tr('大模型接入模式与密钥配置', 'Model Router & API Key Configuration'))}</div>
       ${mRes.stepx_gateway_detected === false
-        ? '<span class="tag l3">非 StepX 网关环境 · 推荐一键 BYOK</span>'
-        : '<span class="tag l2">StepX 网关已就绪</span>'}
+        ? `<span class="tag l3">${esc(tr('推荐一键配置 BYOK', '1-Tap BYOK Recommended'))}</span>`
+        : `<span class="tag l2">${esc(tr('本机引擎已就绪', 'Local Relay Ready'))}</span>`}
     </div>
 
     <div style="margin-bottom:10px;padding:9px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)">
-      <div style="font-size:11.6px;font-weight:800;color:var(--accent2);margin-bottom:7px">⚡ 主流大模型一键预设（点选自动填好地址与推荐模型）</div>
+      <div style="font-size:11.6px;font-weight:800;color:var(--accent2);margin-bottom:7px">⚡ ${esc(tr('主流大模型一键预设（点选自动填好地址与推荐模型）', '1-Tap Provider Presets (Auto-fills endpoint & model)'))}</div>
       <div class="chips" id="byokPresetBar">
         ${BYOK_PRESETS.map(p => {
           const isMatched = (p.provider === provider) && (String(baseUrl).replace(/\/+$/, '') === p.baseUrl.replace(/\/+$/, ''));
@@ -5877,48 +5988,48 @@ async function renderModelsBudgetPanel() {
     </div>
 
     <select class="inp" id="mdlDeployMode" style="margin-bottom:8px">
-      <option value="stepx_local" ${mode === 'stepx_local' ? 'selected' : ''}>📱 StepX 本机免密直连 (:18792)</option>
-      <option value="hosted_auto" ${mode === 'hosted_auto' ? 'selected' : ''}>🌐 多协议智能路由</option>
-      <option value="byok" ${mode === 'byok' ? 'selected' : ''}>🔑 自带密钥锁定模式 (BYOK)</option>
-      <option value="self_hosted_runner" ${mode === 'self_hosted_runner' ? 'selected' : ''}>🖥️ 自建私有网关模式</option>
+      <option value="stepx_local" ${mode === 'stepx_local' ? 'selected' : ''}>${esc(tr('📱 本机内置直连通道 (:18792)', '📱 On-Device Built-in Relay (:18792)'))}</option>
+      <option value="hosted_auto" ${mode === 'hosted_auto' ? 'selected' : ''}>${esc(tr('🌐 多协议智能路由', '🌐 Multi-Protocol Smart Router'))}</option>
+      <option value="byok" ${mode === 'byok' ? 'selected' : ''}>${esc(tr('🔑 自带密钥锁定模式 (BYOK)', '🔑 Bring Your Own Key (BYOK)'))}</option>
+      <option value="self_hosted_runner" ${mode === 'self_hosted_runner' ? 'selected' : ''}>${esc(tr('🖥️ 自建私有网关模式', '🖥️ Self-Hosted Private Gateway'))}</option>
     </select>
     <select class="inp" id="mdlProviderSel" style="margin-bottom:8px">
-      <option value="stepx_builtin" ${provider === 'stepx_builtin' ? 'selected' : ''}>协议：StepX 本机通道 (:18792)</option>
-      <option value="openclaw" ${provider === 'openclaw' ? 'selected' : ''}>协议：OpenClaw WS v3</option>
-      <option value="openai" ${provider === 'openai' ? 'selected' : ''}>协议：OpenAI 兼容接口</option>
-      <option value="anthropic" ${provider === 'anthropic' ? 'selected' : ''}>协议：Anthropic Claude</option>
-      <option value="gemini" ${provider === 'gemini' ? 'selected' : ''}>协议：Google Gemini</option>
+      <option value="stepx_builtin" ${provider === 'stepx_builtin' ? 'selected' : ''}>${esc(tr('协议：本机内置通道 (:18792)', 'Protocol: On-Device Relay (:18792)'))}</option>
+      <option value="openclaw" ${provider === 'openclaw' ? 'selected' : ''}>${esc(tr('协议：OpenClaw WS v3', 'Protocol: OpenClaw WS v3'))}</option>
+      <option value="openai" ${provider === 'openai' ? 'selected' : ''}>${esc(tr('协议：OpenAI 兼容接口', 'Protocol: OpenAI Compatible'))}</option>
+      <option value="anthropic" ${provider === 'anthropic' ? 'selected' : ''}>${esc(tr('协议：Anthropic Claude', 'Protocol: Anthropic Claude'))}</option>
+      <option value="gemini" ${provider === 'gemini' ? 'selected' : ''}>${esc(tr('协议：Google Gemini', 'Protocol: Google Gemini'))}</option>
     </select>
-    <input class="inp" id="mdlNameInp" value="${esc(modelName)}" placeholder="模型名称（如 deepseek-chat / qwen-plus）" style="margin-bottom:8px"/>
+    <input class="inp" id="mdlNameInp" value="${esc(modelName)}" placeholder="${esc(tr('模型名称（如 deepseek-chat / gpt-4o）', 'Model ID (e.g. gpt-4o-mini / claude-3-7-sonnet)'))}" style="margin-bottom:8px"/>
     <details class="fold-box" id="mdlApiKeyFold" style="margin-bottom:8px;background:var(--bg)" ${needCustomOpen ? 'open' : ''}>
       <summary style="min-height:38px;padding:7px 10px;font-size:12.2px">
-        <span>🔑 自定义接口地址与 API Key</span>
+        <span>🔑 ${esc(tr('自定义接口地址与 API Key', 'Custom Endpoint URL & API Key'))}</span>
         <span class="fold-arrow">▾</span>
       </summary>
       <div class="fold-body" style="padding:8px 10px 10px">
-        <input class="inp" id="mdlBaseInp" value="${esc(baseUrl)}" placeholder="接口地址 Base URL" style="margin-bottom:7px"/>
-        <input class="inp" id="mdlKeyInp" type="password" placeholder="粘贴 API Key（AES-256-GCM 加密保存，前端不明文回显）"/>
+        <input class="inp" id="mdlBaseInp" value="${esc(baseUrl)}" placeholder="${esc(tr('接口地址 Base URL', 'Endpoint Base URL'))}" style="margin-bottom:7px"/>
+        <input class="inp" id="mdlKeyInp" type="password" placeholder="${esc(tr('粘贴 API Key（AES-256-GCM 加密保存，前端不明文回显）', 'Paste API Key (AES-256-GCM encrypted in local vault)'))}"/>
       </div>
     </details>
     <div id="mdlProbeMsg" style="font-size:11.8px;color:var(--accent2);margin-bottom:8px"></div>
     <div class="row" style="gap:8px">
-      <button class="btn sm sec grow" data-action="probe-model">⚡ 连通测试</button>
-      <button class="btn sm ai grow" data-action="save-model-config">保存配置</button>
+      <button class="btn sm sec grow" data-action="probe-model">⚡ ${esc(tr('连通测试', 'Test Connection'))}</button>
+      <button class="btn sm ai grow" data-action="save-model-config">${esc(tr('保存配置', 'Save Config'))}</button>
     </div>
   </div>
 
   <details class="fold-box">
     <summary>
-      <span>🛡️ 高级用量保护与额度设置（可选）</span>
+      <span>🛡️ ${esc(tr('高级用量保护与额度设置（可选）', 'Daily Budget Cap & Usage Ledger (Optional)'))}</span>
       <span class="fold-arrow">▾</span>
     </summary>
     <div class="fold-body">
-      <div class="ls" style="margin-bottom:8px">使用付费外部 API Key 时，可设置每日调用额度保护上限。本机内置模型免计费。</div>
+      <div class="ls" style="margin-bottom:8px">${esc(tr('使用付费外部 API Key 时，可设置每日调用额度保护上限。本机内置模型免计费。', 'Set an atomic daily spend cap when using external paid API keys. On-device relay calls are free.'))}</div>
       <div class="row" style="margin-bottom:9px;gap:6px">
-        <input class="inp grow" id="budgetDailyInp" type="number" step="0.5" value="${esc(lRes.daily_limit || 15)}" placeholder="每日保护上限"/>
-        <button class="btn sm sec" data-action="save-budget-cap">保存上限</button>
+        <input class="inp grow" id="budgetDailyInp" type="number" step="0.5" value="${esc(lRes.daily_limit || 15)}" placeholder="${esc(tr('每日保护上限', 'Daily cap ($)'))}"/>
+        <button class="btn sm sec" data-action="save-budget-cap">${esc(tr('保存上限', 'Save Cap'))}</button>
       </div>
-      ${entries.length ? `<div class="ls">近期已记录 ${entries.length} 次模型调用保护校验。</div>` : `<div class="ls">当前使用正常，无超额告警。</div>`}
+      ${entries.length ? `<div class="ls">${esc(tr(`近期已记录 ${entries.length} 次模型调用保护校验。`, `${entries.length} verified budget ledger entries recorded.`))}</div>` : `<div class="ls">${esc(tr('当前使用正常，无超额告警。', 'Usage within budget — zero alerts.'))}</div>`}
     </div>
   </details>`;
   $('meSubBody').innerHTML = h;
@@ -5949,8 +6060,8 @@ async function renderPrivacyAccountPanel() {
 
   let hybridCardHTML = `<div class="card hi" style="padding:12px 13px">
     <div class="row-wrap" style="justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px">
-      <div class="lt">🌐 部署架构与跨品牌运行模式</div>
-      <span class="tag ${isCloudActive ? 'l1' : 'l2'}">${isCloudActive ? '☁️ 云端多租户同步模式' : '📱 本机独立主权模式'}</span>
+      <div class="lt">🌐 ${esc(tr('部署架构与跨品牌运行模式', 'Hybrid Architecture & Execution Mode'))}</div>
+      <span class="tag ${isCloudActive ? 'l1' : 'l2'}">${esc(isCloudActive ? tr('☁️ 云端多租户同步模式', '☁️ Multi-Tenant Cloud Sync') : tr('📱 本机独立主权模式', '📱 On-Device Sovereign'))}</span>
     </div>`;
 
   if (state.deployMode === 'cloud' || state.authRequired) {
@@ -5958,14 +6069,14 @@ async function renderPrivacyAccountPanel() {
       hybridCardHTML += `<div style="padding:9px 11px;border-radius:11px;background:var(--bg);border:1px solid var(--line);margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;gap:8px">
         <div style="min-width:0;flex:1">
           <div style="font-size:12.6px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">👤 ${esc(state.cloudUser.display_name || state.cloudUser.username)} <span style="color:var(--muted);font-weight:600">@${esc(state.cloudUser.username)}</span></div>
-          <div style="font-size:11px;color:var(--emerald);margin-top:2px">独立租户物理隔离已启用 · ID: ${esc((state.cloudUser.user_id || '').slice(0, 14))}</div>
+          <div style="font-size:11px;color:var(--emerald);margin-top:2px">${esc(tr('独立租户物理隔离已启用', 'Physical tenant isolation active'))} · ID: ${esc((state.cloudUser.user_id || '').slice(0, 14))}</div>
         </div>
-        <button class="btn xs danger" data-action="cloud-logout">退出登录</button>
+        <button class="btn xs danger" data-action="cloud-logout">${esc(tr('退出登录', 'Sign Out'))}</button>
       </div>`;
     } else {
       hybridCardHTML += `<div style="padding:9px 11px;border-radius:11px;background:var(--bg);border:1px solid var(--line);margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <div class="ls">当前云端空间尚未登录</div>
-        <button class="btn xs ai" data-action="open-cloud-auth">登录 / 注册</button>
+        <div class="ls">${esc(tr('当前云端空间尚未登录', 'Not signed in to cloud space'))}</div>
+        <button class="btn xs ai" data-action="open-cloud-auth">${esc(tr('登录 / 注册', 'Sign In / Register'))}</button>
       </div>`;
     }
   }
@@ -5974,84 +6085,84 @@ async function renderPrivacyAccountPanel() {
     const devLabel = [connCfg.brand || connCfg.manufacturer, connCfg.model].filter(Boolean).join(' / ') || 'Android Device';
     const showKeepAlive = (connCfg.mode !== 'remote') && (!connCfg.isStepOS || !connCfg.batteryOptimizationIgnored);
     hybridCardHTML += `
-      <div class="ls" style="margin-bottom:8px">当前终端：<b>${esc(devLabel)}</b> ${connCfg.isStepOS ? '<span class="tag l2">StepOS 原生适配</span>' : '<span class="tag l0">跨品牌 Android</span>'}</div>
+      <div class="ls" style="margin-bottom:8px">${esc(tr('当前终端：', 'Device: '))}<b>${esc(devLabel)}</b> ${connCfg.isStepOS ? `<span class="tag l2">${esc(tr('原生硬件加速', 'Native Hardware'))}</span>` : `<span class="tag l0">${esc(tr('跨品牌 Android', 'Android Host'))}</span>`}</div>
       <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:9px">
         <button class="card" style="margin:0;padding:9px 11px;text-align:left;cursor:pointer;border-color:${selMode === 'local' ? 'var(--accent)' : 'var(--line)'};background:${selMode === 'local' ? 'rgba(37,99,235,.14)' : 'var(--bg)'}" data-action="select-shell-conn-mode" data-mode="local">
           <div class="row" style="justify-content:space-between">
-            <span style="font-size:12.6px;font-weight:800">📱 手机本机独立运行（数据100%不出手机）</span>
-            <span style="font-size:12px;font-weight:800;color:var(--accent-hi)">${selMode === 'local' ? '● 已选' : '○'}</span>
+            <span style="font-size:12.6px;font-weight:800">📱 ${esc(tr('手机本机独立运行（数据100%不出手机）', 'On-Device Sovereign Engine (100% Local Data)'))}</span>
+            <span style="font-size:12px;font-weight:800;color:var(--accent-hi)">${selMode === 'local' ? esc(tr('● 已选', '● Active')) : '○'}</span>
           </div>
-          <div class="ls" style="margin-top:2px">启动手机内置 Go 引擎 (127.0.0.1:18765)，离线主权零云端依赖</div>
+          <div class="ls" style="margin-top:2px">${esc(tr('启动手机内置 Go 引擎 (127.0.0.1:18765)，离线主权零云端依赖', 'Runs embedded Go microkernel (127.0.0.1:18765) with zero cloud dependency'))}</div>
         </button>
         <button class="card" style="margin:0;padding:9px 11px;text-align:left;cursor:pointer;border-color:${selMode === 'remote' ? 'var(--accent)' : 'var(--line)'};background:${selMode === 'remote' ? 'rgba(37,99,235,.14)' : 'var(--bg)'}" data-action="select-shell-conn-mode" data-mode="remote">
           <div class="row" style="justify-content:space-between">
-            <span style="font-size:12.6px;font-weight:800">☁️ 连接远端云服务器（多端同步 · 免杀后台）</span>
-            <span style="font-size:12px;font-weight:800;color:var(--accent-hi)">${selMode === 'remote' ? '● 已选' : '○'}</span>
+            <span style="font-size:12.6px;font-weight:800">☁️ ${esc(tr('连接远端云服务器（多端同步 · 免杀后台）', 'Remote Cloud Server (Multi-Device Sync)'))}</span>
+            <span style="font-size:12px;font-weight:800;color:var(--accent-hi)">${selMode === 'remote' ? esc(tr('● 已选', '● Active')) : '○'}</span>
           </div>
-          <div class="ls" style="margin-top:2px">停用本机后台驻留进程，保留离线语音、系统分享与指纹审批原生能力</div>
+          <div class="ls" style="margin-top:2px">${esc(tr('停用本机后台驻留进程，保留离线语音、系统分享与指纹审批原生能力', 'Offloads background daemon while keeping on-device ASR, share sheet & biometrics'))}</div>
         </button>
       </div>
       <div style="margin-bottom:8px">
-        <input class="inp" id="shellRemoteUrlInp" value="${esc(connCfg.remoteUrl || '')}" placeholder="远端服务器地址（如 https://xl.example.com）" style="margin-bottom:6px"/>
+        <input class="inp" id="shellRemoteUrlInp" value="${esc(connCfg.remoteUrl || '')}" placeholder="${esc(tr('远端服务器地址（如 https://kairo.example.com）', 'Remote KairoBot URL (e.g. https://kairo.example.com)'))}" style="margin-bottom:6px"/>
         <div id="shellConnProbeMsg" style="font-size:11.6px;color:var(--accent2);margin-bottom:6px"></div>
         <div class="row" style="gap:7px">
-          <button class="btn sm sec grow" data-action="probe-remote-server">🔍 探测连通性</button>
-          <button class="btn sm ai grow" data-action="apply-shell-conn-mode">⇄ 切换运行模式</button>
+          <button class="btn sm sec grow" data-action="probe-remote-server">🔍 ${esc(tr('探测连通性', 'Probe Server'))}</button>
+          <button class="btn sm ai grow" data-action="apply-shell-conn-mode">⇄ ${esc(tr('切换运行模式', 'Switch Mode'))}</button>
         </div>
       </div>
       ${showKeepAlive ? `<div style="margin-top:9px;padding:9px 11px;border-radius:11px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.38)">
         <div class="row-wrap" style="justify-content:space-between;align-items:center;gap:6px">
           <div style="min-width:0;flex:1">
-            <div style="font-size:12.5px;font-weight:800">⚡ 跨品牌后台常驻保活</div>
-            <div class="ls">${connCfg.batteryOptimizationIgnored
-              ? '✓ 已加入系统电池无限制白名单（后台长任务防冻结已就绪）'
-              : '小米/OPPO/vivo/荣耀/三星等系统本机独立运行时，建议加入无限制电池白名单防杀后台'}</div>
+            <div style="font-size:12.5px;font-weight:800">⚡ ${esc(tr('跨品牌后台常驻保活', 'Background Doze Exemption'))}</div>
+            <div class="ls">${esc(connCfg.batteryOptimizationIgnored
+              ? tr('✓ 已加入系统电池无限制白名单（后台长任务防冻结已就绪）', '✓ Unrestricted battery exemption active for durable background runs')
+              : tr('本机独立运行时建议加入无限制电池白名单防杀后台', 'Allow unrestricted battery usage so durable runs survive screen lock'))}</div>
           </div>
-          <button class="btn xs warn" data-action="request-battery-keepalive">开启无限制后台保活</button>
+          <button class="btn xs warn" data-action="request-battery-keepalive">${esc(tr('开启无限制后台保活', 'Allow Background'))}</button>
         </div>
       </div>` : ''}`;
   } else {
     hybridCardHTML += `<div style="padding:10px 11px;border-radius:11px;background:var(--bg);border:1px solid var(--line)">
-      <div style="font-size:12.6px;font-weight:800;color:var(--accent2)">📲 iOS / 桌面端多端同步已就绪（可通过 Safari 分享 → 添加到主屏幕 独立全屏运行）</div>
-      <div class="ls" style="margin-top:4px">${state.deployMode === 'cloud'
-        ? '当前连接云端多租户隔离节点，与 Android 客户端及桌面端实时共享同一账号主权空间。'
-        : '当前直连本机/局域网独立节点；如需公网跨设备同步与免后台驻留，可通过 Docker 部署 -mode cloud 云端节点。'}</div>
+      <div style="font-size:12.6px;font-weight:800;color:var(--accent2)">📲 ${esc(tr('iOS / 桌面端多端同步已就绪（支持安装独立全屏 PWA）', 'iOS PWA & Desktop Sync Ready (Installable Full-Screen Web App)'))}</div>
+      <div class="ls" style="margin-top:4px">${esc(state.deployMode === 'cloud'
+        ? tr('当前连接云端多租户隔离节点，与 Android 客户端及桌面端实时共享同一账号主权空间。', 'Connected to multi-tenant cloud node — synced across Android, iOS PWA & Desktop.')
+        : tr('当前直连本机/局域网独立节点；如需跨设备同步，可通过 Docker 部署 -mode cloud 云端节点。', 'Connected to local sovereign node; deploy Docker -mode cloud for cross-device sync.'))}</div>
     </div>`;
   }
   hybridCardHTML += `</div>`;
 
   let h = hybridCardHTML + `<div class="card" style="padding:12px 13px">
-    <div class="lt" style="margin-bottom:8px">👤 个人资料与时区联动</div>
+    <div class="lt" style="margin-bottom:8px">👤 ${esc(tr('个人资料与时区联动', 'Profile & Timezone Sync'))}</div>
     <div class="row-wrap" style="margin-bottom:8px">
-      <input class="inp grow" id="profNickInp" value="${esc(prof.nickname || '机主')}" placeholder="称呼"/>
+      <input class="inp grow" id="profNickInp" value="${esc((!prof.nickname || prof.nickname === '机主') ? t('owner_default') : prof.nickname)}" placeholder="${esc(tr('称呼', 'Display Name'))}"/>
       <select class="inp grow" id="profTzSel">
-        ${[['Asia/Shanghai','北京时间 (UTC+8)'],['Asia/Tokyo','东京 (UTC+9)'],['America/New_York','纽约 (美东)'],['Europe/London','伦敦 (英伦)'],['UTC','标准 UTC']].map(([tz, lbl]) =>
-          `<option value="${tz}" ${(prof.timezone || 'Asia/Shanghai') === tz ? 'selected' : ''}>${lbl}</option>`
+        ${[['UTC','UTC'],['America/New_York','New York (EST/EDT)'],['Europe/London','London (GMT/BST)'],['Asia/Tokyo','Tokyo (UTC+9)'],['Asia/Shanghai', tr('北京时间 (UTC+8)', 'Beijing / Singapore (UTC+8)')]].map(([tz, lbl]) =>
+          `<option value="${tz}" ${(prof.timezone || 'Asia/Shanghai') === tz ? 'selected' : ''}>${esc(lbl)}</option>`
         ).join('')}
       </select>
     </div>
     <div id="tzImpactMsg" style="font-size:12px;color:var(--amber);margin-bottom:6px"></div>
-    <button class="btn sm ai" style="width:100%" data-action="save-profile">保存资料并同步自动化时区</button>
+    <button class="btn sm ai" style="width:100%" data-action="save-profile">${esc(tr('保存资料并同步自动化时区', 'Save Profile & Sync Automation Timezone'))}</button>
   </div>
 
   <div class="card" style="padding:10px 13px">
-    <div class="lt" style="margin-bottom:4px">🔒 隐私控制开关</div>
+    <div class="lt" style="margin-bottom:4px">🔒 ${esc(tr('隐私控制开关', 'Sovereign Privacy Controls'))}</div>
     <div class="li">
-      <div><div class="lt" style="font-size:13.2px">允许对话数据用于模型训练</div><div class="ls">默认严格关闭，保障本机隐私安全</div></div>
+      <div><div class="lt" style="font-size:13.2px">${esc(tr('允许对话数据用于模型训练', 'Allow Model Training on Chats'))}</div><div class="ls">${esc(tr('默认严格关闭，保障本机隐私安全', 'Strictly disabled by default for full data sovereignty'))}</div></div>
       <label class="switch"><input type="checkbox" id="privTrain" ${allowTrain ? 'checked' : ''} data-action="save-privacy-toggles"/><i></i></label>
     </div>
     <div class="li">
-      <div><div class="lt" style="font-size:13.2px">最小化匿名诊断统计</div><div class="ls">仅记录本地性能耗时统计</div></div>
+      <div><div class="lt" style="font-size:13.2px">${esc(tr('最小化匿名诊断统计', 'Minimal Local Performance Telemetry'))}</div><div class="ls">${esc(tr('仅记录本地性能耗时统计', 'Records local latency metrics only'))}</div></div>
       <label class="switch"><input type="checkbox" id="privTelemetry" ${allowTelem ? 'checked' : ''} data-action="save-privacy-toggles"/><i></i></label>
     </div>
     <div class="li">
-      <div><div class="lt" style="font-size:13.2px">允许目标与随行主动建议</div><div class="ls">遵循免打扰时段与冷却策略</div></div>
+      <div><div class="lt" style="font-size:13.2px">${esc(tr('允许目标与随行主动建议', 'Proactive Goal & Companion Suggestions'))}</div><div class="ls">${esc(tr('遵循免打扰时段与冷却策略', 'Respects Quiet Hours and cooldown windows'))}</div></div>
       <label class="switch"><input type="checkbox" id="privProactive" ${allowProact ? 'checked' : ''} data-action="save-privacy-toggles"/><i></i></label>
     </div>
   </div>
 
   <div class="card" style="padding:10px 13px">
-    <div class="lt" style="margin-bottom:4px">📱 活跃设备会话</div>
+    <div class="lt" style="margin-bottom:4px">📱 ${esc(tr('活跃设备会话', 'Active Device Sessions'))}</div>
     ${sessions.map((s, idx) => {
       const sid = s.session_id || s.id || ('sess_' + idx);
       const devName = s.device_name || s.device || s.user_agent || sid;
@@ -6059,17 +6170,17 @@ async function renderPrivacyAccountPanel() {
       const isCurrent = !!(s.current || (idx === 0 && !s.revoked && (sid.includes('local') || sid.includes('loopback'))));
       return `<div class="li">
       <div><div class="lt" style="font-size:13.2px">${esc(devName)}</div><div class="ls">${esc(metaLbl)}</div></div>
-      ${s.revoked ? '<span class="tag l0">已下线</span>' : (isCurrent ? '<span class="tag l2">当前设备</span>' : `<button class="btn xs danger" data-action="revoke-session" data-id="${esc(sid)}">下线</button>`)}
+      ${s.revoked ? `<span class="tag l0">${esc(tr('已下线', 'Revoked'))}</span>` : (isCurrent ? `<span class="tag l2">${esc(tr('当前设备', 'Current Device'))}</span>` : `<button class="btn xs danger" data-action="revoke-session" data-id="${esc(sid)}">${esc(tr('下线', 'Revoke'))}</button>`)}
     </div>`;
     }).join('')}
   </div>
 
   <div class="card danger-card" style="padding:12px 13px">
-    <div class="lt" style="margin-bottom:8px">📦 数据全量导出与彻底销毁</div>
+    <div class="lt" style="margin-bottom:8px">📦 ${esc(tr('数据全量导出与彻底销毁', 'Full Data Export & Cryptographic Wipe'))}</div>
     <div class="row-wrap" style="gap:7px">
-      <button class="btn xs sec" data-action="open-onboarding">✨ 偏好设置向导</button>
-      <button class="btn xs ai" data-action="export-all-privacy">📥 导出全量个人数据</button>
-      <button class="btn xs danger-solid" data-action="wipe-account-data">🗑️ 彻底销毁全部数据</button>
+      <button class="btn xs sec" data-action="open-onboarding">✨ ${esc(tr('偏好设置向导', 'Quick Setup'))}</button>
+      <button class="btn xs ai" data-action="export-all-privacy">📥 ${esc(tr('导出全量个人数据', 'Export All JSON'))}</button>
+      <button class="btn xs danger-solid" data-action="wipe-account-data">🗑️ ${esc(tr('彻底销毁全部数据', 'Wipe Workspace'))}</button>
     </div>
   </div>`;
   $('meSubBody').innerHTML = h;
@@ -6097,7 +6208,7 @@ async function openS06ApprovalSheet(approvalId, opts = {}) {
   state.activeApproval = ap;
 
   const risk = ap.risk || ap.risk_level || 'L3';
-  $('s06RiskBadge').textContent = `${risk} 逐次确认`;
+  $('s06RiskBadge').textContent = `${risk} ${tr('逐次确认', 'Per-Action')}`;
   const rawParams = ap.params || ap.normalized_params || ap.proposal || {};
   const paramsPretty = JSON.stringify(rawParams, null, 2);
   const diffText = ap.diff_preview || ap.diff || paramsPretty;
@@ -6109,7 +6220,10 @@ async function openS06ApprovalSheet(approvalId, opts = {}) {
   const paramTo = Array.isArray(rawParams.to) ? rawParams.to.join(', ') : (rawParams.to || '');
   const targetLabel = paramTo || ap.recipient || ap.target || '-';
   const ccLabel = Array.isArray(rawParams.cc) ? rawParams.cc.join(', ') : (rawParams.cc || '');
-  const subjLabel = rawParams.subject || rawParams.title || '';
+  let subjLabel = rawParams.subject || rawParams.title || '';
+  if (!isChineseLang() && subjLabel === '事项告知与沟通') {
+    subjLabel = 'Outbound Action Notification';
+  }
   const bodyLabel = rawParams.body || rawParams.content || rawParams.description || '';
   const estCost = ap.est_cost ?? ap.estimated_cost ?? ap.cost_estimate ?? 0.01;
 
@@ -6117,22 +6231,22 @@ async function openS06ApprovalSheet(approvalId, opts = {}) {
   $('s06Body').innerHTML = `
     <div class="card warn-card" style="padding:11px 13px;margin-bottom:10px">
       <div class="row" style="justify-content:space-between;align-items:center">
-        <b>操作：${esc(toolName)}</b>
-        <span id="s06Countdown" style="font-size:11.8px;font-weight:800;color:var(--amber)">⏱️ 有效 --:--</span>
+        <b>${esc(tr('操作：', 'Action: '))}${esc(toolName)}</b>
+        <span id="s06Countdown" style="font-size:11.8px;font-weight:800;color:var(--amber)">⏱️ ${esc(tr('有效', 'Valid'))} --:--</span>
       </div>
       <div class="ls" style="margin-top:6px;line-height:1.58">
-        执行账号：<b>${esc(acctLabel)}</b> (${esc(ap.connector_id || '连接器')})<br/>
-        接收对象：<b>${esc(targetLabel)}</b>${ccLabel ? `<br/>抄送对象：<b>${esc(ccLabel)}</b>` : ''}${subjLabel ? `<br/>主题名称：<b>${esc(subjLabel)}</b>` : ''}
-        <br/>预估消耗：$${Number(estCost).toFixed(2)}
+        ${esc(tr('执行账号：', 'Account: '))}<b>${esc(acctLabel)}</b> (${esc(ap.connector_id || 'connector')})<br/>
+        ${esc(tr('接收对象：', 'Recipient: '))}<b>${esc(targetLabel)}</b>${ccLabel ? `<br/>${esc(tr('抄送对象：', 'CC: '))}<b>${esc(ccLabel)}</b>` : ''}${subjLabel ? `<br/>${esc(tr('主题名称：', 'Subject: '))}<b>${esc(subjLabel)}</b>` : ''}
+        <br/>${esc(tr('预估消耗：', 'Est. Cost: '))}$${Number(estCost).toFixed(2)}
       </div>
     </div>
     ${bodyLabel ? `<div class="card" style="padding:10px 13px;margin-bottom:10px">
-      <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px">待发送内容预览</div>
+      <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px">${esc(tr('待发送内容预览', 'Outbound Payload Preview'))}</div>
       <div style="font-size:13.2px;line-height:1.58;white-space:pre-wrap;overflow-wrap:anywhere">${esc(bodyLabel)}</div>
     </div>` : ''}
     <details class="fold-box" style="margin-bottom:4px">
       <summary style="min-height:38px;padding:8px 12px;font-size:12px">
-        <span>🔐 查看防篡改签名与原始参数 (修改即失效)</span>
+        <span>🔐 ${esc(tr('查看防篡改签名与原始参数 (修改即失效)', 'Cryptographic Hash & Raw Parameters (Tamper-Evident)'))}</span>
         <span class="fold-arrow">▾</span>
       </summary>
       <div class="fold-body" style="padding:8px 12px 10px">
@@ -6151,7 +6265,7 @@ async function openS06ApprovalSheet(approvalId, opts = {}) {
     const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
     const ss = String(remSec % 60).padStart(2, '0');
     const cd = $('s06Countdown');
-    if (cd) cd.textContent = `⏱️ 有效 ${mm}:${ss}`;
+    if (cd) cd.textContent = `⏱️ ${tr('有效', 'Valid')} ${mm}:${ss}`;
   };
   updateTick();
   if (state.s06Timer) clearInterval(state.s06Timer);
@@ -6273,14 +6387,14 @@ window.onNativeShareReceived = function(rawPayload) {
   }
   state.sharedStaging = data || {};
   const files = state.sharedStaging.files || [];
-  const fname = state.sharedStaging.filename || (files[0] && files[0].filename) || state.sharedStaging.title || '外部分享内容';
+  const fname = state.sharedStaging.filename || (files[0] && files[0].filename) || state.sharedStaging.title || tr('外部分享内容', 'Shared External Content');
   const mime = state.sharedStaging.mimeType || state.sharedStaging.mime || 'text/plain';
   const sharedText = String(state.sharedStaging.text || '');
   const rawBytes = Number(state.sharedStaging.totalBytes || state.sharedStaging.size || 0);
   let size = '';
   if (files.length === 0 && rawBytes === 0 && sharedText.length > 0) {
     const utf8Bytes = window.TextEncoder ? new TextEncoder().encode(sharedText).length : sharedText.length;
-    size = ` · 文本内容 ${sharedText.length} 字符 (${utf8Bytes} B)`;
+    size = tr(` · 文本内容 ${sharedText.length} 字符 (${utf8Bytes} B)`, ` · ${sharedText.length} chars (${utf8Bytes} B)`);
   } else if (state.sharedStaging.totalSizeHuman && state.sharedStaging.totalSizeHuman !== '0 B') {
     size = ` · ${state.sharedStaging.totalSizeHuman}`;
   } else if (rawBytes > 0) {
@@ -6290,9 +6404,9 @@ window.onNativeShareReceived = function(rawPayload) {
 
   $('shareTriageBody').innerHTML = `
     <div class="card hi">
-      <div class="lt">📎 ${esc(fname)} ${files.length > 1 ? `<span class="tag l1">共 ${files.length} 个文件</span>` : ''}</div>
-      <div class="ls">类型: ${esc(mime)}${esc(size)}（已加密暂存，取消立即物理清除且零后台副作用）</div>
-      ${state.sharedStaging.overLimit ? `<div class="ls" style="color:var(--danger);margin-top:4px">⚠️ 文件超过 50MB 安全解析上限</div>` : ''}
+      <div class="lt">📎 ${esc(fname)} ${files.length > 1 ? `<span class="tag l1">${esc(tr(`共 ${files.length} 个文件`, `${files.length} files`))}</span>` : ''}</div>
+      <div class="ls">${esc(tr('类型: ', 'Type: '))}${esc(mime)}${esc(size)} ${esc(tr('（已加密暂存，取消立即物理清除且零后台副作用）', '(Encrypted staging — cancel wipes immediately with zero side effects)'))}</div>
+      ${state.sharedStaging.overLimit ? `<div class="ls" style="color:var(--danger);margin-top:4px">⚠️ ${esc(tr('文件超过 50MB 安全解析上限', 'File exceeds 50MB sandbox limit'))}</div>` : ''}
       ${preview ? `<div class="diff-box" style="margin-top:8px;max-height:140px;overflow-y:auto">${esc(String(preview).slice(0, 600))}</div>` : ''}
     </div>`;
   openSheet('shareTriageSheet');
@@ -6571,38 +6685,87 @@ async function pollEventsCatchup() {
   } catch (_) {}
 }
 
-// ==================== OFFLINE VOICE & INTERRUPTIBLE TTS ====================
+// ==================== OFFLINE VOICE (CONTINUOUS PAUSE-TOLERANT) & INTERRUPTIBLE TTS ====================
+function stopWebSpeechSession() {
+  state.voiceRecordingActive = false;
+  if (window._xlWebSR) {
+    const rec = window._xlWebSR;
+    window._xlWebSR = null;
+    rec.onend = null;
+    try { rec.stop(); } catch (_) {}
+  }
+}
+
 function openVoiceSheet() {
-  $('voiceStateLbl').textContent = '正在聆听，请直接说出您的委托…';
-  $('voiceTranscriptPreview').textContent = '…';
+  state.voiceRecordingActive = true;
+  state.voiceFinalizedText = '';
+  state.voiceInterimText = '';
+  $('voiceStateLbl').textContent = tr(
+    '正在持续聆听（思考停顿不会自动断开，说完请点下方按钮）…',
+    'Listening continuously — take natural pauses, tap below when done…'
+  );
+  $('voiceTranscriptPreview').textContent = tr('请说出您想交代的事项…', 'Speak freely — your transcript will stream here…');
   openSheet('voiceSheet');
   $('btnComposerVoice')?.classList.add('rec');
   const N = getNative();
   if (N && N.startVoiceRecording) {
-    try { N.startVoiceRecording(false, true); return; } catch (_) {}
+    // autoVad = false: never prematurely disconnect mid-thought during speaking pauses!
+    try { N.startVoiceRecording(false, false); return; } catch (_) {}
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SR) {
-    const rec = new SR();
-    rec.lang = state.lang;
-    rec.interimResults = true;
-    rec.onresult = e => {
-      let txt = '';
-      for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
-      $('voiceTranscriptPreview').textContent = txt;
+    const startBrowserSR = () => {
+      if (!state.voiceRecordingActive) return;
+      const rec = new SR();
+      rec.lang = state.lang || 'en-US';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = e => {
+        let newFinal = '';
+        let interim = '';
+        for (let i = e.resultIndex || 0; i < e.results.length; i++) {
+          const seg = e.results[i][0].transcript;
+          if (e.results[i].isFinal) newFinal += seg;
+          else interim += seg;
+        }
+        if (newFinal) {
+          const sep = (state.voiceFinalizedText && !isChineseLang() && !/\s$/.test(state.voiceFinalizedText)) ? ' ' : '';
+          state.voiceFinalizedText += sep + newFinal.trim();
+        }
+        state.voiceInterimText = interim;
+        const combined = [state.voiceFinalizedText, state.voiceInterimText].filter(Boolean).join(isChineseLang() ? '' : ' ').trim();
+        if (combined) $('voiceTranscriptPreview').textContent = combined;
+      };
+      rec.onend = () => {
+        // Automatically resume browser speech recognition across natural pauses while voiceSheet stays open
+        if (state.voiceRecordingActive && $('voiceSheet')?.classList.contains('open')) {
+          setTimeout(() => {
+            if (state.voiceRecordingActive) {
+              try { startBrowserSR(); } catch (_) {}
+            }
+          }, 120);
+        }
+      };
+      rec.onerror = ev => {
+        if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+          state.voiceRecordingActive = false;
+          toast(tr('麦克风权限未开启', 'Microphone permission denied'));
+        }
+      };
+      window._xlWebSR = rec;
+      try { rec.start(); } catch (_) {}
     };
-    window._xlWebSR = rec;
-    rec.start();
+    startBrowserSR();
   }
 }
 window.openVoiceFromAssist = openVoiceSheet;
 
 function cancelVoice() {
+  stopWebSpeechSession();
   $('btnComposerVoice')?.classList.remove('rec');
   closeSheet('voiceSheet');
   const N = getNative();
   if (N && N.cancelVoiceRecording) { try { N.cancelVoiceRecording(); } catch (_) {} }
-  if (window._xlWebSR) { try { window._xlWebSR.abort(); } catch (_) {} }
 }
 
 window.onNativeVoicePartial = txt => { if (txt) $('voiceTranscriptPreview').textContent = txt; };
@@ -6613,15 +6776,42 @@ window.onNativeVoiceVolume = lvl => {
   });
 };
 window.onNativeVoiceResult = (txt, autoSend) => {
+  stopWebSpeechSession();
   $('btnComposerVoice')?.classList.remove('rec');
   closeSheet('voiceSheet');
-  if (!txt || !txt.trim()) return;
+  const clean = String(txt || '').trim();
+  if (!clean) return;
   switchTab('delegate');
-  $('delegateInput').value = txt.trim();
-  if (autoSend !== false) sendDelegateMessage();
+  const inp = $('delegateInput');
+  if (autoSend !== false) {
+    if (inp) inp.value = clean;
+    sendDelegateMessage();
+  } else if (inp) {
+    const prev = inp.value.trim();
+    inp.value = prev ? (prev + (isChineseLang() ? '，' : ' ') + clean) : clean;
+    autoResizeDelegateInput();
+    inp.focus();
+    saveThreadDraft();
+  }
 };
-window.onNativeVoiceState = (_, msg) => { if (msg) $('voiceStateLbl').textContent = msg; };
-window.onNativeVoiceError = err => { $('btnComposerVoice')?.classList.remove('rec'); toast(err || '语音未听清，请重试'); };
+window.onNativeVoiceState = (stCode, msg) => {
+  const lbl = $('voiceStateLbl');
+  if (!lbl) return;
+  if (stCode === 'listening') {
+    lbl.textContent = tr('正在持续聆听（思考停顿不会自动断开，说完请点下方按钮）…', 'Listening continuously — natural pauses will not disconnect…');
+  } else if (stCode === 'recognizing') {
+    lbl.textContent = tr('正在用本机离线语音模型识别…', 'Transcribing on-device with Sherpa-ONNX…');
+  } else if (stCode === 'cancelled') {
+    lbl.textContent = tr('已取消语音输入', 'Voice input cancelled');
+  } else if (msg) {
+    lbl.textContent = msg;
+  }
+};
+window.onNativeVoiceError = err => {
+  stopWebSpeechSession();
+  $('btnComposerVoice')?.classList.remove('rec');
+  toast(err && !isChineseLang() && /太短/.test(err) ? 'Recording too short — please speak again' : (err || tr('语音未听清，请重试', 'Could not hear clearly — please try again')));
+};
 window.onNativeVoiceCancel = cancelVoice;
 
 function speakText(raw) {
@@ -6698,9 +6888,9 @@ async function triggerFileDownload(apiUrl, filenameHint, openAfterSave = false) 
 }
 
 async function openRichArtifactPreview(aid, nameHint) {
-  if (!aid) { toast('未找到对应的文档标识'); return; }
-  $('dialogTitle').textContent = '📄 ' + (nameHint || '文档内容预览');
-  $('dialogBody').innerHTML = `<div class="row" style="justify-content:center;padding:24px"><div class="spin"></div><span>正在解析文档结构与表格数据…</span></div>`;
+  if (!aid) { toast(tr('未找到对应的文档标识', 'Artifact ID not found')); return; }
+  $('dialogTitle').textContent = '📄 ' + (nameHint || tr('文档内容预览', 'Document Preview'));
+  $('dialogBody').innerHTML = `<div class="row" style="justify-content:center;padding:24px"><div class="spin"></div><span>${esc(tr('正在解析文档结构与表格数据…', 'Parsing document structure & workbook tables…'))}</span></div>`;
   openSheet('dialogSheet');
 
   try {
@@ -6716,15 +6906,15 @@ async function openRichArtifactPreview(aid, nameHint) {
       <div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;gap:6px">
         <div class="row-wrap" style="gap:5px">
           <span class="tag l1">${esc(ext)}</span>
-          <span class="tag l2">✓ 结构校验通过</span>
+          <span class="tag l2">✓ ${esc(tr('结构校验通过', 'OpenXML Verified'))}</span>
           ${sizeKB ? `<span class="tag l0">${esc(sizeKB)} · v${a.version || 1}</span>` : ''}
         </div>
         ${a.sha256 ? `<span style="font-size:10.8px;color:var(--muted)">SHA-256: ${esc(a.sha256.slice(0, 12))}…</span>` : ''}
       </div>
       <div class="row-wrap" style="gap:7px;margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid var(--line)">
-        <button class="btn xs ai grow" data-action="download-artifact" data-id="${esc(aid)}" data-name="${esc(fname)}">📥 保存到手机下载</button>
-        <button class="btn xs sec grow" data-action="open-external-artifact" data-id="${esc(aid)}" data-name="${esc(fname)}">↗ 外部应用打开</button>
-        <button class="btn xs sec" data-action="share-artifact" data-id="${esc(aid)}" data-name="${esc(fname)}">📤 分享</button>
+        <button class="btn xs ai grow" data-action="download-artifact" data-id="${esc(aid)}" data-name="${esc(fname)}">📥 ${esc(tr('保存到手机下载', 'Save to Device'))}</button>
+        <button class="btn xs sec grow" data-action="open-external-artifact" data-id="${esc(aid)}" data-name="${esc(fname)}">↗ ${esc(tr('外部应用打开', 'Open Externally'))}</button>
+        <button class="btn xs sec" data-action="share-artifact" data-id="${esc(aid)}" data-name="${esc(fname)}">📤 ${esc(tr('分享', 'Share'))}</button>
       </div>`;
 
     const sheets = Array.isArray(parsed.sheets) ? parsed.sheets : [];
@@ -6738,12 +6928,12 @@ async function openRichArtifactPreview(aid, nameHint) {
         if (headers.length && rows.length && JSON.stringify(rows[0]) === JSON.stringify(headers)) {
           rows = rows.slice(1);
         }
-        bodyHTML += `<div style="font-size:12.6px;font-weight:800;margin:${idx > 0 ? '12px' : '2px'} 0 5px;color:var(--accent2)">📊 工作表 ${idx + 1}：${esc(sh.name || ('Sheet' + (idx + 1)))} <span style="font-weight:500;color:var(--muted);font-size:11.2px">(${rows.length} 行数据)</span></div>`;
+        bodyHTML += `<div style="font-size:12.6px;font-weight:800;margin:${idx > 0 ? '12px' : '2px'} 0 5px;color:var(--accent2)">📊 ${esc(tr(`工作表 ${idx + 1}：`, `Sheet ${idx + 1}: `))}${esc(sh.name || ('Sheet' + (idx + 1)))} <span style="font-weight:500;color:var(--muted);font-size:11.2px">(${rows.length} ${esc(tr('行数据', 'rows'))})</span></div>`;
         bodyHTML += `<div class="prev-tbl-wrap"><table class="prev-tbl">`;
         if (headers.length) {
           bodyHTML += `<thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>`;
         }
-        bodyHTML += `<tbody>${rows.length ? rows.map(row => `<tr>${(row || []).map(cell => `<td>${esc(String(cell ?? ''))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${Math.max(1, headers.length)}">（无数据行）</td></tr>`}</tbody></table></div>`;
+        bodyHTML += `<tbody>${rows.length ? rows.map(row => `<tr>${(row || []).map(cell => `<td>${esc(String(cell ?? ''))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${Math.max(1, headers.length)}">${esc(tr('（无数据行）', '(No rows)'))}</td></tr>`}</tbody></table></div>`;
       });
     } else if (sections.length > 0) {
       const mergedParas = [];
@@ -7079,13 +7269,14 @@ document.addEventListener('click', async e => {
           }
         };
         try {
-          await apiStreamSSE('/api/article/interpret?stream=1', {
+          await apiStreamSSE(`/api/article/interpret?stream=1&lang=${encodeURIComponent(state.lang || 'en-US')}`, {
             url: it.url || '',
             title: it.title || '',
             original_title: it.original_title || '',
             source: it.source || '',
             summary: it.summary || '',
-            published_at: it.published_at || ''
+            published_at: it.published_at || '',
+            lang: state.lang || 'en-US'
           }, (ev, payload) => {
             if (ev === 'stage') {
               const stEl = $(stageId);
@@ -8146,8 +8337,8 @@ document.addEventListener('click', async e => {
       if (fold) fold.open = true;
       if ($('mdlProbeMsg')) {
         $('mdlProbeMsg').textContent = preset.deployMode === 'stepx_local'
-          ? '✓ 已切换为 StepX 本机免密通道 (:18792)，点击「保存配置」即可生效'
-          : `✓ 已自动填入「${preset.label}」接口地址与推荐模型 (${preset.model})，请粘贴 API Key 后点保存配置`;
+          ? tr('✓ 已切换为本机内置通道 (:18792)，点击「保存配置」即可生效', '✓ Switched to On-Device Relay (:18792) — tap Save Config to apply')
+          : tr(`✓ 已自动填入「${preset.label}」接口地址与推荐模型 (${preset.model})，请粘贴 API Key 后点保存配置`, `✓ Pre-filled ${preset.label} endpoint & ${preset.model} — paste your API Key and tap Save Config`);
       }
       if (preset.deployMode === 'byok' && $('mdlKeyInp')) {
         $('mdlKeyInp').focus();
@@ -8311,10 +8502,15 @@ document.addEventListener('click', async e => {
     case 'finish-voice': {
       const auto = btn.dataset.autosend === '1';
       const N = getNative();
-      if (N && N.stopVoiceRecording) N.stopVoiceRecording(auto);
-      else {
-        const txt = $('voiceTranscriptPreview')?.textContent || '';
-        window.onNativeVoiceResult(txt === '…' ? '' : txt, auto);
+      if (N && N.stopVoiceRecording) {
+        N.stopVoiceRecording(auto);
+      } else {
+        const combined = [state.voiceFinalizedText, state.voiceInterimText].filter(Boolean).join(isChineseLang() ? '' : ' ').trim();
+        const rawPreview = ($('voiceTranscriptPreview')?.textContent || '').trim();
+        const isPlaceholder = rawPreview === '…' || rawPreview.startsWith('请说出') || rawPreview.startsWith('Speak freely');
+        const txt = combined || (isPlaceholder ? '' : rawPreview);
+        stopWebSpeechSession();
+        window.onNativeVoiceResult(txt, auto);
       }
       break;
     }

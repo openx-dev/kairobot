@@ -1,4 +1,8 @@
-# KairoBot — 开源国际化主权个人 AI Agent 操作系统
+<p align="center">
+  <img src="./docs/logo.svg" width="108" height="108" alt="KairoBot Logo" />
+</p>
+
+<h1 align="center">KairoBot — 开源国际化主权个人 AI Agent 操作系统</h1>
 
 <p align="center">
   <b>可托付 · 可审计 · 端云协同 · 原生八国多语言 · 零第三方 Go 依赖的个人 AI 智能体平台</b><br/>
@@ -36,7 +40,23 @@
 
 ---
 
-## 二、30 秒快速启动
+## 二、国际化实机界面预览（`1200×2670` 原生高清）
+
+| 全球热点与 AI 解读 (`Discover`) | 异步智能托付 (`Chat`) | 快捷工具箱 (`＋`) | `L3` 密码学审批单 (`S06`) |
+| :---: | :---: | :---: | :---: |
+| ![Discover](./docs/screenshots/01_today_hub.png) | ![Chat](./docs/screenshots/02_delegate_slim.png) | ![Toolbox](./docs/screenshots/03_delegate_toolbox.png) | ![Approval](./docs/screenshots/04_s06_approval.png) |
+
+| 持久化任务流 (`Tasks`) | 跨时区定时追踪 | `Me` 主权与模型中心 | 记忆主权与候选审核 |
+| :---: | :---: | :---: | :---: |
+| ![Tasks](./docs/screenshots/05_tasks_runs.png) | ![Automations](./docs/screenshots/06_tasks_automations.png) | ![Me](./docs/screenshots/07_me_sovereignty.png) | ![Memory](./docs/screenshots/08_memory_panel.png) |
+
+| 模型网关、BYOK 与预算 | `.DOCX` 报告核验预览 | `.XLSX` 表格核验预览 | 连接器与 `L0–L4` 策略 |
+| :---: | :---: | :---: | :---: |
+| ![Models](./docs/screenshots/09_models_byok_ledger.png) | ![DOCX](./docs/screenshots/10_docx_rich_preview.png) | ![XLSX](./docs/screenshots/11_xlsx_table_preview.png) | ![Connectors](./docs/screenshots/12_connectors_catalog.png) |
+
+---
+
+## 三、30 秒快速启动
 
 ### 1. 桌面端直接运行（macOS / Linux / Windows）
 ```bash

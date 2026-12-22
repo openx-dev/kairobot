@@ -41,9 +41,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class SherpaVoiceEngine {
     private static final String TAG = "XiaolingASRV7";
     public static final int SAMPLE_RATE = 16000;
-    private static final int MAX_SECONDS = 90;
+    private static final int MAX_SECONDS = 120;
     private static final int SEGMENT_COMMIT_SECONDS = 12;
-    private static final long PREVIEW_INTERVAL_MS = 850L;
+    private static final long PREVIEW_INTERVAL_MS = 700L;
+    // Dual-threshold speech hysteresis + generous 5.5s silence tolerance when autoVad is explicitly requested
+    private static final double SPEECH_ONSET_RMS = 0.012;
+    private static final double SPEECH_HOLD_RMS = 0.0065;
+    private static final int AUTO_VAD_SILENCE_FRAMES = 55; // 5.5s at 100ms/frame — never cuts off mid-thought pauses
 
     public interface Listener {
         void onState(String state, String message);
@@ -271,10 +275,12 @@ public class SherpaVoiceEngine {
                 int level = (int) Math.min(100, Math.round(Math.pow(rms * 14.0, 0.72) * 100));
                 session.listener.onVolume(level);
 
-                if (rms > 0.014) {
+                boolean inSpeechHold = speechSeen && silenceFrames < 6;
+                double activeThreshold = inSpeechHold ? SPEECH_HOLD_RMS : SPEECH_ONSET_RMS;
+                if (rms > activeThreshold) {
                     speechFrames++;
                     silenceFrames = 0;
-                    if (speechFrames >= 3) speechSeen = true;
+                    if (speechFrames >= 2) speechSeen = true;
                 } else if (speechSeen) {
                     silenceFrames++;
                 }
@@ -283,13 +289,13 @@ public class SherpaVoiceEngine {
                 int tailStart = session.committedSampleOffset;
                 int tailLen = totalSamples - tailStart;
 
-                // Offload 850ms streaming Paraformer preview & 12s segment accumulation to partialExec
+                // Offload 700ms streaming Paraformer preview & natural pause segment accumulation to partialExec
                 if (speechSeen && isReady() && (now - lastPartialMs >= PREVIEW_INTERVAL_MS) && tailLen >= SAMPLE_RATE / 2) {
                     if (partialBusy.compareAndSet(false, true)) {
                         lastPartialMs = now;
                         final int snapStart = tailStart;
                         final int snapEnd = totalSamples;
-                        final boolean pauseBoundary = (silenceFrames >= 5 && tailLen >= SAMPLE_RATE * 6);
+                        final boolean pauseBoundary = (silenceFrames >= 8 && tailLen >= SAMPLE_RATE * 4);
                         final float[] tailSlice = Arrays.copyOfRange(allSamples, snapStart, snapEnd);
                         lastPreviewFuture = partialExec.submit(() -> {
                             try {
@@ -345,7 +351,7 @@ public class SherpaVoiceEngine {
                     }
                 }
 
-                if (session.autoVad && speechSeen && silenceFrames >= 16 && totalSamples >= SAMPLE_RATE) {
+                if (session.autoVad && speechSeen && silenceFrames >= AUTO_VAD_SILENCE_FRAMES && totalSamples >= SAMPLE_RATE * 2) {
                     session.active = false;
                     break;
                 }

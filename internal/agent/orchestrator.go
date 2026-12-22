@@ -228,8 +228,14 @@ func clonePulseItems(in []store.TrackedFeedItem) []store.TrackedFeedItem {
 }
 
 func (o *Orchestrator) GlobalPulse(ctx context.Context, topic, scope string, page, limit int) ([]store.TrackedFeedItem, knowledge.TrackerSpec) {
+	lang := i18n.FromContext(ctx)
+	isZH := lang == i18n.LangZHCN || lang == i18n.LangZHTW
 	if strings.TrimSpace(topic) == "" {
-		topic = "全球与国内科技前沿"
+		if isZH {
+			topic = "全球与国内科技前沿"
+		} else {
+			topic = "latest global AI and technology breakthroughs"
+		}
 	}
 	if page < 1 {
 		page = 1
@@ -237,7 +243,7 @@ func (o *Orchestrator) GlobalPulse(ctx context.Context, topic, scope string, pag
 	if limit <= 0 {
 		limit = 24
 	}
-	cacheKey := fmt.Sprintf("%s|%s|%d|%d", strings.ToLower(strings.TrimSpace(topic)), strings.ToLower(strings.TrimSpace(scope)), page, limit)
+	cacheKey := fmt.Sprintf("%s|%s|%s|%d|%d", lang, strings.ToLower(strings.TrimSpace(topic)), strings.ToLower(strings.TrimSpace(scope)), page, limit)
 	o.pulseMu.RLock()
 	if cached, ok := o.pulseCache[cacheKey]; ok && len(cached.items) > 0 && time.Since(cached.cachedAt) < 3*time.Minute {
 		cp := clonePulseItems(cached.items)
@@ -267,11 +273,13 @@ func (o *Orchestrator) GlobalPulse(ctx context.Context, topic, scope string, pag
 	}
 
 	llmCfg := o.store.GetLLMConfig()
-	// Bound foreground batch translation to 1.8s so cold GlobalPulse always returns in <6s;
-	// finish any remaining translations asynchronously into transCache & pulseCache!
-	transCtx, cancelTrans := context.WithTimeout(ctx, 1800*time.Millisecond)
-	items = o.intel.TranslateFeedItemsToZH(transCtx, items, llmCfg)
-	cancelTrans()
+	if isZH {
+		// Bound foreground batch translation to 1.8s so cold GlobalPulse always returns in <6s;
+		// finish any remaining translations asynchronously into transCache & pulseCache!
+		transCtx, cancelTrans := context.WithTimeout(ctx, 1800*time.Millisecond)
+		items = o.intel.TranslateFeedItemsToZH(transCtx, items, llmCfg)
+		cancelTrans()
+	}
 
 	if len(items) > 0 {
 		o.pulseMu.Lock()
@@ -282,28 +290,30 @@ func (o *Orchestrator) GlobalPulse(ctx context.Context, topic, scope string, pag
 		}
 		o.pulseMu.Unlock()
 
-		needsBgTrans := false
-		for _, it := range items {
-			if it.Lang == "en" && (it.Title == it.OriginalTitle || knowledge.IsMostlyEnglish(it.Title)) {
-				needsBgTrans = true
-				break
-			}
-		}
-		if needsBgTrans {
-			bgCopy := clonePulseItems(items)
-			bgSpec := spec
-			go func() {
-				bgCtx, bgCancel := context.WithTimeout(context.Background(), 20*time.Second)
-				defer bgCancel()
-				translated := o.intel.TranslateFeedItemsToZH(bgCtx, bgCopy, llmCfg)
-				o.pulseMu.Lock()
-				o.pulseCache[cacheKey] = pulseCacheEntry{
-					items:    clonePulseItems(translated),
-					spec:     bgSpec,
-					cachedAt: time.Now(),
+		if isZH {
+			needsBgTrans := false
+			for _, it := range items {
+				if it.Lang == "en" && (it.Title == it.OriginalTitle || knowledge.IsMostlyEnglish(it.Title)) {
+					needsBgTrans = true
+					break
 				}
-				o.pulseMu.Unlock()
-			}()
+			}
+			if needsBgTrans {
+				bgCopy := clonePulseItems(items)
+				bgSpec := spec
+				go func() {
+					bgCtx, bgCancel := context.WithTimeout(context.Background(), 20*time.Second)
+					defer bgCancel()
+					translated := o.intel.TranslateFeedItemsToZH(bgCtx, bgCopy, llmCfg)
+					o.pulseMu.Lock()
+					o.pulseCache[cacheKey] = pulseCacheEntry{
+						items:    clonePulseItems(translated),
+						spec:     bgSpec,
+						cachedAt: time.Now(),
+					}
+					o.pulseMu.Unlock()
+				}()
+			}
 		}
 	}
 	return items, spec

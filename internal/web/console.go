@@ -620,6 +620,30 @@ func (c *Console) handleArticleInterpret(w http.ResponseWriter, r *http.Request)
 		writeJSON(w, r, http.StatusBadRequest, map[string]any{"error": err.Error()})
 		return
 	}
+	lang := strings.TrimSpace(req.Lang)
+	if lang == "" {
+		lang = i18n.FromRequest(r)
+	}
+	lang = i18n.Normalize(lang)
+	req.Lang = lang
+	ctx := i18n.WithContext(r.Context(), lang)
+	isZH := lang == i18n.LangZHCN || lang == i18n.LangZHTW
+	stageFetch := "Reading full source & cross-referencing global signals…"
+	stageThink := "🧠 Synthesizing core signals & strategic impact…"
+	if lang == i18n.LangZHTW {
+		stageFetch = "正在抓取原文並交叉比對全球+本地背景信源…"
+		stageThink = "🧠 正在深度推演核心本質與產業影響…"
+	} else if isZH {
+		stageFetch = "正在抓取原文并交叉比对全球+国内背景信源…"
+		stageThink = "🧠 正在深度推演核心本质与产业影响…"
+	} else if lang == i18n.LangJA {
+		stageFetch = "原文を取得し、グローバル情報源と照合しています…"
+		stageThink = "🧠 本質的シグナルと産業への影響を分析中…"
+	} else if lang == i18n.LangKO {
+		stageFetch = "원문을 수집하고 글로벌 배경 소스와 교차 검증 중…"
+		stageThink = "🧠 핵심 시그널과 산업 파급력을 심층 분석 중…"
+	}
+
 	wantStream := r.URL.Query().Get("stream") == "1" || strings.Contains(r.Header.Get("Accept"), "text/event-stream")
 	flusher, ok := w.(http.Flusher)
 	if wantStream && ok {
@@ -635,12 +659,12 @@ func (c *Console) handleArticleInterpret(w http.ResponseWriter, r *http.Request)
 			_, _ = fmt.Fprintf(w, "event: %s\ndata: %s\n\n", ev, string(raw))
 			flusher.Flush()
 		}
-		sendEv("stage", "正在抓取原文并交叉比对全球+国内背景信源…")
+		sendEv("stage", stageFetch)
 		sentThinkStage := false
-		res, err := c.orchestrator.StreamInterpretNews(r.Context(), req, func(rDelta, cDelta string) {
+		res, err := c.orchestrator.StreamInterpretNews(ctx, req, func(rDelta, cDelta string) {
 			if rDelta != "" && !sentThinkStage {
 				sentThinkStage = true
-				sendEv("stage", "🧠 正在深度推演核心本质与产业影响…")
+				sendEv("stage", stageThink)
 			}
 			if cDelta != "" {
 				sendEv("content_delta", cDelta)
@@ -654,7 +678,7 @@ func (c *Console) handleArticleInterpret(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	res, err := c.orchestrator.StreamInterpretNews(r.Context(), req, nil)
+	res, err := c.orchestrator.StreamInterpretNews(ctx, req, nil)
 	if err != nil {
 		writeJSON(w, r, http.StatusInternalServerError, map[string]any{"error": err.Error()})
 		return

@@ -453,18 +453,35 @@ func extractEmailComposeFields(text string) (fromHint string, recipient string, 
 					subject = truncateForStep(strings.TrimRight(core, "。！!？? "), 24)
 				}
 				cleanCore := strings.TrimRight(core, "。！! ")
-				body = fmt.Sprintf("您好，\n\n%s。\n\n祝好！", cleanCore)
+				if hasCJK(trimmed) {
+					body = fmt.Sprintf("您好，\n\n%s。\n\n祝好！", cleanCore)
+				} else {
+					body = fmt.Sprintf("Hi,\n\n%s.\n\nBest regards,", cleanCore)
+				}
 			}
 		}
 	}
 
 	if subject == "" {
-		subject = "事项告知与沟通"
+		if hasCJK(trimmed) {
+			subject = "事项告知与沟通"
+		} else {
+			subject = "Outbound Action Notification"
+		}
 	}
 	if body == "" {
 		body = trimmed
 	}
 	return fromHint, recipient, subject, body
+}
+
+func hasCJK(s string) bool {
+	for _, r := range s {
+		if (r >= 0x4E00 && r <= 0x9FFF) || (r >= 0x3040 && r <= 0x30FF) || (r >= 0xAC00 && r <= 0xD7AF) {
+			return true
+		}
+	}
+	return false
 }
 
 // IsExplanatoryOrConnectorMetaQA detects informational / mechanism-explanation / connector-status questions

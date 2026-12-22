@@ -499,8 +499,8 @@ func (c *Client) GitHubSearch(ctx context.Context, queryEN string, max int) ([]I
 	if q == "" {
 		q = "llm agent"
 	}
-	u := fmt.Sprintf("https://api.github.com/search/repositories?q=%s+stars:>50&sort=updated&order=desc&per_page=%d",
-		url.QueryEscape(q), max)
+	u := fmt.Sprintf("https://api.github.com/search/repositories?q=%s+stars:>300+archived:false&sort=updated&order=desc&per_page=%d",
+		url.QueryEscape(q), max+6)
 	rctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 	body, err := c.get(rctx, u, map[string]string{"Accept": "application/vnd.github+json"})
@@ -522,7 +522,16 @@ func (c *Client) GitHubSearch(ctx context.Context, queryEN string, max int) ([]I
 	}
 	var out []Item
 	for _, r := range res.Items {
-		if r.FullName == "" {
+		if r.FullName == "" || strings.TrimSpace(r.Description) == "" {
+			continue
+		}
+		lowerHay := strings.ToLower(r.FullName + " " + r.Description)
+		if strings.Contains(lowerHay, "cirosantilli") ||
+			strings.Contains(lowerHay, "dictatorship") ||
+			strings.Contains(lowerHay, "小粉红") ||
+			strings.Contains(lowerHay, "casino") ||
+			strings.Contains(lowerHay, "crack") ||
+			strings.Contains(lowerHay, "free-vpn") {
 			continue
 		}
 		lang := r.Language
@@ -538,6 +547,9 @@ func (c *Client) GitHubSearch(ctx context.Context, queryEN string, max int) ([]I
 			Snippet: truncate(r.Description, 180),
 			Date:    formatFeedTime(r.PushedAt),
 		})
+		if len(out) >= max {
+			break
+		}
 	}
 	return out, nil
 }

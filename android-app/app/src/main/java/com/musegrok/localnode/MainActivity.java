@@ -2233,7 +2233,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void startVoiceInput() {
-            mainHandler.post(() -> startSherpaRecordingInternal(false, true));
+            mainHandler.post(() -> startSherpaRecordingInternal(false, false));
         }
 
         @JavascriptInterface

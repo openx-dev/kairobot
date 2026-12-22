@@ -132,7 +132,22 @@ func EffectiveReplyLang(userMsg string, uiLang string) string {
 		return LangZHCN
 	}
 	if hasLatin && (base == LangZHCN || base == LangZHTW || base == LangJA || base == LangKO) {
-		return LangEN
+		// Only override an explicit CJK App language setting to English when the user writes a full
+		// multi-word Latin sentence (>= 4 words), not merely a product/model/ticker name like "GPT-5" or "OpenAI".
+		latinWords := 0
+		inWord := false
+		for _, r := range userMsg {
+			isAlpha := (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z')
+			if isAlpha && !inWord {
+				inWord = true
+				latinWords++
+			} else if !isAlpha {
+				inWord = false
+			}
+		}
+		if latinWords >= 4 {
+			return LangEN
+		}
 	}
 	return base
 }

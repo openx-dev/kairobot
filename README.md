@@ -1,4 +1,8 @@
-# KairoBot — Open-Source Sovereign Personal AI Agent OS
+<p align="center">
+  <img src="./docs/logo.svg" width="108" height="108" alt="KairoBot Logo" />
+</p>
+
+<h1 align="center">KairoBot — Open-Source Sovereign Personal AI Agent OS</h1>
 
 <p align="center">
   <b>Delegable · Auditable · On-Device + Cloud Hybrid · Multilingual · Zero Third-Party Go Dependencies</b><br/>
@@ -41,15 +45,19 @@ Most AI assistants remain trapped in a **blocking single-turn chat box**: when a
 
 ---
 
-## Live Screenshots (`1200×2670` Mobile & Responsive Web)
+## Live International Screenshots (`1200×2670` Mobile & Responsive Web)
 
-| Today Hub (`Today`) | Async Delegation (`Delegate`) | Composer Toolbox (`＋`) | `L3` Cryptographic Approval (`S06`) |
+| Discover & Global AI Analysis (`Discover`) | Async Delegation (`Chat`) | Composer Toolbox (`＋`) | `L3` Cryptographic Approval (`S06`) |
 | :---: | :---: | :---: | :---: |
-| ![Today](./docs/screenshots/01_today_hub.png) | ![Delegate](./docs/screenshots/02_delegate_slim.png) | ![Toolbox](./docs/screenshots/03_delegate_toolbox.png) | ![Approval](./docs/screenshots/04_s06_approval.png) |
+| ![Discover](./docs/screenshots/01_today_hub.png) | ![Chat](./docs/screenshots/02_delegate_slim.png) | ![Toolbox](./docs/screenshots/03_delegate_toolbox.png) | ![Approval](./docs/screenshots/04_s06_approval.png) |
 
-| Durable Runs (`Tasks`) | Timezone Automations | Memory Sovereignty | Model Router & Budget Ledger |
+| Durable Runs (`Tasks`) | Timezone Automations | `Me` Sovereignty & Model Hub | Memory Sovereignty |
 | :---: | :---: | :---: | :---: |
-| ![Tasks](./docs/screenshots/05_tasks_runs.png) | ![Automations](./docs/screenshots/06_tasks_automations.png) | ![Memory](./docs/screenshots/08_memory_panel.png) | ![Models](./docs/screenshots/09_models_byok_ledger.png) |
+| ![Tasks](./docs/screenshots/05_tasks_runs.png) | ![Automations](./docs/screenshots/06_tasks_automations.png) | ![Me](./docs/screenshots/07_me_sovereignty.png) | ![Memory](./docs/screenshots/08_memory_panel.png) |
+
+| Model Router, BYOK & Budget | Verified `.DOCX` Report Preview | Verified `.XLSX` Sheet Preview | Connectors & `L0–L4` Policy |
+| :---: | :---: | :---: | :---: |
+| ![Models](./docs/screenshots/09_models_byok_ledger.png) | ![DOCX](./docs/screenshots/10_docx_rich_preview.png) | ![XLSX](./docs/screenshots/11_xlsx_table_preview.png) | ![Connectors](./docs/screenshots/12_connectors_catalog.png) |
 
 ---
 

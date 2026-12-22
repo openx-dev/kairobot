@@ -66,6 +66,12 @@ func TestEffectiveReplyLangAndDirective(t *testing.T) {
 	if got := EffectiveReplyLang("¿Quién eres y qué puedes hacer?", LangES); got != LangES {
 		t.Fatalf("expected es-ES, got %q", got)
 	}
+	if got := EffectiveReplyLang("OpenAI GPT-5", LangZHCN); got != LangZHCN {
+		t.Fatalf("expected short technical entity to preserve zh-CN UI lang, got %q", got)
+	}
+	if got := EffectiveReplyLang("Please summarize global AI breakthroughs in detail", LangZHCN); got != LangEN {
+		t.Fatalf("expected full English sentence to reply in en-US, got %q", got)
+	}
 
 	dir := PromptDirective(LangDE)
 	if !strings.Contains(dir, BrandName) || !strings.Contains(dir, "German") {

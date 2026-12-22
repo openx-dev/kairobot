@@ -570,28 +570,60 @@ const pwaManifestJSON = `{
 }
 `
 
-const pwaIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+const pwaIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
   <defs>
-    <linearGradient id="xlBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="52%" stop-color="#1e1b4b"/>
-      <stop offset="100%" stop-color="#0e7490"/>
+    <linearGradient id="kbBg" x1="36" y1="24" x2="476" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070C1A"/>
+      <stop offset="52%" stop-color="#0E1834"/>
+      <stop offset="100%" stop-color="#15264E"/>
     </linearGradient>
-    <linearGradient id="xlOrb" x1="15%" y1="10%" x2="85%" y2="90%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="50%" stop-color="#818cf8"/>
-      <stop offset="100%" stop-color="#c084fc"/>
+    <radialGradient id="kbGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(276 236) rotate(42) scale(238)">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#6366F1" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#070C1A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="kbRim" x1="40" y1="32" x2="472" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.52"/>
+      <stop offset="48%" stop-color="#818CF8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="kbOrbit" x1="104" y1="98" x2="404" y2="414" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="52%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="kbPillar" x1="184" y1="146" x2="184" y2="366" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="kbWingTop" x1="218" y1="252" x2="346" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="kbWingBot" x1="218" y1="260" x2="348" y2="364" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="kbSpark" x1="364" y1="226" x2="420" y2="286" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#xlBg)"/>
-  <circle cx="256" cy="256" r="144" fill="none" stroke="url(#xlOrb)" stroke-width="22" opacity="0.92"/>
-  <path d="M256 138 L283 229 L374 256 L283 283 L256 374 L229 283 L138 256 L229 229 Z" fill="url(#xlOrb)"/>
-  <circle cx="352" cy="160" r="18" fill="#38bdf8"/>
+  <rect width="512" height="512" rx="116" fill="url(#kbBg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#kbGlow)"/>
+  <rect x="6" y="6" width="500" height="500" rx="112" stroke="url(#kbRim)" stroke-width="4"/>
+  <circle cx="252" cy="256" r="176" stroke="#38BDF8" stroke-opacity="0.11" stroke-width="2" stroke-dasharray="6 10"/>
+  <path d="M 378 159 A 158 158 0 1 0 378 353" stroke="url(#kbOrbit)" stroke-width="20" stroke-linecap="round"/>
+  <rect x="162" y="148" width="42" height="216" rx="15" fill="url(#kbPillar)"/>
+  <path d="M 218 242 L 306 153 C 311 148 318 148 325 148 H 344 C 352 148 356 157 350 163 L 263 251 C 258 256 250 256 244 256 H 224 C 216 256 212 248 218 242 Z" fill="url(#kbWingTop)"/>
+  <path d="M 244 256 C 250 256 258 256 263 261 L 350 349 C 356 355 352 364 344 364 H 325 C 318 364 311 364 306 359 L 218 270 C 212 264 216 256 224 256 H 244 Z" fill="url(#kbWingBot)"/>
+  <path d="M 392 220 C 394.5 241 403 249.5 424 252 C 403 254.5 394.5 263 392 284 C 389.5 263 381 254.5 360 252 C 381 249.5 389.5 241 392 220 Z" fill="url(#kbSpark)"/>
 </svg>
 `
 
 // Network-first pass-through Service Worker: never intercepts or caches /api/*, SSE streams, or MCP endpoints.
-const pwaServiceWorkerJS = `const CACHE_NAME = 'kairobot-shell-v8.1';
+const pwaServiceWorkerJS = `const CACHE_NAME = 'kairobot-shell-v8.2';
 const SHELL_ASSETS = ['/', '/manifest.json', '/icon.svg', '/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -647,31 +679,64 @@ func getAppleTouchIconPNG() []byte {
 	appleIconOnce.Do(func() {
 		const sz = 180
 		img := image.NewNRGBA(image.Rect(0, 0, sz, sz))
-		cx, cy := float64(sz)/2.0, float64(sz)/2.0
+		cx, cy := 88.5, 90.0
+		segDist := func(px, py, ax, ay, bx, by float64) float64 {
+			vx, vy := bx-ax, by-ay
+			wx, wy := px-ax, py-ay
+			l2 := vx*vx + vy*vy
+			t := 0.0
+			if l2 > 0 {
+				t = (wx*vx + wy*vy) / l2
+				if t < 0 {
+					t = 0
+				} else if t > 1 {
+					t = 1
+				}
+			}
+			dx, dy := px-(ax+t*vx), py-(ay+t*vy)
+			return math.Hypot(dx, dy)
+		}
 		for y := 0; y < sz; y++ {
 			for x := 0; x < sz; x++ {
-				tx := float64(x) / float64(sz-1)
-				ty := float64(y) / float64(sz-1)
+				fx, fy := float64(x), float64(y)
+				tx := fx / float64(sz-1)
+				ty := fy / float64(sz-1)
 				t := (tx + ty) * 0.5
-				r := uint8(15 + t*20)
-				g := uint8(23 + t*55)
-				b := uint8(46 + t*110)
+				r := uint8(7 + t*15)
+				g := uint8(12 + t*26)
+				b := uint8(26 + t*52)
 
-				dx := float64(x) - cx
-				dy := float64(y) - cy
+				dx := fx - cx
+				dy := fy - cy
 				dist := math.Hypot(dx, dy)
+				ang := math.Atan2(dy, dx) // -pi..pi, 0 is right
 
-				// Outer glowing ring
-				if math.Abs(dist-52.0) < 6.5 {
+				// Kairos 270-degree Chronos orbital arc (open on right aperture -38..+38 deg)
+				if math.Abs(dist-55.5) < 3.6 && math.Abs(ang) > 0.66 {
+					r, g, b = 56, 189, 248
+					if ty > 0.55 {
+						r, g, b = 45, 212, 191
+					} else if tx > 0.45 && ty < 0.45 {
+						r, g, b = 129, 140, 248
+					}
+				}
+				// Sculpted K left platinum pillar
+				if fx >= 57.0 && fx <= 72.0 && fy >= 52.0 && fy <= 128.0 {
+					r, g, b = 248, 250, 252
+				}
+				// Upper faceted prism wing
+				if segDist(fx, fy, 79.0, 88.0, 116.0, 55.0) <= 6.8 {
 					r, g, b = 96, 165, 250
 				}
-				// Four-point star emblem in center
-				star := math.Pow(math.Abs(dx)/44.0, 0.65) + math.Pow(math.Abs(dy)/44.0, 0.65)
-				if star <= 1.0 {
-					r, g, b = 129, 140, 248
-					if star <= 0.55 {
-						r, g, b = 224, 242, 254
-					}
+				// Lower faceted prism wing
+				if segDist(fx, fy, 79.0, 92.0, 116.0, 125.0) <= 6.8 {
+					r, g, b = 45, 212, 191
+				}
+				// Decisive Kairos 4-point spark at right aperture (138, 90)
+				sdx := math.Abs(fx-138.0) / 11.5
+				sdy := math.Abs(fy-90.0) / 11.5
+				if math.Pow(sdx, 0.58)+math.Pow(sdy, 0.58) <= 1.0 {
+					r, g, b = 224, 242, 254
 				}
 				img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: 255})
 			}

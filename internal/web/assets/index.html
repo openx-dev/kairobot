@@ -2973,6 +2973,7 @@ function setAppLanguage(nextLang, showToast = true) {
   state.lang = normalizeLangCode(nextLang);
   localStorage.setItem('kairo_lang', state.lang);
   localStorage.setItem('xl_v7_lang', state.lang);
+  state.pulseInterpretCache = {};
   state.inlinePulseLoaded = false;
   state.inlinePulseItems = [];
   applyAppearance();
@@ -3622,6 +3623,31 @@ function renderTodayActiveRuns(runs, activeJourney) {
 }
 
 // Inline Live Global & Domestic Hot News Feed inside Discover (#v-today) with Instant SWR Cache
+function pulseItemCacheKey(it, idx) {
+  if (!it) return 'pulse_' + idx;
+  return String(it.url || it.original_title || it.title || ('pulse_' + idx)).trim();
+}
+
+function renderSavedPulseInterpretHTML(entry, stageId) {
+  if (!entry) return { display: 'none', html: '' };
+  if (entry.status === 'error') {
+    return {
+      display: 'block',
+      html: `<div class="ls" style="color:var(--danger)">⚠️ ${esc(entry.error || tr('解读失败，请点击重试', 'Analysis failed — tap to retry'))}</div>`
+    };
+  }
+  const isLive = entry.status === 'streaming';
+  const mdText = entry.markdown || '';
+  const spinStyle = mdText ? 'display:none;gap:8px' : 'gap:8px';
+  const mdStyle = mdText ? 'font-size:13px;display:block' : 'font-size:13px;display:none';
+  const rendered = mdText ? renderMD(stabilizeStreamingMarkdown(mdText, isLive)) : '';
+  const innerMD = mdText ? (isLive ? appendInlineStreamCursor(rendered) : rendered) : '';
+  return {
+    display: 'block',
+    html: `<div class="row" data-role="pulse-spin" style="${spinStyle}"><div class="spin"></div><span class="ls" id="${esc(stageId)}">${esc(entry.stageText || tr('正在阅读原文并提炼核心看点…', 'Reading article & generating AI analysis…'))}</span></div><div class="md" data-role="pulse-md" style="${mdStyle}">${innerMD}</div>`
+  };
+}
+
 function renderInlinePulseCards() {
   const box = $('todayInlinePulseList');
   if (!box) return;
@@ -3630,11 +3656,14 @@ function renderInlinePulseCards() {
     box.innerHTML = `<div class="card" style="padding:13px"><div class="ls" style="text-align:center">${esc(tr('暂未获取到热点快讯，点击右上角「刷新」重试', 'No headlines right now — tap Refresh to retry'))}</div></div>`;
     return;
   }
+  const cacheMap = state.pulseInterpretCache || {};
   const visible = state.inlinePulseExpanded ? items.slice(0, 12) : items.slice(0, 4);
   let html = visible.map((it, idx) => {
     const regBadge = (it.region === 'global' || it.lang === 'en')
       ? `<span class="tag l1">${esc(tr('国际', 'Global'))}</span>`
       : `<span class="tag l2">${esc(tr('国内', 'CN'))}</span>`;
+    const itemKey = pulseItemCacheKey(it, idx);
+    const saved = renderSavedPulseInterpretHTML(cacheMap['inline::' + itemKey], 'inlinePulseStage_' + idx);
     return `<div class="card" style="padding:11px 13px;margin-bottom:9px">
       <div class="row" style="justify-content:space-between;align-items:center;gap:6px">
         <span class="ls" style="margin:0;font-weight:700">${esc(it.source || 'News')}${it.published_at ? ' · ' + esc(it.published_at) : ''}</span>
@@ -3648,7 +3677,7 @@ function renderInlinePulseCards() {
         <button class="btn xs ai" data-action="interpret-inline-pulse" data-idx="${idx}">✨ ${esc(tr('AI 解读', 'AI Analysis'))}</button>
         <button class="btn xs sec" data-action="chat-inline-pulse" data-idx="${idx}">💬 ${esc(tr('展开聊聊', 'Discuss'))}</button>
       </div>
-      <div id="inlinePulseAiBox_${idx}" style="display:none;margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line-hi)"></div>
+      <div id="inlinePulseAiBox_${idx}" data-pulse-slot="${esc('inline::' + itemKey)}" style="display:${saved.display};margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line-hi)">${saved.html}</div>
     </div>`;
   }).join('');
   if (items.length > 4) {
@@ -6697,6 +6726,7 @@ function stopWebSpeechSession() {
 }
 
 function openVoiceSheet() {
+  stopWebSpeechSession();
   state.voiceRecordingActive = true;
   state.voiceFinalizedText = '';
   state.voiceInterimText = '';
@@ -7233,54 +7263,116 @@ document.addEventListener('click', async e => {
       const listRef = isInline ? state.inlinePulseItems : state.pulseItems;
       const it = listRef && listRef[idx];
       if (!it) break;
-      const box = $(isInline ? ('inlinePulseAiBox_' + idx) : ('pulseAiBox_' + idx));
-      if (!box) break;
+      const boxId = isInline ? ('inlinePulseAiBox_' + idx) : ('pulseAiBox_' + idx);
+      const slotKey = (isInline ? 'inline::' : 'sheet::') + pulseItemCacheKey(it, idx);
+      state.pulseInterpretCache = state.pulseInterpretCache || {};
       const stageId = (isInline ? 'inlinePulseStage_' : 'pulseStage_') + idx;
-      box.style.display = 'block';
-      box.innerHTML = `<div class="row" data-role="pulse-spin" style="gap:8px"><div class="spin"></div><span class="ls" id="${stageId}">${esc(tr('正在阅读原文并提炼核心看点…', 'Reading article & generating AI analysis…'))}</span></div><div class="md" data-role="pulse-md" style="font-size:13px;display:none"></div>`;
-      const spinRow = box.querySelector('[data-role="pulse-spin"]');
-      const mdNode = box.querySelector('[data-role="pulse-md"]');
+      const initStage = tr('正在阅读原文并提炼核心看点…', 'Reading article & generating AI analysis…');
+      state.pulseInterpretCache[slotKey] = {
+        status: 'streaming',
+        stageText: initStage,
+        markdown: '',
+        error: ''
+      };
+
+      const resolveLiveBox = () => {
+        const bySlot = Array.from(document.querySelectorAll('[data-pulse-slot]')).find(el => el.dataset.pulseSlot === slotKey);
+        if (bySlot) return bySlot;
+        return $(boxId);
+      };
+
+      const ensureBoxStructure = targetBox => {
+        if (!targetBox) return { spinRow: null, mdNode: null };
+        targetBox.style.display = 'block';
+        if (!targetBox.querySelector('[data-role="pulse-md"]')) {
+          targetBox.innerHTML = `<div class="row" data-role="pulse-spin" style="gap:8px"><div class="spin"></div><span class="ls" id="${stageId}">${esc(state.pulseInterpretCache[slotKey]?.stageText || initStage)}</span></div><div class="md" data-role="pulse-md" style="font-size:13px;display:none"></div>`;
+        }
+        return {
+          spinRow: targetBox.querySelector('[data-role="pulse-spin"]'),
+          mdNode: targetBox.querySelector('[data-role="pulse-md"]')
+        };
+      };
+
+      const firstBox = resolveLiveBox();
+      if (!firstBox) break;
+      firstBox.dataset.pulseSlot = slotKey;
+      firstBox.innerHTML = '';
+      ensureBoxStructure(firstBox);
+
       await withBtnBusy(btn, tr('解读中…', 'Analyzing…'), async () => {
         let mdAcc = '';
         let rafId = 0;
         let lastFlush = 0;
         let timerId = null;
+        let streamFinished = false;
+        let gotDone = false;
+
+        const cancelPendingFrames = () => {
+          if (timerId) {
+            clearTimeout(timerId);
+            timerId = null;
+          }
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        };
+
         const paintMD = (isDone, finalOverride) => {
-          if (timerId) { clearTimeout(timerId); timerId = null; }
-          rafId = 0;
+          cancelPendingFrames();
+          if (streamFinished && !isDone) return;
+          if (isDone) streamFinished = true;
           lastFlush = Date.now();
           const textToShow = finalOverride || mdAcc;
+          state.pulseInterpretCache[slotKey] = {
+            status: isDone ? 'done' : 'streaming',
+            stageText: state.pulseInterpretCache[slotKey]?.stageText || initStage,
+            markdown: textToShow,
+            error: ''
+          };
+          const liveBox = resolveLiveBox();
+          const { spinRow, mdNode } = ensureBoxStructure(liveBox);
           if (!mdNode) return;
-          if (spinRow && textToShow) spinRow.style.display = 'none';
+          if (spinRow && (textToShow || isDone)) spinRow.style.display = 'none';
           mdNode.style.display = 'block';
           const rendered = renderMD(stabilizeStreamingMarkdown(textToShow, !isDone));
           mdNode.innerHTML = !isDone ? appendInlineStreamCursor(rendered) : rendered;
         };
+
         const schedulePaint = () => {
-          if (rafId || timerId) return;
+          if (streamFinished || rafId || timerId) return;
           const dt = Date.now() - lastFlush;
           if (dt >= 32) {
             rafId = requestAnimationFrame(() => paintMD(false));
           } else {
             timerId = setTimeout(() => {
               timerId = null;
-              rafId = requestAnimationFrame(() => paintMD(false));
+              if (!streamFinished) {
+                rafId = requestAnimationFrame(() => paintMD(false));
+              }
             }, Math.max(8, 32 - dt));
           }
         };
+
+        const activeLang = normalizeLangCode(state.lang || localStorage.getItem('kairo_lang') || 'en-US');
         try {
-          await apiStreamSSE(`/api/article/interpret?stream=1&lang=${encodeURIComponent(state.lang || 'en-US')}`, {
+          await apiStreamSSE(`/api/article/interpret?stream=1&lang=${encodeURIComponent(activeLang)}`, {
             url: it.url || '',
             title: it.title || '',
             original_title: it.original_title || '',
             source: it.source || '',
             summary: it.summary || '',
             published_at: it.published_at || '',
-            lang: state.lang || 'en-US'
+            lang: activeLang
           }, (ev, payload) => {
             if (ev === 'stage') {
-              const stEl = $(stageId);
-              if (stEl) stEl.textContent = typeof payload === 'string' ? payload : (payload?.label || '');
+              const lbl = typeof payload === 'string' ? payload : (payload?.label || '');
+              if (lbl && state.pulseInterpretCache[slotKey]) {
+                state.pulseInterpretCache[slotKey].stageText = lbl;
+              }
+              const liveBox = resolveLiveBox();
+              const stEl = (liveBox && liveBox.querySelector('#' + stageId)) || $(stageId);
+              if (stEl && lbl) stEl.textContent = lbl;
             } else if (ev === 'content_delta') {
               const chunk = typeof payload === 'string' ? payload : (payload?.delta || '');
               if (chunk) {
@@ -7288,15 +7380,40 @@ document.addEventListener('click', async e => {
                 schedulePaint();
               }
             } else if (ev === 'done') {
+              gotDone = true;
               const finalMD = (payload && (payload.analysis_markdown || payload.markdown || payload.summary)) || mdAcc;
               paintMD(true, finalMD || tr('已完成深度解读。', 'Analysis complete.'));
             } else if (ev === 'error') {
-              throw new Error((payload && payload.error) || '解读失败');
+              throw new Error((payload && payload.error) || tr('解读失败，请重试', 'Analysis failed — please retry'));
             }
           });
+          if (!gotDone) {
+            if (mdAcc.trim()) {
+              paintMD(true, mdAcc);
+            } else {
+              throw new Error(tr('解读连接已中断，请点击重试', 'Analysis stream interrupted — tap to retry'));
+            }
+          }
         } catch (err) {
-          if (timerId) clearTimeout(timerId);
-          box.innerHTML = `<div class="ls" style="color:var(--danger)">⚠️ ${esc(err.message)}</div>`;
+          cancelPendingFrames();
+          streamFinished = true;
+          state.pulseInterpretCache[slotKey] = {
+            status: 'error',
+            stageText: '',
+            markdown: '',
+            error: err.message
+          };
+          const liveBox = resolveLiveBox();
+          if (liveBox) {
+            liveBox.style.display = 'block';
+            liveBox.innerHTML = `<div class="ls" style="color:var(--danger)">⚠️ ${esc(err.message)}</div>`;
+          }
+        } finally {
+          cancelPendingFrames();
+          const liveBox = resolveLiveBox();
+          if (liveBox && streamFinished) {
+            liveBox.querySelectorAll('i.stream-cursor').forEach(c => c.remove());
+          }
         }
       });
       break;
@@ -8783,7 +8900,7 @@ async function openAndLoadPulseSheet(topic, scope, openNow) {
         <button class="btn xs ai" data-action="interpret-pulse-item" data-idx="${idx}">✨ ${esc(tr('AI 深度解读', 'AI Deep Analysis'))}</button>
         <button class="btn xs sec" data-action="delegate-pulse-item" data-idx="${idx}">💬 ${esc(tr('转入交代深挖', 'Delegate Deep Dive'))}</button>
       </div>
-      <div id="pulseAiBox_${idx}" style="display:none;margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line-hi)"></div>
+      <div id="pulseAiBox_${idx}" data-pulse-slot="${esc('sheet::' + pulseItemCacheKey(it, idx))}" style="display:none;margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line-hi)"></div>
     </div>`;
   }).join('') : `<div class="empty">${esc(tr('当前主题暂无快讯，请尝试更换关键词检索', 'No live items found — try another topic'))}</div>`;
 

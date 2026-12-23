@@ -30,6 +30,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * V7.0 On-Device Neural Speech Recognition Engine (Sherpa-ONNX + Paraformer-zh-en-int8).
@@ -44,10 +45,13 @@ public class SherpaVoiceEngine {
     private static final int MAX_SECONDS = 120;
     private static final int SEGMENT_COMMIT_SECONDS = 12;
     private static final long PREVIEW_INTERVAL_MS = 700L;
-    // Dual-threshold speech hysteresis + generous 5.5s silence tolerance when autoVad is explicitly requested
-    private static final double SPEECH_ONSET_RMS = 0.012;
-    private static final double SPEECH_HOLD_RMS = 0.0065;
-    private static final int AUTO_VAD_SILENCE_FRAMES = 55; // 5.5s at 100ms/frame — never cuts off mid-thought pauses
+    // Adaptive DC-centered speech VAD + strict silence isolation (eliminates Paraformer CIF noise hallucinations)
+    private static final double MIN_SPEECH_ONSET_RMS = 0.016;
+    private static final double MIN_SPEECH_HOLD_RMS = 0.0095;
+    private static final double MIN_SPEECH_ONSET_PEAK = 0.042;
+    private static final int PREROLL_FRAMES = 3;            // 300ms pre-roll ring buffer preserves leading consonants
+    private static final int UTTERANCE_END_SILENCE = 7;     // 700ms quiet after speech finalizes utterance & enters zero-decode idle
+    private static final int AUTO_VAD_SILENCE_FRAMES = 55;  // 5.5s at 100ms/frame — only when autoVad is explicitly requested
 
     public interface Listener {
         void onState(String state, String message);
@@ -66,7 +70,7 @@ public class SherpaVoiceEngine {
 
         final Object segmentLock = new Object();
         final List<String> committedSegments = new ArrayList<>();
-        volatile int committedSampleOffset = 0;
+        final AtomicInteger utteranceEpoch = new AtomicInteger(0);
 
         RecordingSession(boolean autoSend, boolean autoVad, Listener listener) {
             this.autoSend = autoSend;
@@ -244,105 +248,245 @@ public class SherpaVoiceEngine {
     }
 
     private void captureLoop(final RecordingSession session, final AudioRecord rec) {
-        final int maxSamples = SAMPLE_RATE * MAX_SECONDS;
+        final int frameSamples = 1600; // 100ms PCM frame at 16kHz
+        final int maxTotalFrames = MAX_SECONDS * 10;
         final int commitWinSamples = SAMPLE_RATE * SEGMENT_COMMIT_SECONDS;
-        final float[] allSamples = new float[maxSamples];
-        int totalSamples = 0;
-        short[] chunk = new short[1600]; // 100ms PCM frame at 16kHz
-        Future<?> lastPreviewFuture = null;
+        final float[] utteranceBuf = new float[commitWinSamples + SAMPLE_RATE * 4];
+        int utteranceLen = 0;
+
+        final float[][] preRollRing = new float[PREROLL_FRAMES][frameSamples];
+        final int[] preRollLens = new int[PREROLL_FRAMES];
+        int preRollWriteIdx = 0;
+        int preRollFilled = 0;
+
+        short[] chunk = new short[frameSamples];
+        float[] centeredFrame = new float[frameSamples];
 
         long lastPartialMs = System.currentTimeMillis();
-        boolean speechSeen = false;
-        int silenceFrames = 0;
-        int speechFrames = 0;
+        double noiseFloorRms = 0.0045;
+        boolean noiseCalibrated = false;
+
+        boolean inUtterance = false;
+        boolean anySpeechSeen = false;
+        int onsetSpeechFrames = 0;
+        int utteranceSpeechFrames = 0;
+        int utteranceSilenceFrames = 0;
+        int idleSilenceFrames = 0;
+        int totalCapturedFrames = 0;
+        int totalVoicedFrames = 0;
+        double utterancePeakRms = 0.0;
+
+        float[] uncommitedTailAtStop = null;
+        int uncommitedTailSpeechFrames = 0;
+        double uncommitedTailPeakRms = 0.0;
+        double finalOnsetThreshold = MIN_SPEECH_ONSET_RMS;
 
         try {
             rec.startRecording();
-            while (session.active && recording.get() && totalSamples < maxSamples) {
+            while (session.active && recording.get() && totalCapturedFrames < maxTotalFrames) {
                 int n = rec.read(chunk, 0, chunk.length);
                 if (n <= 0) continue;
+                totalCapturedFrames++;
 
-                double sumSq = 0;
-                int copyCount = Math.min(n, maxSamples - totalSamples);
-                for (int i = 0; i < copyCount; i++) {
-                    float f = chunk[i] / 32768.0f;
-                    allSamples[totalSamples + i] = f;
-                    sumSq += (double) f * f;
+                // 1. Remove microphone DC bias before computing acoustic RMS & peak amplitude
+                double sum = 0.0;
+                for (int i = 0; i < n; i++) {
+                    float raw = chunk[i] / 32768.0f;
+                    centeredFrame[i] = raw;
+                    sum += raw;
                 }
-                totalSamples += copyCount;
+                float mean = (float) (sum / n);
+                double sumSq = 0.0;
+                float peakAbs = 0.0f;
+                for (int i = 0; i < n; i++) {
+                    float v = centeredFrame[i] - mean;
+                    centeredFrame[i] = v;
+                    sumSq += (double) v * v;
+                    float av = Math.abs(v);
+                    if (av > peakAbs) peakAbs = av;
+                }
+                double rms = Math.sqrt(sumSq / n);
 
-                double rms = Math.sqrt(sumSq / copyCount);
-                int level = (int) Math.min(100, Math.round(Math.pow(rms * 14.0, 0.72) * 100));
-                session.listener.onVolume(level);
-
-                boolean inSpeechHold = speechSeen && silenceFrames < 6;
-                double activeThreshold = inSpeechHold ? SPEECH_HOLD_RMS : SPEECH_ONSET_RMS;
-                if (rms > activeThreshold) {
-                    speechFrames++;
-                    silenceFrames = 0;
-                    if (speechFrames >= 2) speechSeen = true;
-                } else if (speechSeen) {
-                    silenceFrames++;
+                if (!noiseCalibrated) {
+                    noiseFloorRms = Math.max(0.0020, Math.min(0.0150, rms));
+                    noiseCalibrated = true;
                 }
 
+                double onsetThreshold = Math.max(MIN_SPEECH_ONSET_RMS, noiseFloorRms * 3.2);
+                double holdThreshold = Math.max(MIN_SPEECH_HOLD_RMS, noiseFloorRms * 1.9);
+                double onsetPeak = Math.max(MIN_SPEECH_ONSET_PEAK, onsetThreshold * 2.2);
+                finalOnsetThreshold = onsetThreshold;
+
+                int uiLevel;
+                if (!inUtterance && rms < onsetThreshold) {
+                    uiLevel = (int) Math.min(12, Math.round((rms / onsetThreshold) * 10));
+                } else {
+                    uiLevel = (int) Math.min(100, Math.round(Math.pow(rms * 14.0, 0.72) * 100));
+                }
+                session.listener.onVolume(uiLevel);
+
+                if (!inUtterance) {
+                    // IDLE_SILENCE state: NEVER append dead silence to ASR buffer & NEVER run Paraformer!
+                    boolean isOnsetCandidate = (rms >= onsetThreshold && peakAbs >= onsetPeak);
+                    if (isOnsetCandidate) {
+                        onsetSpeechFrames++;
+                        idleSilenceFrames = 0;
+                    } else {
+                        onsetSpeechFrames = 0;
+                        if (anySpeechSeen) {
+                            idleSilenceFrames++;
+                        }
+                        if (rms < onsetThreshold * 0.85) {
+                            noiseFloorRms = Math.max(0.0020, Math.min(0.0180, 0.92 * noiseFloorRms + 0.08 * rms));
+                        }
+                    }
+
+                    // Push current 100ms frame into 300ms circular pre-roll buffer
+                    System.arraycopy(centeredFrame, 0, preRollRing[preRollWriteIdx], 0, n);
+                    preRollLens[preRollWriteIdx] = n;
+                    preRollWriteIdx = (preRollWriteIdx + 1) % PREROLL_FRAMES;
+                    if (preRollFilled < PREROLL_FRAMES) preRollFilled++;
+
+                    if (onsetSpeechFrames >= 2) {
+                        // Confirmed real human voice onset! Flush 300ms pre-roll into fresh utterance buffer
+                        inUtterance = true;
+                        anySpeechSeen = true;
+                        utteranceLen = 0;
+                        int startSlot = (preRollWriteIdx - preRollFilled + PREROLL_FRAMES) % PREROLL_FRAMES;
+                        for (int k = 0; k < preRollFilled; k++) {
+                            int slot = (startSlot + k) % PREROLL_FRAMES;
+                            int slen = preRollLens[slot];
+                            if (utteranceLen + slen <= utteranceBuf.length) {
+                                System.arraycopy(preRollRing[slot], 0, utteranceBuf, utteranceLen, slen);
+                                utteranceLen += slen;
+                            }
+                        }
+                        preRollFilled = 0;
+                        utteranceSpeechFrames = onsetSpeechFrames;
+                        totalVoicedFrames += onsetSpeechFrames;
+                        utteranceSilenceFrames = 0;
+                        idleSilenceFrames = 0;
+                        utterancePeakRms = rms;
+                        onsetSpeechFrames = 0;
+                    } else if (session.autoVad && anySpeechSeen && idleSilenceFrames >= AUTO_VAD_SILENCE_FRAMES) {
+                        session.active = false;
+                        break;
+                    }
+                    continue;
+                }
+
+                // IN_UTTERANCE state: actively capturing spoken phrase
+                int copyCount = Math.min(n, utteranceBuf.length - utteranceLen);
+                if (copyCount > 0) {
+                    System.arraycopy(centeredFrame, 0, utteranceBuf, utteranceLen, copyCount);
+                    utteranceLen += copyCount;
+                }
+
+                if (rms >= holdThreshold) {
+                    utteranceSpeechFrames++;
+                    totalVoicedFrames++;
+                    utteranceSilenceFrames = 0;
+                    if (rms > utterancePeakRms) utterancePeakRms = rms;
+                } else {
+                    utteranceSilenceFrames++;
+                }
+
+                // Case A: User paused speaking (>= 700ms silence) -> commit completed phrase ONCE and enter zero-decode silence!
+                if (utteranceSilenceFrames >= UTTERANCE_END_SILENCE) {
+                    // Trim excess trailing dead silence (keep ~200ms natural syllable decay)
+                    int trimSamples = Math.max(0, (utteranceSilenceFrames - 2) * frameSamples);
+                    int validLen = Math.max(0, utteranceLen - trimSamples);
+                    final int spFramesSnap = utteranceSpeechFrames;
+                    final double peakRmsSnap = utterancePeakRms;
+                    final double onsetSnap = onsetThreshold;
+                    final int commitEpoch = session.utteranceEpoch.incrementAndGet();
+
+                    if (spFramesSnap >= 3 && validLen >= SAMPLE_RATE / 3) {
+                        final float[] phraseAudio = Arrays.copyOf(utteranceBuf, validLen);
+                        partialExec.submit(() -> {
+                            if (session.cancelled) return;
+                            String rawSeg = formatTranscript(decodeSamples(phraseAudio));
+                            String cleanSeg = sanitizeDecodedSegment(rawSeg, spFramesSnap, peakRmsSnap, onsetSnap);
+                            if (!cleanSeg.isEmpty()) {
+                                synchronized (session.segmentLock) {
+                                    session.committedSegments.add(cleanSeg);
+                                }
+                                String full = session.joinWithTail("");
+                                if (!full.isEmpty() && session.active && !session.cancelled
+                                        && session.utteranceEpoch.get() == commitEpoch) {
+                                    session.listener.onPartial(full);
+                                }
+                            }
+                        });
+                    }
+
+                    inUtterance = false;
+                    utteranceLen = 0;
+                    utteranceSpeechFrames = 0;
+                    idleSilenceFrames = utteranceSilenceFrames;
+                    utteranceSilenceFrames = 0;
+                    utterancePeakRms = 0.0;
+                    preRollFilled = 0;
+                    continue;
+                }
+
+                // Case B: Continuous non-stop monologue reached 12s window -> commit 12s chunk cleanly
+                if (utteranceLen >= commitWinSamples) {
+                    final float[] fullChunk12s = Arrays.copyOf(utteranceBuf, commitWinSamples);
+                    int leftover = utteranceLen - commitWinSamples;
+                    if (leftover > 0) {
+                        System.arraycopy(utteranceBuf, commitWinSamples, utteranceBuf, 0, leftover);
+                    }
+                    utteranceLen = leftover;
+                    final int spFramesSnap = utteranceSpeechFrames;
+                    final double peakRmsSnap = utterancePeakRms;
+                    final double onsetSnap = onsetThreshold;
+                    utteranceSpeechFrames = Math.max(2, leftover / frameSamples);
+                    final int commitEpoch = session.utteranceEpoch.incrementAndGet();
+
+                    partialExec.submit(() -> {
+                        if (session.cancelled) return;
+                        String rawSeg = formatTranscript(decodeSamples(fullChunk12s));
+                        String cleanSeg = sanitizeDecodedSegment(rawSeg, spFramesSnap, peakRmsSnap, onsetSnap);
+                        if (!cleanSeg.isEmpty()) {
+                            synchronized (session.segmentLock) {
+                                session.committedSegments.add(cleanSeg);
+                            }
+                            String full = session.joinWithTail("");
+                            if (!full.isEmpty() && session.active && !session.cancelled
+                                    && session.utteranceEpoch.get() == commitEpoch) {
+                                session.listener.onPartial(full);
+                            }
+                        }
+                    });
+                    lastPartialMs = System.currentTimeMillis();
+                    continue;
+                }
+
+                // Case C: Live 700ms streaming preview ONLY while actively speaking (never during silence!)
                 long now = System.currentTimeMillis();
-                int tailStart = session.committedSampleOffset;
-                int tailLen = totalSamples - tailStart;
-
-                // Offload 700ms streaming Paraformer preview & natural pause segment accumulation to partialExec
-                if (speechSeen && isReady() && (now - lastPartialMs >= PREVIEW_INTERVAL_MS) && tailLen >= SAMPLE_RATE / 2) {
+                if (utteranceSilenceFrames <= 3 && isReady()
+                        && (now - lastPartialMs >= PREVIEW_INTERVAL_MS)
+                        && utteranceLen >= SAMPLE_RATE / 2
+                        && utteranceSpeechFrames >= 3) {
                     if (partialBusy.compareAndSet(false, true)) {
                         lastPartialMs = now;
-                        final int snapStart = tailStart;
-                        final int snapEnd = totalSamples;
-                        final boolean pauseBoundary = (silenceFrames >= 8 && tailLen >= SAMPLE_RATE * 4);
-                        final float[] tailSlice = Arrays.copyOfRange(allSamples, snapStart, snapEnd);
-                        lastPreviewFuture = partialExec.submit(() -> {
+                        final int previewEpoch = session.utteranceEpoch.get();
+                        final float[] activeSlice = Arrays.copyOf(utteranceBuf, utteranceLen);
+                        final int spFramesSnap = utteranceSpeechFrames;
+                        final double peakRmsSnap = utterancePeakRms;
+                        final double onsetSnap = onsetThreshold;
+                        partialExec.submit(() -> {
                             try {
-                                if (session.cancelled) return;
-                                if (tailSlice.length >= commitWinSamples || pauseBoundary) {
-                                    // Commit 12-second chunks (or natural pause >= 6s) into accumulated segments
-                                    int localOffset = 0;
-                                    while (tailSlice.length - localOffset >= commitWinSamples) {
-                                        float[] seg = Arrays.copyOfRange(tailSlice, localOffset, localOffset + commitWinSamples);
-                                        String segTxt = formatTranscript(decodeSamples(seg));
-                                        synchronized (session.segmentLock) {
-                                            if (session.committedSampleOffset == snapStart + localOffset) {
-                                                if (!segTxt.isEmpty()) {
-                                                    session.committedSegments.add(segTxt);
-                                                }
-                                                session.committedSampleOffset = snapStart + localOffset + commitWinSamples;
-                                            }
-                                        }
-                                        localOffset += commitWinSamples;
-                                    }
-                                    if (pauseBoundary && localOffset == 0) {
-                                        String segTxt = formatTranscript(decodeSamples(tailSlice));
-                                        synchronized (session.segmentLock) {
-                                            if (session.committedSampleOffset == snapStart) {
-                                                if (!segTxt.isEmpty()) {
-                                                    session.committedSegments.add(segTxt);
-                                                }
-                                                session.committedSampleOffset = snapEnd;
-                                            }
-                                        }
-                                        localOffset = tailSlice.length;
-                                    }
-                                    String remTxt = "";
-                                    if (localOffset < tailSlice.length) {
-                                        float[] rem = Arrays.copyOfRange(tailSlice, localOffset, tailSlice.length);
-                                        remTxt = formatTranscript(decodeSamples(rem));
-                                    }
-                                    String fullPartial = session.joinWithTail(remTxt);
-                                    if (!fullPartial.isEmpty() && session.active && !session.cancelled) {
-                                        session.listener.onPartial(fullPartial);
-                                    }
-                                } else {
-                                    String tailTxt = formatTranscript(decodeSamples(tailSlice));
-                                    String fullPartial = session.joinWithTail(tailTxt);
-                                    if (!fullPartial.isEmpty() && session.active && !session.cancelled) {
-                                        session.listener.onPartial(fullPartial);
-                                    }
+                                if (session.cancelled || !session.active || session.utteranceEpoch.get() != previewEpoch) {
+                                    return;
+                                }
+                                String rawTail = formatTranscript(decodeSamples(activeSlice));
+                                String cleanTail = sanitizeDecodedSegment(rawTail, spFramesSnap, peakRmsSnap, onsetSnap);
+                                if (session.utteranceEpoch.get() != previewEpoch) return;
+                                String fullPartial = session.joinWithTail(cleanTail);
+                                if (!fullPartial.isEmpty() && session.active && !session.cancelled) {
+                                    session.listener.onPartial(fullPartial);
                                 }
                             } finally {
                                 partialBusy.set(false);
@@ -350,11 +494,13 @@ public class SherpaVoiceEngine {
                         });
                     }
                 }
+            }
 
-                if (session.autoVad && speechSeen && silenceFrames >= AUTO_VAD_SILENCE_FRAMES && totalSamples >= SAMPLE_RATE * 2) {
-                    session.active = false;
-                    break;
-                }
+            if (inUtterance && utteranceLen >= SAMPLE_RATE / 4 && utteranceSpeechFrames >= 2) {
+                uncommitedTailAtStop = Arrays.copyOf(utteranceBuf, utteranceLen);
+                uncommitedTailSpeechFrames = utteranceSpeechFrames;
+                uncommitedTailPeakRms = utterancePeakRms;
+                session.utteranceEpoch.incrementAndGet();
             }
         } catch (Throwable t) {
             Log.e(TAG, "AudioRecord loop error", t);
@@ -374,20 +520,12 @@ public class SherpaVoiceEngine {
             session.listener.onState("cancelled", "已取消语音输入");
             return;
         }
-        if (totalSamples < SAMPLE_RATE / 4) {
-            session.listener.onError("说话时间太短啦，请再说一次");
+        if (!anySpeechSeen || totalVoicedFrames < 2) {
+            session.listener.onError("未检测到清晰说话声，请靠近麦克风重试");
             return;
         }
 
         session.listener.onState("recognizing", "正在用本机语音模型识别…");
-
-        // Wait briefly for any in-flight partial segment commit so committedSampleOffset is up-to-date
-        if (lastPreviewFuture != null) {
-            try {
-                lastPreviewFuture.get(1500, TimeUnit.MILLISECONDS);
-            } catch (Exception ignored) {
-            }
-        }
 
         int waited = 0;
         while (!isReady() && initError == null && waited < 40) {
@@ -404,23 +542,43 @@ public class SherpaVoiceEngine {
             return;
         }
 
-        int finalTailStart = session.committedSampleOffset;
+        // Drain FIFO single-thread partialExec so every prior paused phrase commit is complete in exact order
+        try {
+            Future<?> drainBarrier = partialExec.submit(() -> {});
+            drainBarrier.get(4000, TimeUnit.MILLISECONDS);
+        } catch (Exception ignored) {
+        }
+
         String tailText = "";
-        if (finalTailStart < totalSamples) {
-            float[] remaining = Arrays.copyOfRange(allSamples, finalTailStart, totalSamples);
-            tailText = decodeLongUtterance(remaining);
+        if (uncommitedTailAtStop != null && uncommitedTailAtStop.length > 0) {
+            String rawTail = formatTranscript(decodeLongUtterance(uncommitedTailAtStop));
+            tailText = sanitizeDecodedSegment(rawTail, uncommitedTailSpeechFrames, uncommitedTailPeakRms, finalOnsetThreshold);
         }
         String recognized = session.joinWithTail(tailText);
-        if (recognized.isEmpty() && finalTailStart > 0) {
-            // Fallback full-window pass if VAD split produced empty tail
-            recognized = formatTranscript(decodeLongUtterance(Arrays.copyOf(allSamples, totalSamples)));
-        }
 
         if (recognized.isEmpty()) {
             session.listener.onError("未听清说话内容，请靠近麦克风重试");
         } else {
             session.listener.onFinal(recognized, session.autoSend);
         }
+    }
+
+    /**
+     * Filters single-syllable Paraformer CIF breath/bump artifacts when acoustic speech duration/energy is weak,
+     * while preserving 100% of genuine spoken phrases.
+     */
+    private static String sanitizeDecodedSegment(String seg, int speechFrames, double peakRms, double onsetRms) {
+        if (seg == null) return "";
+        String trimmed = seg.trim();
+        if (trimmed.isEmpty()) return "";
+        String bare = trimmed.replaceAll("[\\s,.!?，。！？、…·~～-]+", "");
+        if (bare.isEmpty()) return "";
+        if (speechFrames <= 4 && peakRms < onsetRms * 1.65 && bare.length() == 1) {
+            if ("嗯啊呃哦噢唉唔哼呐呵".indexOf(bare.charAt(0)) >= 0) {
+                return "";
+            }
+        }
+        return trimmed;
     }
 
     /**

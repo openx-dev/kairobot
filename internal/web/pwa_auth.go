@@ -76,7 +76,11 @@ var (
 
 func isStepXBuiltinGatewayReachable() bool {
 	stepxProbeMu.Lock()
-	if !stepxProbeCheckedAt.IsZero() && time.Since(stepxProbeCheckedAt) < 30*time.Second {
+	ttl := 15 * time.Second
+	if !stepxProbeReachable {
+		ttl = 2 * time.Second
+	}
+	if !stepxProbeCheckedAt.IsZero() && time.Since(stepxProbeCheckedAt) < ttl {
 		val := stepxProbeReachable
 		stepxProbeMu.Unlock()
 		return val
@@ -84,10 +88,16 @@ func isStepXBuiltinGatewayReachable() bool {
 	addr := stepxProbeAddr
 	stepxProbeMu.Unlock()
 
-	conn, err := net.DialTimeout("tcp", addr, 120*time.Millisecond)
+	conn, err := net.DialTimeout("tcp", addr, 150*time.Millisecond)
 	ok := err == nil
 	if conn != nil {
 		_ = conn.Close()
+	}
+	if !ok && addr == "127.0.0.1:18792" && strings.TrimSpace(os.Getenv("MUSEGROK_ANDROID_ID")) != "" {
+		if c2, err2 := net.DialTimeout("tcp", "127.0.0.1:18789", 150*time.Millisecond); err2 == nil {
+			ok = true
+			_ = c2.Close()
+		}
 	}
 
 	stepxProbeMu.Lock()

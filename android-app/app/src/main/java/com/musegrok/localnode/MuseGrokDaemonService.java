@@ -22,6 +22,7 @@ import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -157,12 +158,14 @@ public class MuseGrokDaemonService extends Service {
         startForegroundCompat(lastKnownActiveRuns);
         if (isRemoteCloudMode(this)) {
             running = false;
+            OnDeviceAgentBusRelay.stop();
             cancelAllLocalSchedules(this);
             stopForeground(true);
             stopSelf();
             return;
         }
         running = true;
+        OnDeviceAgentBusRelay.ensureStarted(this);
 
         importExternalBootstrapIfPresent(this);
         schedulePeriodicJob(this);
@@ -180,11 +183,13 @@ public class MuseGrokDaemonService extends Service {
         startForegroundCompat(lastKnownActiveRuns);
         if (isRemoteCloudMode(this)) {
             running = false;
+            OnDeviceAgentBusRelay.stop();
             cancelAllLocalSchedules(this);
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
         }
+        OnDeviceAgentBusRelay.ensureStarted(this);
         schedulePeriodicJob(this);
 
         final String act = intent != null ? intent.getAction() : null;
@@ -782,6 +787,13 @@ public class MuseGrokDaemonService extends Service {
             if (!activeDns.isEmpty()) {
                 pb.environment().put("MUSEGROK_DNS", activeDns);
             }
+            try {
+                String aid = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+                if (aid != null && !aid.trim().isEmpty()) {
+                    pb.environment().put("MUSEGROK_ANDROID_ID", aid.trim());
+                }
+            } catch (Throwable ignored) {
+            }
             pb.directory(rootDir);
             pb.redirectErrorStream(true);
             pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(rootDir, "daemon.log")));
@@ -1102,6 +1114,7 @@ public class MuseGrokDaemonService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        OnDeviceAgentBusRelay.stop();
         reconcileActiveRunWakeLock(this, 0, true, true);
         try {
             if (netCallback != null) {

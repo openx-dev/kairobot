@@ -789,9 +789,15 @@ public class MainActivity extends Activity {
                     } catch (InterruptedException ignored) {
                     }
                 }
-                String asset = intent.getStringExtra("asset");
-                if (asset == null || asset.isEmpty()) asset = "asr/test_zh_en.wav";
-                String res = voiceEngine.testRecognizeAssetWav(asset);
+                String wavFile = intent.getStringExtra("wav_file");
+                String res;
+                if (wavFile != null && !wavFile.trim().isEmpty()) {
+                    res = voiceEngine.testStreamingVadWavFile(wavFile.trim());
+                } else {
+                    String asset = intent.getStringExtra("asset");
+                    if (asset == null || asset.isEmpty()) asset = "asr/test_zh_en.wav";
+                    res = voiceEngine.testRecognizeAssetWav(asset);
+                }
                 byte[] payload = res.getBytes(StandardCharsets.UTF_8);
                 try {
                     File out = new File(getFilesDir(), "asr_selftest.json");

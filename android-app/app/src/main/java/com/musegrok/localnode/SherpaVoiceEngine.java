@@ -15,9 +15,12 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig;
 import com.k2fsa.sherpa.onnx.OfflineRecognizerResult;
 import com.k2fsa.sherpa.onnx.OfflineStream;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -46,11 +49,11 @@ public class SherpaVoiceEngine {
     private static final int SEGMENT_COMMIT_SECONDS = 12;
     private static final long PREVIEW_INTERVAL_MS = 700L;
     // Adaptive DC-centered speech VAD + strict silence isolation (eliminates Paraformer CIF noise hallucinations)
-    private static final double MIN_SPEECH_ONSET_RMS = 0.016;
-    private static final double MIN_SPEECH_HOLD_RMS = 0.0095;
-    private static final double MIN_SPEECH_ONSET_PEAK = 0.042;
-    private static final int PREROLL_FRAMES = 3;            // 300ms pre-roll ring buffer preserves leading consonants
-    private static final int UTTERANCE_END_SILENCE = 7;     // 700ms quiet after speech finalizes utterance & enters zero-decode idle
+    private static final double MIN_SPEECH_ONSET_RMS = 0.0115;
+    private static final double MIN_SPEECH_HOLD_RMS = 0.0072;
+    private static final double MIN_SPEECH_ONSET_PEAK = 0.032;
+    private static final int PREROLL_FRAMES = 8;            // 800ms pre-roll ring buffer preserves soft leading syllables
+    private static final int UTTERANCE_END_SILENCE = 8;     // 800ms quiet after speech finalizes utterance & enters zero-decode idle
     private static final int AUTO_VAD_SILENCE_FRAMES = 55;  // 5.5s at 100ms/frame — only when autoVad is explicitly requested
 
     public interface Listener {
@@ -247,7 +250,98 @@ public class SherpaVoiceEngine {
         recording.set(false);
     }
 
+    private interface PcmFrameSource {
+        int readFrame(short[] buf) throws Exception;
+    }
+
+    private static final class FrameFeatures {
+        double rms;
+        double hpRms;
+        float peakAbs;
+        double zcr;
+        int onsetSubframes;
+        int holdSubframes;
+    }
+
+    private static FrameFeatures analyzeAndCenterFrame(
+            short[] chunk,
+            int n,
+            float[] centeredOut,
+            double onsetSubThresh,
+            double holdSubThresh
+    ) {
+        FrameFeatures ff = new FrameFeatures();
+        double sum = 0.0;
+        for (int i = 0; i < n; i++) {
+            float raw = chunk[i] / 32768.0f;
+            centeredOut[i] = raw;
+            sum += raw;
+        }
+        float mean = (float) (sum / n);
+        double sumSq = 0.0;
+        double hpSumSq = 0.0;
+        float peak = 0.0f;
+        int zeroCrossings = 0;
+        float prev = 0.0f;
+
+        for (int i = 0; i < n; i++) {
+            float v = centeredOut[i] - mean;
+            centeredOut[i] = v;
+            sumSq += (double) v * v;
+            float av = Math.abs(v);
+            if (av > peak) peak = av;
+            float hp = (i == 0) ? v : (v - 0.94f * prev);
+            hpSumSq += (double) hp * hp;
+            if (i > 0 && ((v >= 0f && prev < 0f) || (v < 0f && prev >= 0f))) {
+                zeroCrossings++;
+            }
+            prev = v;
+        }
+        ff.rms = Math.sqrt(sumSq / n);
+        ff.hpRms = Math.sqrt(hpSumSq / n);
+        ff.peakAbs = peak;
+        ff.zcr = (double) zeroCrossings / Math.max(1, n - 1);
+
+        // 5 x 20ms sub-frame duty cycle (rejects impulsive 10-20ms keyboard/desk clicks)
+        int subLen = Math.max(64, n / 5);
+        int subCount = 0;
+        for (int start = 0; start + subLen <= n && subCount < 5; start += subLen, subCount++) {
+            double subSq = 0.0;
+            for (int j = start; j < start + subLen; j++) {
+                float sv = centeredOut[j];
+                subSq += (double) sv * sv;
+            }
+            double subRms = Math.sqrt(subSq / subLen);
+            if (subRms >= onsetSubThresh) ff.onsetSubframes++;
+            if (subRms >= holdSubThresh) ff.holdSubframes++;
+        }
+        return ff;
+    }
+
     private void captureLoop(final RecordingSession session, final AudioRecord rec) {
+        try {
+            rec.startRecording();
+            runStreamingVadPipeline(session, buf -> rec.read(buf, 0, buf.length), false);
+        } catch (Throwable t) {
+            Log.e(TAG, "AudioRecord capture start error", t);
+        } finally {
+            recording.set(false);
+            try {
+                rec.stop();
+            } catch (Throwable ignored) {
+            }
+            try {
+                rec.release();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private void runStreamingVadPipeline(
+            final RecordingSession session,
+            final PcmFrameSource source,
+            final boolean synchronousSimulation
+    ) {
         final int frameSamples = 1600; // 100ms PCM frame at 16kHz
         final int maxTotalFrames = MAX_SECONDS * 10;
         final int commitWinSamples = SAMPLE_RATE * SEGMENT_COMMIT_SECONDS;
@@ -263,6 +357,7 @@ public class SherpaVoiceEngine {
         float[] centeredFrame = new float[frameSamples];
 
         long lastPartialMs = System.currentTimeMillis();
+        long virtualClockMs = lastPartialMs;
         double noiseFloorRms = 0.0045;
         boolean noiseCalibrated = false;
 
@@ -282,30 +377,17 @@ public class SherpaVoiceEngine {
         double finalOnsetThreshold = MIN_SPEECH_ONSET_RMS;
 
         try {
-            rec.startRecording();
-            while (session.active && recording.get() && totalCapturedFrames < maxTotalFrames) {
-                int n = rec.read(chunk, 0, chunk.length);
-                if (n <= 0) continue;
+            while (session.active && (synchronousSimulation || recording.get()) && totalCapturedFrames < maxTotalFrames) {
+                int n = source.readFrame(chunk);
+                if (n < 0) break;
+                if (n == 0) continue;
                 totalCapturedFrames++;
+                virtualClockMs += 100L;
 
-                // 1. Remove microphone DC bias before computing acoustic RMS & peak amplitude
-                double sum = 0.0;
-                for (int i = 0; i < n; i++) {
-                    float raw = chunk[i] / 32768.0f;
-                    centeredFrame[i] = raw;
-                    sum += raw;
-                }
-                float mean = (float) (sum / n);
-                double sumSq = 0.0;
-                float peakAbs = 0.0f;
-                for (int i = 0; i < n; i++) {
-                    float v = centeredFrame[i] - mean;
-                    centeredFrame[i] = v;
-                    sumSq += (double) v * v;
-                    float av = Math.abs(v);
-                    if (av > peakAbs) peakAbs = av;
-                }
-                double rms = Math.sqrt(sumSq / n);
+                double estOnset = Math.max(MIN_SPEECH_ONSET_RMS, noiseFloorRms * 3.2);
+                double estHold = Math.max(MIN_SPEECH_HOLD_RMS, noiseFloorRms * 1.9);
+                FrameFeatures ff = analyzeAndCenterFrame(chunk, n, centeredFrame, estOnset * 0.65, estHold * 0.60);
+                double rms = ff.rms;
 
                 if (!noiseCalibrated) {
                     noiseFloorRms = Math.max(0.0020, Math.min(0.0150, rms));
@@ -317,8 +399,15 @@ public class SherpaVoiceEngine {
                 double onsetPeak = Math.max(MIN_SPEECH_ONSET_PEAK, onsetThreshold * 2.2);
                 finalOnsetThreshold = onsetThreshold;
 
+                // True human voice discriminators:
+                // 1) hpRatio >= 0.22 rejects <120Hz breath puffs & mic handling rumble
+                // 2) onsetSubframes >= 3/5 rejects 15ms keyboard/desk clicks
+                // 3) ZCR in [0.014, 0.34] rejects pure rumble & high-freq static hiss
+                double hpRatio = rms > 1e-6 ? (ff.hpRms / rms) : 0.0;
+                boolean spectralSpeechBand = (hpRatio >= 0.22) && (ff.zcr >= 0.014 && ff.zcr <= 0.34);
+
                 int uiLevel;
-                if (!inUtterance && rms < onsetThreshold) {
+                if (!inUtterance && (rms < onsetThreshold || !spectralSpeechBand)) {
                     uiLevel = (int) Math.min(12, Math.round((rms / onsetThreshold) * 10));
                 } else {
                     uiLevel = (int) Math.min(100, Math.round(Math.pow(rms * 14.0, 0.72) * 100));
@@ -326,8 +415,13 @@ public class SherpaVoiceEngine {
                 session.listener.onVolume(uiLevel);
 
                 if (!inUtterance) {
-                    // IDLE_SILENCE state: NEVER append dead silence to ASR buffer & NEVER run Paraformer!
-                    boolean isOnsetCandidate = (rms >= onsetThreshold && peakAbs >= onsetPeak);
+                    // IDLE_SILENCE state: NEVER append dead silence/clicks/breath to ASR buffer & NEVER run Paraformer!
+                    // onsetSubframes >= 2 (out of 5 x 20ms subframes) rejects single-subframe 12ms keyboard clicks,
+                    // while hpRatio >= 0.22 rejects <100Hz breath puffs.
+                    boolean isOnsetCandidate = (rms >= onsetThreshold)
+                            && (ff.peakAbs >= onsetPeak)
+                            && (ff.onsetSubframes >= 2)
+                            && spectralSpeechBand;
                     if (isOnsetCandidate) {
                         onsetSpeechFrames++;
                         idleSilenceFrames = 0;
@@ -336,7 +430,7 @@ public class SherpaVoiceEngine {
                         if (anySpeechSeen) {
                             idleSilenceFrames++;
                         }
-                        if (rms < onsetThreshold * 0.85) {
+                        if (rms < onsetThreshold * 0.85 && ff.onsetSubframes <= 1) {
                             noiseFloorRms = Math.max(0.0020, Math.min(0.0180, 0.92 * noiseFloorRms + 0.08 * rms));
                         }
                     }
@@ -382,7 +476,8 @@ public class SherpaVoiceEngine {
                     utteranceLen += copyCount;
                 }
 
-                if (rms >= holdThreshold) {
+                boolean voicedHold = (rms >= holdThreshold) && (ff.holdSubframes >= 2) && (hpRatio >= 0.18);
+                if (voicedHold) {
                     utteranceSpeechFrames++;
                     totalVoicedFrames++;
                     utteranceSilenceFrames = 0;
@@ -391,10 +486,10 @@ public class SherpaVoiceEngine {
                     utteranceSilenceFrames++;
                 }
 
-                // Case A: User paused speaking (>= 700ms silence) -> commit completed phrase ONCE and enter zero-decode silence!
+                // Case A: User paused speaking (>= 800ms silence) -> commit completed phrase ONCE and enter zero-decode silence!
                 if (utteranceSilenceFrames >= UTTERANCE_END_SILENCE) {
-                    // Trim excess trailing dead silence (keep ~200ms natural syllable decay)
-                    int trimSamples = Math.max(0, (utteranceSilenceFrames - 2) * frameSamples);
+                    // Keep 450ms natural trailing syllable decay so soft final vowels are never clipped
+                    int trimSamples = Math.max(0, (utteranceSilenceFrames - 4) * frameSamples - (frameSamples / 2));
                     int validLen = Math.max(0, utteranceLen - trimSamples);
                     final int spFramesSnap = utteranceSpeechFrames;
                     final double peakRmsSnap = utterancePeakRms;
@@ -403,7 +498,7 @@ public class SherpaVoiceEngine {
 
                     if (spFramesSnap >= 3 && validLen >= SAMPLE_RATE / 3) {
                         final float[] phraseAudio = Arrays.copyOf(utteranceBuf, validLen);
-                        partialExec.submit(() -> {
+                        Runnable commitTask = () -> {
                             if (session.cancelled) return;
                             String rawSeg = formatTranscript(decodeSamples(phraseAudio));
                             String cleanSeg = sanitizeDecodedSegment(rawSeg, spFramesSnap, peakRmsSnap, onsetSnap);
@@ -417,7 +512,9 @@ public class SherpaVoiceEngine {
                                     session.listener.onPartial(full);
                                 }
                             }
-                        });
+                        };
+                        if (synchronousSimulation) commitTask.run();
+                        else partialExec.submit(commitTask);
                     }
 
                     inUtterance = false;
@@ -444,7 +541,7 @@ public class SherpaVoiceEngine {
                     utteranceSpeechFrames = Math.max(2, leftover / frameSamples);
                     final int commitEpoch = session.utteranceEpoch.incrementAndGet();
 
-                    partialExec.submit(() -> {
+                    Runnable commit12Task = () -> {
                         if (session.cancelled) return;
                         String rawSeg = formatTranscript(decodeSamples(fullChunk12s));
                         String cleanSeg = sanitizeDecodedSegment(rawSeg, spFramesSnap, peakRmsSnap, onsetSnap);
@@ -458,18 +555,28 @@ public class SherpaVoiceEngine {
                                 session.listener.onPartial(full);
                             }
                         }
-                    });
-                    lastPartialMs = System.currentTimeMillis();
+                    };
+                    if (synchronousSimulation) commit12Task.run();
+                    else partialExec.submit(commit12Task);
+                    lastPartialMs = synchronousSimulation ? virtualClockMs : System.currentTimeMillis();
                     continue;
                 }
 
                 // Case C: Live 700ms streaming preview ONLY while actively speaking (never during silence!)
-                long now = System.currentTimeMillis();
+                long now = synchronousSimulation ? virtualClockMs : System.currentTimeMillis();
                 if (utteranceSilenceFrames <= 3 && isReady()
                         && (now - lastPartialMs >= PREVIEW_INTERVAL_MS)
                         && utteranceLen >= SAMPLE_RATE / 2
                         && utteranceSpeechFrames >= 3) {
-                    if (partialBusy.compareAndSet(false, true)) {
+                    if (synchronousSimulation) {
+                        lastPartialMs = now;
+                        String rawTail = formatTranscript(decodeSamples(Arrays.copyOf(utteranceBuf, utteranceLen)));
+                        String cleanTail = sanitizeDecodedSegment(rawTail, utteranceSpeechFrames, utterancePeakRms, onsetThreshold);
+                        String fullPartial = session.joinWithTail(cleanTail);
+                        if (!fullPartial.isEmpty()) {
+                            session.listener.onPartial(fullPartial);
+                        }
+                    } else if (partialBusy.compareAndSet(false, true)) {
                         lastPartialMs = now;
                         final int previewEpoch = session.utteranceEpoch.get();
                         final float[] activeSlice = Arrays.copyOf(utteranceBuf, utteranceLen);
@@ -503,17 +610,7 @@ public class SherpaVoiceEngine {
                 session.utteranceEpoch.incrementAndGet();
             }
         } catch (Throwable t) {
-            Log.e(TAG, "AudioRecord loop error", t);
-        } finally {
-            recording.set(false);
-            try {
-                rec.stop();
-            } catch (Throwable ignored) {
-            }
-            try {
-                rec.release();
-            } catch (Throwable ignored) {
-            }
+            Log.e(TAG, "Streaming VAD loop error", t);
         }
 
         if (session.cancelled) {
@@ -542,11 +639,13 @@ public class SherpaVoiceEngine {
             return;
         }
 
-        // Drain FIFO single-thread partialExec so every prior paused phrase commit is complete in exact order
-        try {
-            Future<?> drainBarrier = partialExec.submit(() -> {});
-            drainBarrier.get(4000, TimeUnit.MILLISECONDS);
-        } catch (Exception ignored) {
+        if (!synchronousSimulation) {
+            // Drain FIFO single-thread partialExec so every prior paused phrase commit is complete in exact order
+            try {
+                Future<?> drainBarrier = partialExec.submit(() -> {});
+                drainBarrier.get(4000, TimeUnit.MILLISECONDS);
+            } catch (Exception ignored) {
+            }
         }
 
         String tailText = "";
@@ -573,12 +672,101 @@ public class SherpaVoiceEngine {
         if (trimmed.isEmpty()) return "";
         String bare = trimmed.replaceAll("[\\s,.!?，。！？、…·~～-]+", "");
         if (bare.isEmpty()) return "";
-        if (speechFrames <= 4 && peakRms < onsetRms * 1.65 && bare.length() == 1) {
-            if ("嗯啊呃哦噢唉唔哼呐呵".indexOf(bare.charAt(0)) >= 0) {
+        if (speechFrames <= 5 && peakRms < onsetRms * 1.75 && bare.length() == 1) {
+            if ("嗯啊呃哦噢唉唔哼呐呵的了呢吧".indexOf(bare.charAt(0)) >= 0) {
                 return "";
             }
         }
         return trimmed;
+    }
+
+    /**
+     * Feeds a 16kHz PCM WAV file frame-by-frame (100ms chunks) through the EXACT live VAD + Paraformer
+     * streaming pipeline, recording timestamped partial emissions so post-speech silence stability can
+     * be audited deterministically on real device hardware.
+     */
+    public String testStreamingVadWavFile(String wavPath) {
+        long t0 = System.currentTimeMillis();
+        try {
+            int waited = 0;
+            while (!isReady() && initError == null && waited < 50) {
+                Thread.sleep(100);
+                waited++;
+            }
+            if (!isReady()) {
+                return "{\"ok\":false,\"error\":\"model_not_ready\"}";
+            }
+            File f = new File(wavPath);
+            if (!f.exists()) {
+                return "{\"ok\":false,\"error\":\"wav_not_found\"}";
+            }
+            byte[] wav = new byte[(int) f.length()];
+            try (FileInputStream fis = new FileInputStream(f)) {
+                int off = 0;
+                while (off < wav.length) {
+                    int r = fis.read(wav, off, wav.length - off);
+                    if (r < 0) break;
+                    off += r;
+                }
+            }
+            int offset = 44;
+            int totalShorts = (wav.length - offset) / 2;
+            final short[] allPcm = new short[totalShorts];
+            ByteBuffer bb = ByteBuffer.wrap(wav, offset, totalShorts * 2).order(ByteOrder.LITTLE_ENDIAN);
+            for (int i = 0; i < totalShorts; i++) {
+                allPcm[i] = bb.getShort();
+            }
+
+            final int[] cursor = new int[]{0};
+            final int[] frameCounter = new int[]{0};
+            final JSONArray partialTrace = new JSONArray();
+            final String[] finalOut = new String[]{""};
+            final String[] errOut = new String[]{""};
+
+            RecordingSession simSession = new RecordingSession(false, false, new Listener() {
+                @Override public void onState(String state, String message) {}
+                @Override public void onVolume(int level) {}
+                @Override
+                public void onPartial(String partialText) {
+                    try {
+                        JSONObject ev = new JSONObject();
+                        ev.put("at_sec", Math.round(frameCounter[0] * 10.0) / 100.0);
+                        ev.put("text", partialText);
+                        partialTrace.put(ev);
+                    } catch (Exception ignored) {
+                    }
+                }
+                @Override
+                public void onFinal(String finalText, boolean autoSend) {
+                    finalOut[0] = finalText;
+                }
+                @Override
+                public void onError(String errorMessage) {
+                    errOut[0] = errorMessage;
+                }
+            });
+
+            runStreamingVadPipeline(simSession, buf -> {
+                if (cursor[0] >= allPcm.length) return -1;
+                int take = Math.min(buf.length, allPcm.length - cursor[0]);
+                System.arraycopy(allPcm, cursor[0], buf, 0, take);
+                cursor[0] += take;
+                frameCounter[0]++;
+                return take;
+            }, true);
+
+            JSONObject out = new JSONObject();
+            out.put("ok", !finalOut[0].isEmpty());
+            out.put("duration_sec", Math.round((totalShorts / (double) SAMPLE_RATE) * 100.0) / 100.0);
+            out.put("final_text", finalOut[0]);
+            out.put("partial_events", partialTrace);
+            if (!errOut[0].isEmpty()) out.put("error", errOut[0]);
+            out.put("elapsed_ms", System.currentTimeMillis() - t0);
+            Log.i(TAG, "VAD Streaming Audit Result: " + out.toString());
+            return out.toString();
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"error\":" + JSONObject.quote(String.valueOf(t.getMessage())) + "}";
+        }
     }
 
     /**

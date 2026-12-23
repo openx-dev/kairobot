@@ -173,7 +173,7 @@ body:not(.light) .ws-pill{color:#60A5FA}
   box-shadow:0 2px 6px rgba(239,68,68,.38);
 }
 .badge-dot.show{display:inline-flex}
-.bottom-nav .badge-dot{top:4px;right:calc(50% - 26px)}
+.bottom-nav .badge-dot{top:4px;right:calc(50% - 22px)}
 .notif-card{
   cursor:pointer;position:relative;padding:12px 13px;margin-bottom:10px;
   transition:transform .1s ease,border-color .15s ease,background .15s ease;
@@ -595,21 +595,49 @@ body.light .art-ext{color:#1D4ED8}
   display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;
 }
 
-/* Mobile 4-Tab Bottom Navigation (今日 · 交代 · 事务 · 我的) */
+/* Mobile 5-Tab Bottom Navigation (对话 · 热点 · 简报 · 任务 · 我的) */
 .bottom-nav{
   flex:0 0 auto;height:62px;width:100%;
   display:flex;border-top:1px solid var(--line);background:var(--nav-bg);
   user-select:none;z-index:20;
 }
 .bottom-nav button{
-  flex:1;min-width:44px;min-height:48px;border:none;background:none;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  font-size:11.2px;font-weight:600;color:var(--muted);cursor:pointer;position:relative;
+  flex:1;min-width:0;min-height:48px;padding:0 2px;border:none;background:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5px;
+  font-size:10.9px;font-weight:600;color:var(--muted);cursor:pointer;position:relative;overflow:hidden;
 }
-.bottom-nav svg{width:21px;height:21px;stroke:currentColor}
+.bottom-nav button span[data-i18n]{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bottom-nav svg{width:20px;height:20px;stroke:currentColor;flex-shrink:0}
 .bottom-nav button.on{color:var(--accent-hi);font-weight:800}
 body:not(.light) .bottom-nav button.on{color:#60A5FA}
 body.kb .bottom-nav{display:none}
+
+/* Touch Gesture Pull-to-Refresh & Hotspot Source Bar */
+.ptr-indicator{
+  height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:12px;font-weight:750;color:var(--accent2);opacity:0;
+  transition:height .22s cubic-bezier(.2,.8,.2,1),opacity .18s ease;user-select:none;
+}
+.ptr-indicator.pulling{transition:none}
+.ptr-indicator.ready{color:var(--emerald)}
+.ptr-indicator.refreshing{height:44px!important;opacity:1!important}
+.pulse-src-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 11px;margin-bottom:10px;border-radius:11px;
+  background:var(--panel);border:1px solid var(--line);
+  font-size:11.3px;color:var(--text2);
+}
+.pulse-rank{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:22px;height:18px;padding:0 5px;border-radius:6px;
+  font-size:10.5px;font-weight:850;background:var(--panel2);color:var(--muted);flex-shrink:0;
+}
+.pulse-rank.top3{background:rgba(37,99,235,.18);color:#60A5FA}
+body.light .pulse-rank.top3{color:#1D4ED8}
+.pulse-ai-hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-bottom:7px;margin-bottom:7px;border-bottom:1px solid var(--line);
+}
 
 /* Bottom Sheets & Drawers */
 .mask{
@@ -871,6 +899,12 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
         </span>
         <span class="rail-cnt warn" id="railBadgeToday">0</span>
       </button>
+      <button class="rail-btn" id="rail-brief" data-action="switch-tab" data-tab="brief">
+        <span class="rail-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+          <span data-i18n="nav_brief">简报 Brief</span>
+        </span>
+      </button>
       <button class="rail-btn" id="rail-tasks" data-action="switch-tab" data-tab="tasks">
         <span class="rail-btn-left">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
@@ -961,10 +995,16 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
     <!-- 4 PRIMARY VIEWS -->
     <div class="views" id="mainViews">
 
-      <!-- ==================== TAB 2: 热点 DISCOVER / TODAY ==================== -->
+      <!-- ==================== TAB 2: 热点 DISCOVER / TODAY (Pure 50-Item Multi-Source Live Radar + Pull-to-Refresh) ==================== -->
       <section class="view" id="v-today">
         <div class="scroll" id="scrollToday">
           <div class="center-scroll-inner">
+
+            <!-- Touch Gesture Pull-to-Refresh Indicator -->
+            <div class="ptr-indicator" id="todayPtrBox" aria-hidden="true">
+              <span id="todayPtrIcon">↓</span>
+              <span id="todayPtrText">下拉刷新实时热点</span>
+            </div>
 
             <!-- Compact Welcome Setup Banner (Dismissible) -->
             <div class="card hi" id="onboardBanner" style="display:none;padding:11px 13px">
@@ -992,7 +1032,7 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
               <div id="todayActiveRuns"></div>
             </div>
 
-            <!-- 3. Embedded Live Global & Domestic Hot News Feed -->
+            <!-- 3. Live Multi-Source Global & Domestic Hotspot Radar (20 Initial + 30 Folded = 50 Items) -->
             <div class="sec-hd" style="margin-top:2px">
               <span data-i18n="live_pulse_feed_hd">🔥 全球与国内实时热点</span>
               <div class="row" style="gap:6px">
@@ -1000,33 +1040,48 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
                 <button class="btn xs sec" id="btnRefreshInlinePulse" data-action="refresh-inline-pulse">↻ <span data-i18n="pulse_refresh_btn">刷新</span></button>
               </div>
             </div>
-            <div class="chips" id="inlinePulseScopeBar" style="margin-bottom:10px">
+            <div class="chips-scroll" id="inlinePulseScopeBar" style="margin-bottom:9px">
               <button class="chip on" data-action="filter-inline-pulse" data-scope="all" data-topic="" data-i18n="pulse_cat_all">🌍 综合</button>
               <button class="chip" data-action="filter-inline-pulse" data-scope="global" data-topic="Global AI & Tech" data-i18n="pulse_cat_global">🌐 国际</button>
               <button class="chip" data-action="filter-inline-pulse" data-scope="cn" data-topic="cn_tech" data-i18n="pulse_cat_cn">🇨🇳 国内</button>
-              <button class="chip" data-action="filter-inline-pulse" data-scope="all" data-topic="ai_oss" data-i18n="pulse_cat_ai">🤖 AI前沿</button>
+              <button class="chip" data-action="filter-inline-pulse" data-scope="ai" data-topic="ai_oss" data-i18n="pulse_cat_ai">🤖 AI大模型</button>
+              <button class="chip" data-action="filter-inline-pulse" data-scope="oss" data-topic="" data-i18n="pulse_cat_oss">🐙 开源·极客</button>
+              <button class="chip" data-action="filter-inline-pulse" data-scope="finance" data-topic="" data-i18n="pulse_cat_fin">💹 商业财经</button>
+            </div>
+            <div class="pulse-src-bar" id="inlinePulseSourceBar">
+              <span id="inlinePulseSourceMeta" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📡 实时聚合 35 个国内外权威数据源 · 下拉可刷新</span>
+              <button class="btn xs ghost" style="min-height:24px;padding:0 7px;font-size:11px;flex-shrink:0" data-action="open-pulse-sources-sheet" data-i18n="pulse_sources_btn">数据源 ›</button>
             </div>
             <div id="todayInlinePulseList"></div>
 
-            <!-- 4. Clean Daily Brief Card -->
-            <div class="sec-hd">
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 简报 BRIEF & QUICK TOOLBOX ==================== -->
+      <section class="view" id="v-brief">
+        <div class="scroll" id="scrollBrief">
+          <div class="center-scroll-inner">
+
+            <!-- 1. Clean Daily Brief Card -->
+            <div class="sec-hd" style="margin-top:2px">
               <span data-i18n="sec_briefing">📋 今日简报</span>
               <button class="btn xs sec" id="btnGenBriefing" data-action="generate-briefing">⚡ <span data-i18n="gen_briefing">更新简报</span></button>
             </div>
-            <div class="card" id="todayBriefingCard" style="padding:11px 13px">
-              <div style="font-size:12.6px;color:var(--text2);line-height:1.58" id="todayBriefingBody" data-i18n="briefing_empty">点击右上角「更新简报」，汇总今日日程安排、待办事项与目标进展。</div>
+            <div class="card hi" id="todayBriefingCard" style="padding:12px 14px">
+              <div style="font-size:12.8px;color:var(--text2);line-height:1.6" id="todayBriefingBody" data-i18n="briefing_empty">点击右上角「更新简报」，汇总今日日程安排、待办事项与目标进展。</div>
             </div>
 
-            <!-- 5. Proactive Suggestions (Only when pending) -->
+            <!-- 2. Proactive Suggestions (Shown automatically when pending) -->
             <div id="todaySuggestionsWrap" style="display:none">
               <div class="sec-hd"><span data-i18n="sec_suggestions">💡 贴心建议</span></div>
               <div id="todaySuggestionsList"></div>
             </div>
 
-            <!-- 6. Practical Quick Tools (4 clean cards default, expandable to 12) -->
+            <!-- 3. Practical Quick Toolbox (12 Official Scene Tools) -->
             <div class="sec-hd">
               <span data-i18n="sec_templates">🧰 实用工具箱</span>
-              <button class="btn xs ghost" id="btnToggleAllTpls" data-action="toggle-all-templates">展开全部 12 项 ▾</button>
+              <button class="btn xs ghost" id="btnToggleAllTpls" data-action="toggle-all-templates">收起模板 ▴</button>
             </div>
             <div class="tpl-grid" id="sceneTemplatesGrid"></div>
 
@@ -1496,7 +1551,7 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
 
     </div>
 
-    <!-- MOBILE 4-TAB BOTTOM NAVIGATION (对话 · 热点 · 任务 · 我的 | Legacy mapping: 交代 · 今日 · 事务 · 我的) -->
+    <!-- MOBILE 5-TAB BOTTOM NAVIGATION (对话 · 热点 · 简报 · 任务 · 我的 | Legacy mapping: 交代 · 今日 · 事务 · 我的) -->
     <nav class="bottom-nav" aria-label="Bottom Navigation">
       <button class="on" id="bnav-delegate" data-action="switch-tab" data-tab="delegate">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -1506,6 +1561,10 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/></svg>
         <span data-i18n="tab_today">热点</span>
         <span class="badge-dot" id="bnavBadgeToday">0</span>
+      </button>
+      <button id="bnav-brief" data-action="switch-tab" data-tab="brief">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        <span data-i18n="tab_brief">简报</span>
       </button>
       <button id="bnav-tasks" data-action="switch-tab" data-tab="tasks">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
@@ -1844,10 +1903,12 @@ const I18N_BASE = {
     rail_sub: 'Personal AI Assistant',
     app_tagline: 'Smart Chat · Live News · Task Assistant',
     nav_today: 'Discover',
+    nav_brief: 'Brief & Tools',
     nav_delegate: 'Chat',
     nav_tasks: 'Tasks',
     nav_me: 'Me',
     tab_today: 'Discover',
+    tab_brief: 'Brief',
     tab_delegate: 'Chat',
     tab_tasks: 'Tasks',
     tab_me: 'Me',
@@ -1884,7 +1945,10 @@ const I18N_BASE = {
     pulse_cat_all: '🌍 All',
     pulse_cat_global: '🌐 Global',
     pulse_cat_cn: '🇨🇳 CN',
-    pulse_cat_ai: '🤖 AI & OSS',
+    pulse_cat_ai: '🤖 AI & LLM',
+    pulse_cat_oss: '🐙 Open Source',
+    pulse_cat_fin: '💹 Finance',
+    pulse_sources_btn: 'Sources ›',
     sec_briefing: '📋 Daily Brief',
     gen_briefing: 'Refresh',
     briefing_empty: 'Tap "Refresh" to summarize your schedule, pending action items, and goal progress.',
@@ -2027,10 +2091,12 @@ const I18N_BASE = {
     rail_sub: '你的智能 AI 助手',
     app_tagline: '智能对话 · 实时热点 · 贴心办事',
     nav_today: '热点 Discover',
+    nav_brief: '简报 Brief',
     nav_delegate: '对话 Chat',
     nav_tasks: '任务 Tasks',
     nav_me: '我的 Me',
     tab_today: '热点',
+    tab_brief: '简报',
     tab_delegate: '对话',
     tab_tasks: '任务',
     tab_me: '我的',
@@ -2056,7 +2122,10 @@ const I18N_BASE = {
     pulse_cat_all: '🌍 综合',
     pulse_cat_global: '🌐 国际',
     pulse_cat_cn: '🇨🇳 国内',
-    pulse_cat_ai: '🤖 AI前沿',
+    pulse_cat_ai: '🤖 AI大模型',
+    pulse_cat_oss: '🐙 开源·极客',
+    pulse_cat_fin: '💹 商业财经',
+    pulse_sources_btn: '数据源 ›',
     sec_briefing: '📋 今日简报',
     gen_briefing: '更新简报',
     briefing_empty: '点击右上角「更新简报」，自动汇总今日日程、待办事项与目标进展。',
@@ -2209,8 +2278,8 @@ const I18N_OVERRIDES = {
   'zh-TW': {
     rail_sub: '主權個人 AI 作業系統',
     app_tagline: '可託付 · 可審計 · 端雲主權 AI OS',
-    nav_today: '今日', nav_delegate: '交辦', nav_tasks: '事務', nav_me: '我的',
-    tab_today: '今日', tab_delegate: '交辦', tab_tasks: '事務', tab_me: '我的',
+    nav_today: '熱點', nav_brief: '簡報', nav_delegate: '交辦', nav_tasks: '事務', nav_me: '我的',
+    tab_today: '熱點', tab_brief: '簡報', tab_delegate: '交辦', tab_tasks: '事務', tab_me: '我的',
     ws_personal: '個人', ws_work: '工作', ws_personal_full: '個人空間', ws_work_full: '工作空間', owner_default: '用戶',
     new_delegate: '新建交辦會話', emergency_stop: '全域緊急停止',
     estop_active_msg: '全域緊急停止已啟動：所有外部寫入與憑證租約已凍結', estop_resume: '恢復運行',
@@ -2240,8 +2309,8 @@ const I18N_OVERRIDES = {
   'ja-JP': {
     rail_sub: '主権型パーソナル AI OS',
     app_tagline: '委任可能 · 監査可能 · ハイブリッド AI OS',
-    nav_today: '今日', nav_delegate: '委任', nav_tasks: 'タスク', nav_me: 'マイページ',
-    tab_today: '今日', tab_delegate: '委任', tab_tasks: 'タスク', tab_me: '設定',
+    nav_today: 'トレンド', nav_brief: '簡報・ツール', nav_delegate: '委任', nav_tasks: 'タスク', nav_me: 'マイページ',
+    tab_today: 'トレンド', tab_brief: '簡報', tab_delegate: '委任', tab_tasks: 'タスク', tab_me: '設定',
     ws_personal: '個人', ws_work: '仕事', ws_personal_full: '個人スペース', ws_work_full: 'ワークスペース', owner_default: 'オーナー',
     new_delegate: '新規タスク委任', emergency_stop: '緊急全停止',
     estop_active_msg: '緊急停止中：すべての外部書き込みと認証リースが凍結されています', estop_resume: '再開する',
@@ -2279,8 +2348,8 @@ const I18N_OVERRIDES = {
   'ko-KR': {
     rail_sub: '주권형 개인 AI 운영체제',
     app_tagline: '위임 가능 · 감사 가능 · 하이브리드 AI OS',
-    nav_today: '오늘', nav_delegate: '위임', nav_tasks: '작업', nav_me: '내 정보',
-    tab_today: '오늘', tab_delegate: '위임', tab_tasks: '작업', tab_me: '내 정보',
+    nav_today: '트렌드', nav_brief: '브리핑', nav_delegate: '위임', nav_tasks: '작업', nav_me: '내 정보',
+    tab_today: '트렌드', tab_brief: '브리핑', tab_delegate: '위임', tab_tasks: '작업', tab_me: '내 정보',
     ws_personal: '개인', ws_work: '업무', ws_personal_full: '개인 공간', ws_work_full: '업무 공간', owner_default: '사용자',
     new_delegate: '새 위임 대화', emergency_stop: '전체 긴급 정지',
     estop_active_msg: '긴급 정지 활성화: 모든 외부 쓰기 및 자격 증명 임대가 동결되었습니다', estop_resume: '재개',
@@ -2316,8 +2385,8 @@ const I18N_OVERRIDES = {
   'es-ES': {
     rail_sub: 'SO de IA Personal Soberano',
     app_tagline: 'Delegable · Auditable · SO de IA Híbrido',
-    nav_today: 'Hoy', nav_delegate: 'Delegar', nav_tasks: 'Tareas', nav_me: 'Cuenta',
-    tab_today: 'Hoy', tab_delegate: 'Delegar', tab_tasks: 'Tareas', tab_me: 'Cuenta',
+    nav_today: 'Tendencias', nav_brief: 'Resumen', nav_delegate: 'Delegar', nav_tasks: 'Tareas', nav_me: 'Cuenta',
+    tab_today: 'Noticias', tab_brief: 'Resumen', tab_delegate: 'Delegar', tab_tasks: 'Tareas', tab_me: 'Cuenta',
     ws_personal: 'Personal', ws_work: 'Trabajo', ws_personal_full: 'Espacio Personal', ws_work_full: 'Espacio de Trabajo', owner_default: 'Usuario',
     new_delegate: 'Nueva Delegación', emergency_stop: 'Parada de Emergencia',
     estop_active_msg: 'PARADA DE EMERGENCIA ACTIVA: Escrituras externas y credenciales congeladas', estop_resume: 'Reanudar',
@@ -2353,8 +2422,8 @@ const I18N_OVERRIDES = {
   'fr-FR': {
     rail_sub: 'OS IA Personnel Souverain',
     app_tagline: 'Délégable · Auditable · OS IA Hybride',
-    nav_today: 'Aujourd’hui', nav_delegate: 'Déléguer', nav_tasks: 'Tâches', nav_me: 'Compte',
-    tab_today: 'Jour', tab_delegate: 'Déléguer', tab_tasks: 'Tâches', tab_me: 'Compte',
+    nav_today: 'Tendances', nav_brief: 'Briefing', nav_delegate: 'Déléguer', nav_tasks: 'Tâches', nav_me: 'Compte',
+    tab_today: 'Actus', tab_brief: 'Brief', tab_delegate: 'Déléguer', tab_tasks: 'Tâches', tab_me: 'Compte',
     ws_personal: 'Perso', ws_work: 'Travail', ws_personal_full: 'Espace Personnel', ws_work_full: 'Espace Travail', owner_default: 'Utilisateur',
     new_delegate: 'Nouvelle Délégation', emergency_stop: 'Arrêt d’Urgence',
     estop_active_msg: 'ARRÊT D’URGENCE ACTIF : Écritures externes et baux gelés', estop_resume: 'Reprendre',
@@ -2387,8 +2456,8 @@ const I18N_OVERRIDES = {
   'de-DE': {
     rail_sub: 'Souveränes Persönliches KI-OS',
     app_tagline: 'Delegierbar · Prüfbar · Hybrides KI-OS',
-    nav_today: 'Heute', nav_delegate: 'Delegieren', nav_tasks: 'Aufgaben', nav_me: 'Konto',
-    tab_today: 'Heute', tab_delegate: 'Delegieren', tab_tasks: 'Aufgaben', tab_me: 'Konto',
+    nav_today: 'Trends', nav_brief: 'Briefing', nav_delegate: 'Delegieren', nav_tasks: 'Aufgaben', nav_me: 'Konto',
+    tab_today: 'Trends', tab_brief: 'Brief', tab_delegate: 'Delegieren', tab_tasks: 'Aufgaben', tab_me: 'Konto',
     ws_personal: 'Privat', ws_work: 'Arbeit', ws_personal_full: 'Privater Bereich', ws_work_full: 'Arbeitsbereich', owner_default: 'Nutzer',
     new_delegate: 'Neue Delegation', emergency_stop: 'Not-Aus',
     estop_active_msg: 'NOT-AUS AKTIV: Alle externen Schreibvorgänge & Token sind eingefroren', estop_resume: 'Fortsetzen',
@@ -2514,7 +2583,7 @@ const state = {
   demoRecording: false,
   demoSteps: [],
   credentialCallbacks: {},
-  showAllTemplates: false,
+  showAllTemplates: true,
   composerDrawerOpen: false,
   teamSubTab: 'agents',
   userFoldState: {},
@@ -2529,6 +2598,10 @@ const state = {
   inlinePulseScope: 'all',
   inlinePulseTopic: '',
   inlinePulseItems: [],
+  inlinePulseSources: [],
+  inlinePulseCatalog: [],
+  inlinePulseCatalogTotal: 35,
+  inlinePulseRefreshedAt: '',
   inlinePulseLoaded: false,
   inlinePulseInflight: false,
   inlinePulseExpanded: false
@@ -3160,14 +3233,14 @@ function pulseElement(el) {
 }
 
 function switchTab(tab, userInitiated = false) {
-  if (!['today', 'delegate', 'tasks', 'me'].includes(tab)) tab = 'delegate';
+  if (!['today', 'brief', 'delegate', 'tasks', 'me'].includes(tab)) tab = 'delegate';
   const wasSameTab = (state.activeTab === tab);
   if (userInitiated) {
     closeNonAuthSheets();
   }
   state.activeTab = tab;
   document.body.setAttribute('data-tab', tab);
-  ['today', 'delegate', 'tasks', 'me'].forEach(k => {
+  ['today', 'brief', 'delegate', 'tasks', 'me'].forEach(k => {
     const v = $('v-' + k);
     if (v) v.classList.toggle('active', k === tab);
     const b = $('bnav-' + k);
@@ -3182,6 +3255,8 @@ function switchTab(tab, userInitiated = false) {
     if (userInitiated && $('scrollToday')) $('scrollToday').scrollTop = 0;
     if (!state.inlinePulseLoaded) {
       loadInlineTodayPulse(state.inlinePulseTopic, state.inlinePulseScope, false);
+    } else {
+      renderPulseSourceMetaBar();
     }
     refreshToday().then(() => {
       if (!userInitiated) return;
@@ -3195,6 +3270,11 @@ function switchTab(tab, userInitiated = false) {
         }
       }
     });
+  }
+  if (tab === 'brief') {
+    if (userInitiated && $('scrollBrief')) $('scrollBrief').scrollTop = 0;
+    renderSceneTemplates();
+    refreshToday().catch(() => {});
   }
   if (tab === 'delegate') {
     restoreThreadDraft();
@@ -3655,18 +3735,67 @@ function fmtCompactTokens(n) {
   return Math.round(v).toLocaleString('en-US');
 }
 
-function buildPulseUsageFooterHTML(usage) {
-  if (!usage || !usage.totalTokens) return '';
-  const tot = fmtNum(usage.totalTokens);
-  const p = fmtNum(usage.promptTokens || 0);
-  const c = fmtNum(usage.completionTokens || 0);
-  const durStr = usage.durationMs ? ` · ${(Number(usage.durationMs) / 1000).toFixed(1)}s` : '';
-  const mdlStr = usage.model ? ` · ${usage.model}` : '';
-  const txt = tr(
-    `⚡ 本次消耗 ${tot} Tokens（输入 ${p} · 输出 ${c}）${durStr}${mdlStr}`,
-    `⚡ ${tot} Tokens (In ${p} · Out ${c})${durStr}${mdlStr}`
-  );
-  return `<div data-role="pulse-usage" style="margin-top:9px;padding-top:7px;border-top:1px dashed var(--line);font-size:11.2px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><span>${esc(txt)}</span><button class="btn xs ghost" style="min-height:22px;padding:0 6px;font-size:10.8px" data-action="open-me-panel" data-panel="usage">📊 ${esc(tr('统计明细 ›', 'Stats ›'))}</button></div>`;
+const PULSE_INITIAL_VISIBLE = 20;
+const PULSE_MAX_TOTAL = 50; // 20 displayed by default + 30 folded = 50 items
+
+function buildPulseHeaderHTML(slotKey, isDone) {
+  return `<div class="pulse-ai-hdr" data-role="pulse-hdr">` +
+    `<span style="font-size:11.6px;font-weight:800;color:var(--accent2)">✨ ${esc(tr('AI 深度解读', 'AI Deep Analysis'))}</span>` +
+    `<div class="row" style="gap:5px">` +
+      (isDone ? `<button class="btn xs ghost" style="min-height:24px;padding:0 7px;font-size:11px" data-action="reinterpret-pulse" data-slot="${esc(slotKey)}">↻ ${esc(tr('重读', 'Retry'))}</button>` : '') +
+      `<button class="btn xs sec" style="min-height:24px;padding:0 8px;font-size:11px" data-action="toggle-pulse-interpret" data-slot="${esc(slotKey)}">${esc(tr('收起 ▴', 'Hide ▴'))}</button>` +
+    `</div>` +
+  `</div>`;
+}
+
+function buildPulseUsageFooterHTML(usage, slotKey) {
+  let leftHTML = `<span style="color:var(--emerald);font-weight:700">✓ ${esc(tr('AI 深度解读完成', 'Analysis complete'))}</span>`;
+  let statsBtn = '';
+  if (usage && usage.totalTokens) {
+    const tot = fmtNum(usage.totalTokens);
+    const p = fmtNum(usage.promptTokens || 0);
+    const c = fmtNum(usage.completionTokens || 0);
+    const durStr = usage.durationMs ? ` · ${(Number(usage.durationMs) / 1000).toFixed(1)}s` : '';
+    const mdlStr = usage.model ? ` · ${usage.model}` : '';
+    const txt = tr(
+      `⚡ 本次消耗 ${tot} Tokens（输入 ${p} · 输出 ${c}）${durStr}${mdlStr}`,
+      `⚡ ${tot} Tokens (In ${p} · Out ${c})${durStr}${mdlStr}`
+    );
+    leftHTML = `<span>${esc(txt)}</span>`;
+    statsBtn = `<button class="btn xs ghost" style="min-height:24px;padding:0 7px;font-size:10.8px" data-action="open-me-panel" data-panel="usage">📊 ${esc(tr('统计明细 ›', 'Stats ›'))}</button>`;
+  }
+  const collapseBtn = slotKey
+    ? `<button class="btn xs sec" style="min-height:24px;padding:0 8px;font-size:10.9px" data-action="toggle-pulse-interpret" data-slot="${esc(slotKey)}" data-scroll-card="1">${esc(tr('收起解读 ▴', 'Collapse ▴'))}</button>`
+    : '';
+  return `<div data-role="pulse-usage" style="margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);font-size:11.2px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">${leftHTML}<div class="row" style="gap:5px;flex-shrink:0">${statsBtn}${collapseBtn}</div></div>`;
+}
+
+function pulseInterpretBtnLabel(entry, isSheet = false) {
+  if (!entry || entry.status === 'error') {
+    return isSheet
+      ? `✨ ${tr('AI 深度解读', 'AI Deep Analysis')}`
+      : `✨ ${tr('AI 解读', 'AI Analysis')}`;
+  }
+  if (entry.collapsed) {
+    return `✨ ${tr('展开解读 ▾', 'Show Analysis ▾')}`;
+  }
+  return `✨ ${tr('收起解读 ▴', 'Hide Analysis ▴')}`;
+}
+
+function syncPulseInterpretToggleUI(slotKey) {
+  const entry = state.pulseInterpretCache && state.pulseInterpretCache[slotKey];
+  if (!entry) return;
+  const boxes = Array.from(document.querySelectorAll('[data-pulse-slot]')).filter(el => el.dataset.pulseSlot === slotKey);
+  boxes.forEach(box => {
+    box.style.display = entry.collapsed ? 'none' : 'block';
+    const card = box.closest('.card');
+    if (!card) return;
+    const btn = card.querySelector('[data-action="interpret-inline-pulse"], [data-action="interpret-pulse-item"]');
+    if (btn && !btn.classList.contains('is-busy')) {
+      const isSheet = btn.dataset.action === 'interpret-pulse-item';
+      btn.textContent = pulseInterpretBtnLabel(entry, isSheet);
+    }
+  });
 }
 
 function pulseItemCacheKey(it, idx) {
@@ -3674,7 +3803,7 @@ function pulseItemCacheKey(it, idx) {
   return String(it.url || it.original_title || it.title || ('pulse_' + idx)).trim();
 }
 
-function renderSavedPulseInterpretHTML(entry, stageId) {
+function renderSavedPulseInterpretHTML(entry, stageId, slotKey) {
   if (!entry) return { display: 'none', html: '' };
   if (entry.status === 'error') {
     return {
@@ -3688,47 +3817,134 @@ function renderSavedPulseInterpretHTML(entry, stageId) {
   const mdStyle = mdText ? 'font-size:13px;display:block' : 'font-size:13px;display:none';
   const rendered = mdText ? renderMD(stabilizeStreamingMarkdown(mdText, isLive)) : '';
   const innerMD = mdText ? (isLive ? appendInlineStreamCursor(rendered) : rendered) : '';
-  const usageFooter = (!isLive && entry.usage) ? buildPulseUsageFooterHTML(entry.usage) : '';
+  const hdrHTML = buildPulseHeaderHTML(slotKey || '', !isLive);
+  const usageFooter = !isLive ? buildPulseUsageFooterHTML(entry.usage, slotKey || '') : '';
   return {
-    display: 'block',
-    html: `<div class="row" data-role="pulse-spin" style="${spinStyle}"><div class="spin"></div><span class="ls" id="${esc(stageId)}">${esc(entry.stageText || tr('正在阅读原文并提炼核心看点…', 'Reading article & generating AI analysis…'))}</span></div><div class="md" data-role="pulse-md" style="${mdStyle}">${innerMD}</div>${usageFooter}`
+    display: entry.collapsed ? 'none' : 'block',
+    html: `${hdrHTML}<div class="row" data-role="pulse-spin" style="${spinStyle}"><div class="spin"></div><span class="ls" id="${esc(stageId)}">${esc(entry.stageText || tr('正在阅读原文并提炼核心看点…', 'Reading article & generating AI analysis…'))}</span></div><div class="md" data-role="pulse-md" style="${mdStyle}">${innerMD}</div>${usageFooter}`
   };
+}
+
+function renderPulseSourceMetaBar() {
+  const el = $('inlinePulseSourceMeta');
+  if (!el) return;
+  const totalItems = Math.min(PULSE_MAX_TOTAL, (state.inlinePulseItems || []).length);
+  const activeSrcCnt = (state.inlinePulseSources || []).length;
+  const catalogTotal = state.inlinePulseCatalogTotal || 35;
+  if (!totalItems) {
+    el.textContent = tr(
+      `📡 实时聚合 ${catalogTotal}+ 权威数据源 · 下拉刷新`,
+      `📡 ${catalogTotal}+ Live Global & CN Feeds · Pull to refresh`
+    );
+    return;
+  }
+  const shortTime = state.inlinePulseRefreshedAt ? state.inlinePulseRefreshedAt.slice(0, 5) : '';
+  const timeSuffix = shortTime ? ` · ${shortTime} 更新` : '';
+  const timeSuffixEn = shortTime ? ` · ${shortTime}` : '';
+  el.textContent = tr(
+    `📡 汇聚 ${activeSrcCnt || catalogTotal} 家媒体源 · 共 ${totalItems} 条${timeSuffix}`,
+    `📡 ${activeSrcCnt || catalogTotal} Live Sources · ${totalItems} Items${timeSuffixEn}`
+  );
+}
+
+function openPulseSourcesSheet() {
+  $('dialogTitle').textContent = tr('📡 实时热点数据源矩阵', '📡 Live Hotspot Data Sources');
+  const activeSet = new Set(state.inlinePulseSources || []);
+  const cat = (Array.isArray(state.inlinePulseCatalog) && state.inlinePulseCatalog.length)
+    ? state.inlinePulseCatalog
+    : [
+        { name: 'HuggingFace Models', region: 'paper', kind: 'API', desc: '全球实时飙升开源大模型榜单' },
+        { name: 'HuggingFace Papers', region: 'paper', kind: 'API', desc: '全球研究者每日高赞 AI 前沿论文' },
+        { name: 'Hacker News', region: 'global', kind: 'API', desc: 'Y Combinator 硅谷极客社区实时热榜' },
+        { name: 'GitHub', region: 'paper', kind: 'API', desc: 'GitHub 全球高星活跃开源仓库' },
+        { name: 'ArXiv Preprint', region: 'paper', kind: 'API', desc: '康奈尔大学 ArXiv cs.AI / cs.CL 最新预印本' },
+        { name: 'TechCrunch / The Verge / Ars Technica / MIT TR / Wired / VentureBeat', region: 'global', kind: 'RSS', desc: '国际一线科技与 AI 深度媒体矩阵' },
+        { name: 'Google News Global / CNBC / MarketWatch / BBC', region: 'global', kind: 'RSS', desc: '路透、彭博、华尔街与国际财经科技聚合' },
+        { name: 'IT之家 / 36氪 / 新浪科技 / 新浪财经 / 东方财富', region: 'cn', kind: 'API/RSS', desc: '国内 7×24 科技、创投与财经实时快讯' },
+        { name: '开源中国 / V2EX 热榜 / 少数派 / 爱范儿 / 虎嗅 / Bing 资讯', region: 'cn', kind: 'API/RSS', desc: '国内开源开发者社区与主流深度科技媒体' }
+      ];
+  const groups = [
+    { key: 'global', title: tr('🌐 国际科技、AI 与商业财经源', '🌐 Global Tech, AI & Financial Media'), items: cat.filter(x => x.region === 'global') },
+    { key: 'paper', title: tr('🐙 全球开源大模型与学术预印本源', '🐙 Open-Source Models, GitHub & Research Papers'), items: cat.filter(x => x.region === 'paper') },
+    { key: 'cn', title: tr('🇨🇳 国内 7×24 科技、开发者与财经源', '🇨🇳 Domestic Tech, Developer & Financial Feeds'), items: cat.filter(x => x.region === 'cn') }
+  ];
+  let html = `<div class="card hi" style="padding:11px 13px">
+    <div class="lt" style="font-size:13.4px">${esc(tr(`已集成 ${cat.length} 个国内外一手实时数据源`, `${cat.length} Real-Time Global & Domestic Feeds Integrated`))}</div>
+    <div class="ls" style="margin-top:4px">${esc(tr(
+      `本轮 50 条热点由并发引擎在 3.5 秒内实时去重、按源轮询均衡交织生成，当前列表直接命中 ${activeSet.size} 个独立信源（无单一站点霸屏）。`,
+      `Parallel engine deduplicates & round-robin interleaves 50 fresh headlines across ${activeSet.size} active feeds with zero single-site flooding.`
+    ))}</div>
+  </div>`;
+  groups.forEach(g => {
+    if (!g.items.length) return;
+    html += `<div class="sec-hd"><span>${esc(g.title)} (${g.items.length})</span></div><div class="card" style="padding:4px 13px">`;
+    g.items.forEach(s => {
+      const hit = activeSet.has(s.name);
+      html += `<div class="li" style="padding:9px 0">
+        <div class="grow">
+          <div class="row" style="gap:6px">
+            <span class="lt" style="font-size:13px">${esc(s.name)}</span>
+            <span class="tag l0" style="font-size:10px;padding:1.5px 6px">${esc(s.kind || 'RSS')}</span>
+          </div>
+          <div class="ls">${esc(s.desc || '')}</div>
+        </div>
+        ${hit ? `<span class="tag l2">${esc(tr('本轮命中', 'Active'))}</span>` : `<span class="tag l0">${esc(tr('已接入', 'Ready'))}</span>`}
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  $('dialogBody').innerHTML = html;
+  openSheet('dialogSheet');
 }
 
 function renderInlinePulseCards() {
   const box = $('todayInlinePulseList');
   if (!box) return;
-  const items = state.inlinePulseItems || [];
-  if (!items.length) {
-    box.innerHTML = `<div class="card" style="padding:13px"><div class="ls" style="text-align:center">${esc(tr('暂未获取到热点快讯，点击右上角「刷新」重试', 'No headlines right now — tap Refresh to retry'))}</div></div>`;
+  renderPulseSourceMetaBar();
+  const rawItems = state.inlinePulseItems || [];
+  if (!rawItems.length) {
+    box.innerHTML = `<div class="card" style="padding:13px"><div class="ls" style="text-align:center">${esc(tr('暂未获取到热点快讯，可下拉刷新或点击右上角「刷新」重试', 'No headlines right now — pull down or tap Refresh to retry'))}</div></div>`;
     return;
   }
+  const capped = rawItems.slice(0, PULSE_MAX_TOTAL);
   const cacheMap = state.pulseInterpretCache || {};
-  const visible = state.inlinePulseExpanded ? items.slice(0, 12) : items.slice(0, 4);
+  const visible = state.inlinePulseExpanded ? capped : capped.slice(0, PULSE_INITIAL_VISIBLE);
+  const foldedCnt = Math.max(0, capped.length - PULSE_INITIAL_VISIBLE);
+
   let html = visible.map((it, idx) => {
-    const regBadge = (it.region === 'global' || it.lang === 'en')
-      ? `<span class="tag l1">${esc(tr('国际', 'Global'))}</span>`
+    const regBadge = (it.region === 'global' || it.region === 'paper' || it.lang === 'en')
+      ? `<span class="tag l1">${esc(it.region === 'paper' ? tr('开源/论文', 'OSS/Paper') : tr('国际', 'Global'))}</span>`
       : `<span class="tag l2">${esc(tr('国内', 'CN'))}</span>`;
     const itemKey = pulseItemCacheKey(it, idx);
-    const saved = renderSavedPulseInterpretHTML(cacheMap['inline::' + itemKey], 'inlinePulseStage_' + idx);
-    return `<div class="card" style="padding:11px 13px;margin-bottom:9px">
+    const slotKey = 'inline::' + itemKey;
+    const savedEntry = cacheMap[slotKey];
+    const saved = renderSavedPulseInterpretHTML(savedEntry, 'inlinePulseStage_' + idx, slotKey);
+    const rankCls = idx < 3 ? 'pulse-rank top3' : 'pulse-rank';
+    return `<div class="card" id="inlinePulseCard_${idx}" style="padding:11px 13px;margin-bottom:9px">
       <div class="row" style="justify-content:space-between;align-items:center;gap:6px">
-        <span class="ls" style="margin:0;font-weight:700">${esc(it.source || 'News')}${it.published_at ? ' · ' + esc(it.published_at) : ''}</span>
+        <div class="row" style="gap:6px;min-width:0">
+          <span class="${rankCls}">${idx + 1}</span>
+          <span class="ls" style="margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.source || 'News')}${it.published_at ? ' · ' + esc(it.published_at) : ''}</span>
+        </div>
         ${regBadge}
       </div>
-      <div class="lt" style="margin-top:5px;font-size:13.8px;line-height:1.42">
+      <div class="lt" style="margin-top:6px;font-size:13.8px;line-height:1.44">
         ${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none">${esc(it.title)} ↗</a>` : esc(it.title)}
       </div>
       ${it.summary ? `<div class="ls" style="margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(it.summary)}</div>` : ''}
       <div class="row-wrap" style="gap:6px;margin-top:8px">
-        <button class="btn xs ai" data-action="interpret-inline-pulse" data-idx="${idx}">✨ ${esc(tr('AI 解读', 'AI Analysis'))}</button>
+        <button class="btn xs ai" data-action="interpret-inline-pulse" data-idx="${idx}">${esc(pulseInterpretBtnLabel(savedEntry, false))}</button>
         <button class="btn xs sec" data-action="chat-inline-pulse" data-idx="${idx}">💬 ${esc(tr('展开聊聊', 'Discuss'))}</button>
       </div>
-      <div id="inlinePulseAiBox_${idx}" data-pulse-slot="${esc('inline::' + itemKey)}" style="display:${saved.display};margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line-hi)">${saved.html}</div>
+      <div id="inlinePulseAiBox_${idx}" data-pulse-slot="${esc(slotKey)}" style="display:${saved.display};margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line-hi)">${saved.html}</div>
     </div>`;
   }).join('');
-  if (items.length > 4) {
-    html += `<button class="btn sm sec" style="width:100%;margin-bottom:8px" data-action="toggle-inline-pulse-more">${esc(state.inlinePulseExpanded ? tr('收起部分热点 ▴', 'Show fewer ▴') : tr(`展开更多热点（共 ${Math.min(12, items.length)} 条） ▾`, `Show more (${Math.min(12, items.length)}) ▾`))}</button>`;
+
+  if (foldedCnt > 0) {
+    const toggleTxt = state.inlinePulseExpanded
+      ? tr(`收起其余 ${foldedCnt} 条热点（已展开全部 ${capped.length} 条） ▴`, `Collapse ${foldedCnt} Headlines (Showing all ${capped.length}) ▴`)
+      : tr(`展开其余 ${foldedCnt} 条热点（共 ${capped.length} 条） ▾`, `Show ${foldedCnt} More Headlines (${capped.length} total) ▾`);
+    html += `<button class="btn sm sec" id="btnToggleInlinePulseMore" style="width:100%;margin-bottom:10px;min-height:42px;font-weight:750" data-action="toggle-inline-pulse-more">${esc(toggleTxt)}</button>`;
   }
   box.innerHTML = html;
 }
@@ -3741,6 +3957,9 @@ async function loadInlineTodayPulse(topic, scope, forceReload = false) {
   const filterChanged = (nextScope !== state.inlinePulseScope) || (nextTopic !== state.inlinePulseTopic);
   state.inlinePulseScope = nextScope;
   state.inlinePulseTopic = nextTopic;
+  if (filterChanged) {
+    state.inlinePulseExpanded = false;
+  }
   document.querySelectorAll('#inlinePulseScopeBar .chip').forEach(c => {
     const sameScope = (c.dataset.scope || 'all') === state.inlinePulseScope;
     const sameTopic = (c.dataset.topic || '') === state.inlinePulseTopic;
@@ -3753,19 +3972,21 @@ async function loadInlineTodayPulse(topic, scope, forceReload = false) {
   if (state.inlinePulseInflight && !forceReload && !filterChanged) {
     return;
   }
-  // Hydrate instant SWR cache scoped by App language so language switches show native headlines
-  const cacheKey = `xl_v8_pulse_${state.lang}_${state.inlinePulseScope}_${state.inlinePulseTopic || 'default'}`;
-  if (!forceReload && !state.inlinePulseItems.length) {
+  // Hydrate instant SWR cache (50 items) scoped by App language
+  const cacheKey = `xl_v86_pulse_${state.lang}_${state.inlinePulseScope}_${state.inlinePulseTopic || 'default'}`;
+  if (!forceReload && (!state.inlinePulseItems.length || filterChanged)) {
     try {
-      const cached = JSON.parse(localStorage.getItem(cacheKey) || '[]');
-      if (Array.isArray(cached) && cached.length) {
-        state.inlinePulseItems = cached;
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+      if (cached && Array.isArray(cached.items) && cached.items.length) {
+        state.inlinePulseItems = cached.items;
+        state.inlinePulseSources = cached.sources || [];
+        state.inlinePulseRefreshedAt = cached.refreshedAt || '';
         renderInlinePulseCards();
       }
     } catch (_) {}
   }
-  if (!state.inlinePulseItems.length || forceReload || filterChanged) {
-    box.innerHTML = `<div class="card" style="padding:14px"><div class="row" style="justify-content:center;gap:8px"><div class="spin"></div><span class="ls">${esc(tr('正在同步全球与国内最新科技 AI 热点…', 'Loading live global & tech headlines…'))}</span></div></div>`;
+  if (!state.inlinePulseItems.length || (filterChanged && !box.children.length)) {
+    box.innerHTML = `<div class="card" style="padding:14px"><div class="row" style="justify-content:center;gap:8px"><div class="spin"></div><span class="ls">${esc(tr('正在并发聚合 35 个全球与国内权威数据源（50 条）…', 'Aggregating 50 live headlines across 35 global & domestic feeds…'))}</span></div></div>`;
   }
   state.inlinePulseInflight = true;
   try {
@@ -3777,17 +3998,135 @@ async function loadInlineTodayPulse(topic, scope, forceReload = false) {
     } else if (!qTopic) {
       qTopic = tr('全球最新科技与开源AI大模型动态', 'Latest global AI & tech breakthroughs');
     }
-    const p = await apiGet(`/api/pulse?topic=${encodeURIComponent(qTopic)}&scope=${encodeURIComponent(state.inlinePulseScope)}&limit=12`).catch(() => ({ items: [] }));
-    const items = p.items || [];
+    const refreshParam = forceReload ? '&refresh=1' : '';
+    const p = await apiGet(`/api/pulse?topic=${encodeURIComponent(qTopic)}&scope=${encodeURIComponent(state.inlinePulseScope)}&limit=${PULSE_MAX_TOTAL}${refreshParam}`).catch(() => ({ items: [] }));
+    const items = (p.items || []).slice(0, PULSE_MAX_TOTAL);
+    if (Array.isArray(p.catalog) && p.catalog.length) {
+      state.inlinePulseCatalog = p.catalog;
+      state.inlinePulseCatalogTotal = p.catalog_total || p.catalog.length;
+    }
     if (items.length) {
       state.inlinePulseItems = items;
-      try { localStorage.setItem(cacheKey, JSON.stringify(items.slice(0, 12))); } catch (_) {}
+      state.inlinePulseSources = Array.isArray(p.sources) ? p.sources : [];
+      state.inlinePulseRefreshedAt = p.refreshed_at || new Date().toTimeString().slice(0, 8);
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({
+          items,
+          sources: state.inlinePulseSources,
+          refreshedAt: state.inlinePulseRefreshedAt
+        }));
+      } catch (_) {}
     }
     state.inlinePulseLoaded = true;
     renderInlinePulseCards();
   } finally {
     state.inlinePulseInflight = false;
   }
+}
+
+function initTodayPullToRefresh() {
+  const scroller = $('scrollToday');
+  const ptrBox = $('todayPtrBox');
+  if (!scroller || !ptrBox || scroller._ptrBound) return;
+  scroller._ptrBound = true;
+
+  const THRESHOLD = 50;
+  const MAX_PULL = 78;
+  let armed = false;
+  let pulling = false;
+  let startX = 0;
+  let startY = 0;
+  let currentPull = 0;
+
+  const setPtrVisual = (h, ready, refreshing, customMsg) => {
+    ptrBox.classList.toggle('ready', !!ready && !refreshing);
+    ptrBox.classList.toggle('refreshing', !!refreshing);
+    if (refreshing) {
+      ptrBox.innerHTML = `<div class="spin" style="width:15px;height:15px;border-width:2px"></div><span>${esc(customMsg || tr('正在从 35 个国内外数据源刷新 50 条热点…', 'Refreshing 50 headlines across 35 live sources…'))}</span>`;
+      return;
+    }
+    ptrBox.style.height = h > 0 ? `${Math.round(h)}px` : '0px';
+    ptrBox.style.opacity = h > 0 ? String(Math.min(1, h / 40)) : '0';
+    if (h > 4) {
+      const ico = ready ? '↑' : '↓';
+      const msg = customMsg || (ready
+        ? tr('松手立即刷新 50 条最新热点', 'Release to refresh 50 live headlines')
+        : tr('下拉刷新实时热点', 'Pull down to refresh headlines'));
+      ptrBox.innerHTML = `<span>${ico}</span><span>${esc(msg)}</span>`;
+    }
+  };
+
+  scroller.addEventListener('touchstart', e => {
+    if (state.activeTab !== 'today' || state.inlinePulseInflight) {
+      armed = false;
+      return;
+    }
+    if (scroller.scrollTop > 3 || !e.touches || e.touches.length !== 1) {
+      armed = false;
+      return;
+    }
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    armed = true;
+    pulling = false;
+    currentPull = 0;
+  }, { passive: true });
+
+  scroller.addEventListener('touchmove', e => {
+    if (!armed || !e.touches || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    if (!pulling) {
+      if (dy < 8) {
+        if (dy < -6) armed = false;
+        return;
+      }
+      if (Math.abs(dx) > Math.abs(dy) * 0.85 || scroller.scrollTop > 3) {
+        armed = false;
+        return;
+      }
+      pulling = true;
+      ptrBox.classList.add('pulling');
+    }
+    if (dy <= 0) {
+      currentPull = 0;
+      setPtrVisual(0, false, false);
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    currentPull = Math.min(MAX_PULL, dy * 0.48);
+    setPtrVisual(currentPull, currentPull >= THRESHOLD, false);
+  }, { passive: false });
+
+  const finishPull = async () => {
+    if (!armed && !pulling) return;
+    const shouldRefresh = pulling && currentPull >= THRESHOLD && !state.inlinePulseInflight;
+    armed = false;
+    pulling = false;
+    currentPull = 0;
+    ptrBox.classList.remove('pulling');
+    if (!shouldRefresh) {
+      setPtrVisual(0, false, false);
+      return;
+    }
+    setPtrVisual(44, false, true);
+    try {
+      await Promise.all([
+        loadInlineTodayPulse(state.inlinePulseTopic, state.inlinePulseScope || 'all', true),
+        refreshToday().catch(() => {})
+      ]);
+      ptrBox.classList.remove('refreshing');
+      ptrBox.style.height = '38px';
+      ptrBox.style.opacity = '1';
+      ptrBox.innerHTML = `<span style="color:var(--emerald)">✓ ${esc(tr(`已刷新 ${Math.min(PULSE_MAX_TOTAL, state.inlinePulseItems.length)} 条实时热点`, `Refreshed ${Math.min(PULSE_MAX_TOTAL, state.inlinePulseItems.length)} live headlines`))}</span>`;
+      await new Promise(r => setTimeout(r, 480));
+    } finally {
+      setPtrVisual(0, false, false);
+    }
+  };
+
+  scroller.addEventListener('touchend', finishPull, { passive: true });
+  scroller.addEventListener('touchcancel', finishPull, { passive: true });
 }
 
 // ==================== TAB 2: 交代 DELEGATE (S03 NON-BLOCKING ASYNC STREAM) ====================
@@ -7560,9 +7899,42 @@ document.addEventListener('click', async e => {
     }
 
     // Inline Discover Live News Actions
+    case 'open-pulse-sources-sheet': {
+      openPulseSourcesSheet();
+      break;
+    }
     case 'toggle-inline-pulse-more': {
-      state.inlinePulseExpanded = !state.inlinePulseExpanded;
+      const wasExpanded = state.inlinePulseExpanded;
+      state.inlinePulseExpanded = !wasExpanded;
       renderInlinePulseCards();
+      if (wasExpanded) {
+        const card19 = $('inlinePulseCard_19');
+        if (card19) card19.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      break;
+    }
+    case 'toggle-pulse-interpret': {
+      const slotKey = btn.dataset.slot || btn.closest('[data-pulse-slot]')?.dataset?.pulseSlot || '';
+      if (!slotKey || !state.pulseInterpretCache || !state.pulseInterpretCache[slotKey]) break;
+      const entry = state.pulseInterpretCache[slotKey];
+      const parentCard = btn.closest('.card');
+      entry.collapsed = !entry.collapsed;
+      syncPulseInterpretToggleUI(slotKey);
+      if (entry.collapsed && btn.dataset.scrollCard === '1' && parentCard) {
+        const rect = parentCard.getBoundingClientRect();
+        if (rect.top < 64) {
+          parentCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+      break;
+    }
+    case 'reinterpret-pulse': {
+      const parentCard = btn.closest('.card');
+      const mainBtn = parentCard && parentCard.querySelector('[data-action="interpret-inline-pulse"], [data-action="interpret-pulse-item"]');
+      if (mainBtn && !mainBtn.classList.contains('is-busy')) {
+        mainBtn.dataset.force = '1';
+        mainBtn.click();
+      }
       break;
     }
     case 'refresh-inline-pulse': {
@@ -7587,10 +7959,21 @@ document.addEventListener('click', async e => {
       const boxId = isInline ? ('inlinePulseAiBox_' + idx) : ('pulseAiBox_' + idx);
       const slotKey = (isInline ? 'inline::' : 'sheet::') + pulseItemCacheKey(it, idx);
       state.pulseInterpretCache = state.pulseInterpretCache || {};
+
+      const forceRegen = btn.dataset.force === '1';
+      if (forceRegen) delete btn.dataset.force;
+      const existing = state.pulseInterpretCache[slotKey];
+      if (!forceRegen && existing && (existing.status === 'done' || (existing.status === 'streaming' && existing.markdown))) {
+        existing.collapsed = !existing.collapsed;
+        syncPulseInterpretToggleUI(slotKey);
+        break;
+      }
+
       const stageId = (isInline ? 'inlinePulseStage_' : 'pulseStage_') + idx;
       const initStage = tr('正在阅读原文并提炼核心看点…', 'Reading article & generating AI analysis…');
       state.pulseInterpretCache[slotKey] = {
         status: 'streaming',
+        collapsed: false,
         stageText: initStage,
         markdown: '',
         error: ''
@@ -7602,11 +7985,17 @@ document.addEventListener('click', async e => {
         return $(boxId);
       };
 
-      const ensureBoxStructure = targetBox => {
+      const ensureBoxStructure = (targetBox, isDoneState = false) => {
         if (!targetBox) return { spinRow: null, mdNode: null };
-        targetBox.style.display = 'block';
+        const curCollapsed = !!state.pulseInterpretCache[slotKey]?.collapsed;
+        targetBox.style.display = curCollapsed ? 'none' : 'block';
         if (!targetBox.querySelector('[data-role="pulse-md"]')) {
-          targetBox.innerHTML = `<div class="row" data-role="pulse-spin" style="gap:8px"><div class="spin"></div><span class="ls" id="${stageId}">${esc(state.pulseInterpretCache[slotKey]?.stageText || initStage)}</span></div><div class="md" data-role="pulse-md" style="font-size:13px;display:none"></div>`;
+          targetBox.innerHTML = `${buildPulseHeaderHTML(slotKey, isDoneState)}<div class="row" data-role="pulse-spin" style="gap:8px"><div class="spin"></div><span class="ls" id="${stageId}">${esc(state.pulseInterpretCache[slotKey]?.stageText || initStage)}</span></div><div class="md" data-role="pulse-md" style="font-size:13px;display:none"></div>`;
+        } else if (isDoneState) {
+          const oldHdr = targetBox.querySelector('[data-role="pulse-hdr"]');
+          if (oldHdr && !oldHdr.querySelector('[data-action="reinterpret-pulse"]')) {
+            oldHdr.outerHTML = buildPulseHeaderHTML(slotKey, true);
+          }
         }
         return {
           spinRow: targetBox.querySelector('[data-role="pulse-spin"]'),
@@ -7618,7 +8007,7 @@ document.addEventListener('click', async e => {
       if (!firstBox) break;
       firstBox.dataset.pulseSlot = slotKey;
       firstBox.innerHTML = '';
-      ensureBoxStructure(firstBox);
+      ensureBoxStructure(firstBox, false);
 
       await withBtnBusy(btn, tr('解读中…', 'Analyzing…'), async () => {
         let mdAcc = '';
@@ -7645,17 +8034,19 @@ document.addEventListener('click', async e => {
           if (isDone) streamFinished = true;
           lastFlush = Date.now();
           const textToShow = finalOverride || mdAcc;
-          const prevUsage = state.pulseInterpretCache[slotKey]?.usage || null;
-          const effUsage = usageMeta || prevUsage;
+          const prevEntry = state.pulseInterpretCache[slotKey] || {};
+          const effUsage = usageMeta || prevEntry.usage || null;
+          const keepCollapsed = !!prevEntry.collapsed;
           state.pulseInterpretCache[slotKey] = {
             status: isDone ? 'done' : 'streaming',
-            stageText: state.pulseInterpretCache[slotKey]?.stageText || initStage,
+            collapsed: keepCollapsed,
+            stageText: prevEntry.stageText || initStage,
             markdown: textToShow,
             usage: effUsage,
             error: ''
           };
           const liveBox = resolveLiveBox();
-          const { spinRow, mdNode } = ensureBoxStructure(liveBox);
+          const { spinRow, mdNode } = ensureBoxStructure(liveBox, isDone);
           if (!mdNode) return;
           if (spinRow && (textToShow || isDone)) spinRow.style.display = 'none';
           mdNode.style.display = 'block';
@@ -7663,9 +8054,7 @@ document.addEventListener('click', async e => {
           mdNode.innerHTML = !isDone ? appendInlineStreamCursor(rendered) : rendered;
           if (isDone && liveBox) {
             liveBox.querySelectorAll('[data-role="pulse-usage"]').forEach(n => n.remove());
-            if (effUsage && effUsage.totalTokens) {
-              liveBox.insertAdjacentHTML('beforeend', buildPulseUsageFooterHTML(effUsage));
-            }
+            liveBox.insertAdjacentHTML('beforeend', buildPulseUsageFooterHTML(effUsage, slotKey));
           }
         };
 
@@ -7753,6 +8142,7 @@ document.addEventListener('click', async e => {
           }
         }
       });
+      syncPulseInterpretToggleUI(slotKey);
       break;
     }
     case 'chat-inline-pulse': {
@@ -9248,15 +9638,19 @@ async function openAndLoadPulseSheet(topic, scope, openNow) {
   $('dialogBody').innerHTML = buildHeaderHTML() + `<div class="card"><div class="row" style="padding:18px;justify-content:center;gap:8px"><div class="spin"></div><span>${esc(tr('正在并发拉取国际与国内权威实时快讯…', 'Fetching live international & domestic signals in parallel…'))}</span></div></div>`;
   if (openNow) openSheet('dialogSheet');
 
-  const p = await apiGet(`/api/pulse?topic=${encodeURIComponent(state.pulseTopic)}&scope=${encodeURIComponent(state.pulseScope)}&limit=18`).catch(() => ({ items: [] }));
+  const p = await apiGet(`/api/pulse?topic=${encodeURIComponent(state.pulseTopic)}&scope=${encodeURIComponent(state.pulseScope)}&limit=30`).catch(() => ({ items: [] }));
   const items = p.items || [];
   state.pulseItems = items;
   if (!$('dialogSheet')?.classList.contains('open')) return;
 
+  const cacheMap = state.pulseInterpretCache || {};
   const listHTML = items.length ? items.map((it, idx) => {
-    const regBadge = it.region === 'global' || it.lang === 'en'
-      ? `<span class="tag l1">${esc(tr('国际', 'Global'))}</span>`
+    const regBadge = (it.region === 'global' || it.region === 'paper' || it.lang === 'en')
+      ? `<span class="tag l1">${esc(it.region === 'paper' ? tr('开源/论文', 'OSS/Paper') : tr('国际', 'Global'))}</span>`
       : `<span class="tag l2">${esc(tr('国内', 'CN'))}</span>`;
+    const slotKey = 'sheet::' + pulseItemCacheKey(it, idx);
+    const savedEntry = cacheMap[slotKey];
+    const saved = renderSavedPulseInterpretHTML(savedEntry, 'pulseStage_' + idx, slotKey);
     return `<div class="card" style="padding:11px 13px">
       <div class="row" style="justify-content:space-between;align-items:center;gap:6px">
         <span class="ls" style="margin:0;font-weight:700">${esc(it.source || 'News')}${it.published_at ? ' · ' + esc(it.published_at) : ''}</span>
@@ -9268,10 +9662,10 @@ async function openAndLoadPulseSheet(topic, scope, openNow) {
       ${(it.original_title && it.original_title !== it.title) ? `<div class="ls" style="font-style:italic">${esc(it.original_title)}</div>` : ''}
       ${it.summary ? `<div class="ls" style="margin-top:5px">${esc(it.summary)}</div>` : ''}
       <div class="row-wrap" style="gap:6px;margin-top:8px">
-        <button class="btn xs ai" data-action="interpret-pulse-item" data-idx="${idx}">✨ ${esc(tr('AI 深度解读', 'AI Deep Analysis'))}</button>
+        <button class="btn xs ai" data-action="interpret-pulse-item" data-idx="${idx}">${esc(pulseInterpretBtnLabel(savedEntry, true))}</button>
         <button class="btn xs sec" data-action="delegate-pulse-item" data-idx="${idx}">💬 ${esc(tr('转入交代深挖', 'Delegate Deep Dive'))}</button>
       </div>
-      <div id="pulseAiBox_${idx}" data-pulse-slot="${esc('sheet::' + pulseItemCacheKey(it, idx))}" style="display:none;margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line-hi)"></div>
+      <div id="pulseAiBox_${idx}" data-pulse-slot="${esc(slotKey)}" style="display:${saved.display};margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line-hi)">${saved.html}</div>
     </div>`;
   }).join('') : `<div class="empty">${esc(tr('当前主题暂无快讯，请尝试更换关键词检索', 'No live items found — try another topic'))}</div>`;
 
@@ -9282,6 +9676,8 @@ async function openAndLoadPulseSheet(topic, scope, openNow) {
 async function initApp() {
   document.body.setAttribute('data-tab', state.activeTab || 'delegate');
   applyAppearance();
+  renderPulseSourceMetaBar();
+  initTodayPullToRefresh();
   restoreThreadDraft();
   $('scrollDelegate')?.addEventListener('scroll', updateScrollBottomPill, { passive: true });
 

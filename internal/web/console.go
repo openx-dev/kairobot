@@ -284,19 +284,29 @@ func (c *Console) handleGlobalPulse(w http.ResponseWriter, r *http.Request) {
 	scope := r.URL.Query().Get("scope")
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	forceRefresh := r.URL.Query().Get("refresh") == "1"
 	if page < 1 {
 		page = 1
 	}
-	if limit < 12 || limit > 50 {
-		limit = 24
+	if limit <= 0 {
+		limit = 50
 	}
-	items, spec := c.orchestrator.GlobalPulse(r.Context(), topic, scope, page, limit)
+	if limit > 80 {
+		limit = 80
+	}
+	items, spec, activeSources := c.orchestrator.GlobalPulseWithRefresh(r.Context(), topic, scope, page, limit, forceRefresh)
+	catalog := knowledge.ListIntegratedPulseSources()
 	writeJSON(w, r, http.StatusOK, map[string]any{
-		"topic": spec.DisplayTitle,
-		"scope": spec.SourceScope,
-		"page":  page,
-		"count": len(items),
-		"items": items,
+		"topic":         spec.DisplayTitle,
+		"scope":         spec.SourceScope,
+		"page":          page,
+		"count":         len(items),
+		"source_count":  len(activeSources),
+		"sources":       activeSources,
+		"catalog_total": len(catalog),
+		"catalog":       catalog,
+		"refreshed_at":  time.Now().Format("15:04:05"),
+		"items":         items,
 	})
 }
 

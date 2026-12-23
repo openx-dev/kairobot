@@ -336,8 +336,34 @@ func (e *Engine) LiveSearch(ctx context.Context, query string, maxResults int) (
 	return out, nil
 }
 
+// ApplyCachedTranslationsZH applies any in-memory cached Chinese translations in 0ms
+// and returns the updated slice together with the count of remaining uncached English items.
+func (e *Engine) ApplyCachedTranslationsZH(items []store.TrackedFeedItem) ([]store.TrackedFeedItem, int) {
+	uncached := 0
+	for idx := range items {
+		if items[idx].Lang == "en" || knowledge.IsMostlyEnglish(items[idx].Title) {
+			items[idx].Lang = "en"
+			if items[idx].OriginalTitle == "" {
+				items[idx].OriginalTitle = items[idx].Title
+			}
+			if cv, ok := e.transCache.Load(items[idx].OriginalTitle); ok {
+				ct := cv.(cachedTrans)
+				if ct.Title != "" {
+					items[idx].Title = ct.Title
+				}
+				if ct.Summary != "" {
+					items[idx].Summary = ct.Summary
+				}
+			} else {
+				uncached++
+			}
+		}
+	}
+	return items, uncached
+}
+
 // TranslateFeedItemsToZH batch-translates English headlines & summaries into fluent Chinese
-// using parallel 6-item mini-batches + an in-memory translation cache while preserving OriginalTitle.
+// using sequential mini-batches + an in-memory translation cache while preserving OriginalTitle.
 func (e *Engine) TranslateFeedItemsToZH(ctx context.Context, items []store.TrackedFeedItem, cfg store.LLMConfig) []store.TrackedFeedItem {
 	if len(items) == 0 {
 		return items
@@ -364,7 +390,7 @@ func (e *Engine) TranslateFeedItemsToZH(ctx context.Context, items []store.Track
 				}
 				continue
 			}
-			if len(uncached) < 16 {
+			if len(uncached) < 36 {
 				uncached = append(uncached, pair{
 					Idx:     idx,
 					Title:   items[idx].OriginalTitle,
@@ -380,7 +406,7 @@ func (e *Engine) TranslateFeedItemsToZH(ctx context.Context, items []store.Track
 
 	sys := "你是专业科技与财经双语编译编辑。请将输入的英文新闻数组翻译为准确、简练、地道的中文，保留专有名词（如 OpenAI, NVIDIA, ArXiv, GPT, Claude, DeepSeek 等）。严格只输出纯 JSON 数组格式：[{\"i\":0,\"t\":\"中文标题\",\"s\":\"中文摘要\"}]，不要输出任何 Markdown 代码块或额外解释。"
 
-	const chunkSize = 24
+	const chunkSize = 18
 	sem := make(chan struct{}, 1) // Single-batch execution avoids @agentbus session contention
 	var (
 		wg  sync.WaitGroup

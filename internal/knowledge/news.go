@@ -117,11 +117,18 @@ func (c *Client) BingCNNewsSearch(ctx context.Context, query string, max int) ([
 	if max <= 0 {
 		max = 8
 	}
-	rctx, cancel := context.WithTimeout(ctx, 4500*time.Millisecond)
+	ck := "cn_bing:" + strings.ToLower(strings.TrimSpace(query))
+	if cached, ok := getCachedFeedCtx(ctx, ck, 5*time.Minute); ok {
+		return capItems(cached, max), nil
+	}
+	rctx, cancel := context.WithTimeout(ctx, 3500*time.Millisecond)
 	defer cancel()
 	u := "https://cn.bing.com/news/search?format=rss&mkt=zh-CN&q=" + url.QueryEscape(query)
 	body, err := c.get(rctx, u, nil)
 	if err != nil {
+		if stale := getStaleCachedFeed(ck); len(stale) > 0 {
+			return capItems(stale, max), nil
+		}
 		return nil, err
 	}
 	var doc struct {
@@ -155,11 +162,12 @@ func (c *Client) BingCNNewsSearch(ctx context.Context, query string, max int) ([
 			Snippet: truncate(cleanHTMLText(it.Desc), 150),
 			Date:    formatFeedTime(it.PubDate),
 		})
-		if len(out) >= max {
+		if len(out) >= max+6 {
 			break
 		}
 	}
-	return out, nil
+	setCachedFeed(ck, out)
+	return capItems(out, max), nil
 }
 
 func truncate(s string, n int) string {
@@ -171,8 +179,15 @@ func truncate(s string, n int) string {
 }
 
 func IsGenericTechTopic(topic string) bool {
-	switch strings.ToLower(strings.TrimSpace(topic)) {
-	case "", "科技", "科技圈", "科技前沿", "数码", "互联网", "it", "手机", "科技界", "数码圈", "电子产品", "科技新闻":
+	s := strings.ToLower(strings.TrimSpace(topic))
+	switch s {
+	case "", "科技", "科技圈", "科技前沿", "数码", "互联网", "it", "手机", "科技界", "数码圈", "电子产品", "科技新闻",
+		"全球与国内科技前沿", "全球最新科技与开源ai大模型动态", "科技与大模型热点", "开源大模型 ai agent",
+		"global ai & tech", "latest global ai & tech breakthroughs", "latest global ai and technology breakthroughs",
+		"china tech & ai breakthroughs", "open-source llms & ai agents":
+		return true
+	}
+	if containsAny(s, "全球最新科技", "全球与国内科技", "latest global ai", "global ai & tech") {
 		return true
 	}
 	return false

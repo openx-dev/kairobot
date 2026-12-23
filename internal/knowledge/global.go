@@ -88,13 +88,18 @@ func (c *Client) GoogleNewsGlobalSearch(ctx context.Context, queryEN string, max
 		q = "Artificial Intelligence Technology"
 	}
 	ck := "gnews_en:" + strings.ToLower(q)
-	if cached, ok := getCachedFeed(ck, 5*time.Minute); ok {
+	if cached, ok := getCachedFeedCtx(ctx, ck, 5*time.Minute); ok {
 		return capItems(cached, max), nil
 	}
 
+	rctx, cancel := context.WithTimeout(ctx, 3400*time.Millisecond)
+	defer cancel()
 	u := "https://news.google.com/rss/search?q=" + url.QueryEscape(q) + "&hl=en-US&gl=US&ceid=US:en"
-	body, err := c.get(ctx, u, nil)
+	body, err := c.get(rctx, u, nil)
 	if err != nil {
+		if stale := getStaleCachedFeed(ck); len(stale) > 0 {
+			return capItems(stale, max), nil
+		}
 		return nil, err
 	}
 	var doc struct {
@@ -162,12 +167,17 @@ func (c *Client) GoogleNewsInternationalZHSearch(ctx context.Context, queryZH st
 		return nil, nil
 	}
 	ck := "gnews_zh:" + strings.ToLower(q)
-	if cached, ok := getCachedFeed(ck, 5*time.Minute); ok {
+	if cached, ok := getCachedFeedCtx(ctx, ck, 5*time.Minute); ok {
 		return capItems(cached, max), nil
 	}
+	rctx, cancel := context.WithTimeout(ctx, 3400*time.Millisecond)
+	defer cancel()
 	u := "https://news.google.com/rss/search?q=" + url.QueryEscape(q) + "&hl=zh-CN&gl=SG&ceid=SG:zh-Hans"
-	body, err := c.get(ctx, u, nil)
+	body, err := c.get(rctx, u, nil)
 	if err != nil {
+		if stale := getStaleCachedFeed(ck); len(stale) > 0 {
+			return capItems(stale, max), nil
+		}
 		return nil, err
 	}
 	var doc struct {
@@ -554,24 +564,48 @@ func (c *Client) GitHubSearch(ctx context.Context, queryEN string, max int) ([]I
 	return out, nil
 }
 
-// GlobalUnifiedSearch aggregates International (Google News US, HackerNews, The Verge, Ars Technica,
-// ArXiv, GitHub, Google News Intl ZH) AND Domestic (Eastmoney time-sorted, Bing CN, ITHome, 36Kr, Sina Tech)
-// concurrently and interleaves them so users always get comprehensive global + domestic intelligence.
+// GlobalUnifiedSearch aggregates 35 authoritative International & Domestic live feeds
+// (HuggingFace Models/Papers, OpenAI, TechCrunch, The Verge, Ars Technica, MIT Tech Review,
+// Wired, VentureBeat, Simon Willison, ZDNet, HackerNews, GitHub, ArXiv, Lobsters, DEV.to,
+// InfoQ, LocalLLaMA, Google News Global/Intl ZH, CNBC, MarketWatch, BBC, IT之家, 36氪, 新浪科技,
+// 新浪财经, 东方财富, 开源中国, V2EX 热榜, 少数派, 爱范儿, 虎嗅, Bing 国内资讯) concurrently,
+// diversifies by source, and interleaves them up to `limit` (50+ items).
 func (c *Client) GlobalUnifiedSearch(ctx context.Context, rawTarget string, scope string, page int, limit int) ([]Item, TrackerSpec) {
 	if limit <= 0 {
-		limit = 24
+		limit = 50
 	}
 	if page < 1 {
 		page = 1
 	}
+	normScope := strings.ToLower(strings.TrimSpace(scope))
+	if normScope == "" || normScope == "auto" {
+		normScope = "all"
+	}
 	spec := ParseTrackerGoal(rawTarget)
 	if scope != "" && scope != "auto" {
-		spec.SourceScope = scope
+		spec.SourceScope = normScope
+	} else {
+		normScope = spec.SourceScope
 	}
 
-	wantGlobal := spec.SourceScope == "all" || spec.SourceScope == "global"
-	wantCN := spec.SourceScope == "all" || spec.SourceScope == "cn"
-	wantPaper := spec.SourceScope == "all" || spec.SourceScope == "paper" || spec.SourceScope == "global"
+	switch normScope {
+	case "ai":
+		spec.IsBroadTech = true
+		spec.QueryEN = "Artificial Intelligence LLM Agent Multimodal OpenAI Anthropic DeepSeek"
+		spec.QueryZH = "人工智能 大模型 智能体 AI"
+	case "oss":
+		spec.IsBroadTech = true
+		spec.QueryEN = "Open Source GitHub Developer LLM Systems Programming"
+		spec.QueryZH = "开源 开发者 GitHub 架构"
+	case "finance":
+		spec.IsBroadTech = true
+		spec.QueryEN = "Global Tech Markets NVIDIA Apple Microsoft Federal Reserve Economy"
+		spec.QueryZH = "财经 科技股 美股 商业 创投"
+	}
+
+	wantGlobal := normScope == "all" || normScope == "global" || normScope == "ai" || normScope == "oss" || normScope == "finance"
+	wantCN := normScope == "all" || normScope == "cn" || normScope == "ai" || normScope == "oss" || normScope == "finance"
+	wantPaper := normScope == "all" || normScope == "paper" || normScope == "global" || normScope == "ai" || normScope == "oss"
 
 	var (
 		mu          sync.Mutex
@@ -582,10 +616,10 @@ func (c *Client) GlobalUnifiedSearch(ctx context.Context, rawTarget string, scop
 	)
 
 	if wantGlobal {
-		wg.Add(4)
+		wg.Add(5)
 		go func() {
 			defer wg.Done()
-			if r, err := c.GoogleNewsGlobalSearch(ctx, spec.QueryEN, limit/2+6); err == nil {
+			if r, err := c.GoogleNewsGlobalSearch(ctx, spec.QueryEN, 22); err == nil && len(r) > 0 {
 				mu.Lock()
 				globalItems = append(globalItems, r...)
 				mu.Unlock()
@@ -593,7 +627,7 @@ func (c *Client) GlobalUnifiedSearch(ctx context.Context, rawTarget string, scop
 		}()
 		go func() {
 			defer wg.Done()
-			if r, err := c.HackerNewsSearch(ctx, spec.QueryEN, spec.IsBroadTech, page-1, 8); err == nil {
+			if r, err := c.HackerNewsSearch(ctx, spec.QueryEN, spec.IsBroadTech, page-1, 18); err == nil && len(r) > 0 {
 				mu.Lock()
 				globalItems = append(globalItems, r...)
 				mu.Unlock()
@@ -601,7 +635,7 @@ func (c *Client) GlobalUnifiedSearch(ctx context.Context, rawTarget string, scop
 		}()
 		go func() {
 			defer wg.Done()
-			if r, err := c.GlobalTechCuratedFeeds(ctx, spec.QueryEN, spec.IsBroadTech, 8); err == nil {
+			if r := c.GlobalExtendedRSSMatrix(ctx, normScope, spec.QueryEN, spec.IsBroadTech, 48); len(r) > 0 {
 				mu.Lock()
 				globalItems = append(globalItems, r...)
 				mu.Unlock()
@@ -609,7 +643,17 @@ func (c *Client) GlobalUnifiedSearch(ctx context.Context, rawTarget string, scop
 		}()
 		go func() {
 			defer wg.Done()
-			if r, err := c.GoogleNewsInternationalZHSearch(ctx, spec.CleanTopic, 6); err == nil {
+			if normScope == "all" || normScope == "global" || normScope == "oss" || normScope == "ai" {
+				if r := c.DevToTopArticles(ctx, 12); len(r) > 0 {
+					mu.Lock()
+					globalItems = append(globalItems, r...)
+					mu.Unlock()
+				}
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			if r, err := c.GoogleNewsInternationalZHSearch(ctx, spec.CleanTopic, 10); err == nil && len(r) > 0 {
 				mu.Lock()
 				globalItems = append(globalItems, r...)
 				mu.Unlock()
@@ -617,11 +661,11 @@ func (c *Client) GlobalUnifiedSearch(ctx context.Context, rawTarget string, scop
 		}()
 	}
 
-	if wantPaper && isTechOrResearchTopic(spec.CleanTopic, spec.QueryEN) {
-		wg.Add(2)
+	if wantPaper && (spec.IsBroadTech || normScope == "paper" || normScope == "ai" || normScope == "oss" || isTechOrResearchTopic(spec.CleanTopic, spec.QueryEN)) {
+		wg.Add(4)
 		go func() {
 			defer wg.Done()
-			if r, err := c.ArXivSearch(ctx, spec.QueryEN, (page-1)*4, 4); err == nil {
+			if r, err := c.ArXivSearch(ctx, spec.QueryEN, (page-1)*8, 10); err == nil && len(r) > 0 {
 				mu.Lock()
 				paperItems = append(paperItems, r...)
 				mu.Unlock()
@@ -629,12 +673,30 @@ func (c *Client) GlobalUnifiedSearch(ctx context.Context, rawTarget string, scop
 		}()
 		go func() {
 			defer wg.Done()
-			if page == 1 {
-				if r, err := c.GitHubSearch(ctx, spec.QueryEN, 3); err == nil {
-					mu.Lock()
-					paperItems = append(paperItems, r...)
-					mu.Unlock()
-				}
+			ghQ := spec.QueryEN
+			if spec.IsBroadTech {
+				ghQ = "ai agent llm"
+			}
+			if r, err := c.GitHubSearch(ctx, ghQ, 12); err == nil && len(r) > 0 {
+				mu.Lock()
+				paperItems = append(paperItems, r...)
+				mu.Unlock()
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			if r := c.HuggingFaceTrendingModels(ctx, 12); len(r) > 0 {
+				mu.Lock()
+				paperItems = append(paperItems, r...)
+				mu.Unlock()
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			if r := c.HuggingFaceDailyPapers(ctx, 10); len(r) > 0 {
+				mu.Lock()
+				paperItems = append(paperItems, r...)
+				mu.Unlock()
 			}
 		}()
 	}
@@ -643,15 +705,7 @@ func (c *Client) GlobalUnifiedSearch(ctx context.Context, rawTarget string, scop
 		wg.Add(2)
 		go func() {
 			defer wg.Done()
-			if spec.IsBroadTech {
-				if th, err := c.TechHeadlines(ctx, limit/2+8); err == nil {
-					mu.Lock()
-					cnItems = append(cnItems, th...)
-					mu.Unlock()
-				}
-				return
-			}
-			if r, err := c.NewsSearchPage(ctx, spec.CleanTopic, spec.CleanTopic, page, limit/2+6); err == nil {
+			if r := c.DomesticExtendedMatrix(ctx, normScope, spec.QueryZH, spec.IsBroadTech, 56); len(r) > 0 {
 				mu.Lock()
 				cnItems = append(cnItems, r...)
 				mu.Unlock()
@@ -659,7 +713,20 @@ func (c *Client) GlobalUnifiedSearch(ctx context.Context, rawTarget string, scop
 		}()
 		go func() {
 			defer wg.Done()
-			if r, err := c.BingCNNewsSearch(ctx, spec.CleanTopic, 8); err == nil {
+			bingQ := spec.CleanTopic
+			if spec.IsBroadTech {
+				switch normScope {
+				case "finance":
+					bingQ = "科技财经 市场动态"
+				case "oss":
+					bingQ = "开源大模型 开发者"
+				case "ai":
+					bingQ = "人工智能 大模型"
+				default:
+					bingQ = "人工智能 科技前沿"
+				}
+			}
+			if r, err := c.BingCNNewsSearch(ctx, bingQ, 16); err == nil && len(r) > 0 {
 				mu.Lock()
 				cnItems = append(cnItems, r...)
 				mu.Unlock()
@@ -669,12 +736,9 @@ func (c *Client) GlobalUnifiedSearch(ctx context.Context, rawTarget string, scop
 
 	wg.Wait()
 
-	sortByDate := func(arr []Item) {
-		sort.SliceStable(arr, func(i, j int) bool { return arr[i].Date > arr[j].Date })
-	}
-	sortByDate(globalItems)
-	sortByDate(cnItems)
-	sortByDate(paperItems)
+	globalItems = diversifyBySource(globalItems)
+	cnItems = diversifyBySource(cnItems)
+	paperItems = diversifyBySource(paperItems)
 
 	// Balanced interleaving: [Global, CN, Global, CN, Paper, ...] so neither region starves the other!
 	seen := map[string]bool{}

@@ -4128,16 +4128,20 @@ function computeThinkingTraceSpec(m, mid, metaObj, hasRunCard) {
     }
   } else {
     const parts = [];
-    parts.push(trace && trace.stopped_by_user
-      ? tr('⏹ 已停止生成', '⏹ Stopped')
-      : tr('💭 思考过程', '💭 Thinking Trace'));
+    if (trace && trace.stopped_by_user) {
+      parts.push(tr('⏹ 已停止', '⏹ Stopped'));
+    } else if (!totTokens && !sources.length) {
+      parts.push(tr('💭 思考过程', '💭 Thinking'));
+    } else {
+      parts.push(tr('💭 思考', '💭 Thought'));
+    }
     if (elapsedMs > 0) parts.push(secStr);
-    if (sources.length) parts.push(tr(`参考 ${sources.length} 条信源`, `${sources.length} sources`));
     if (totTokens > 0) {
       parts.push(`⚡ ${fmtCompactTokens(totTokens)} tok`);
     } else if (rTokens > 0) {
       parts.push(tr(`推理 ${rTokens} tok`, `${rTokens} tok`));
     }
+    if (sources.length) parts.push(tr(`${sources.length} 信源`, `${sources.length} src`));
     headerTitle = parts.join(' · ');
   }
 

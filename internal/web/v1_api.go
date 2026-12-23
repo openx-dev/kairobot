@@ -255,6 +255,8 @@ func (c *Console) registerV1Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/models/probe", c.handleV1ModelProbe)
 	mux.HandleFunc("/api/v1/usage/ledger", c.handleV1UsageLedger)
 	mux.HandleFunc("/api/v1/usage/budget", c.handleV1UsageBudget)
+	mux.HandleFunc("/api/v1/usage/stats", c.handleV1UsageStats)
+	mux.HandleFunc("/api/v1/usage/reset", c.handleV1UsageReset)
 }
 
 // ============================================================================
@@ -3686,12 +3688,125 @@ func (c *Console) handleV1UsageLedger(w http.ResponseWriter, r *http.Request) {
 			entries = filtered
 		}
 	}
+	var analytics router.TokenAnalyticsReport
+	if c.budgetLedger != nil {
+		analytics = c.budgetLedger.ComputeTokenAnalytics(wsID, c.nowInUserTimezone())
+	}
 	writeJSON(w, r, http.StatusOK, map[string]any{
 		"entries":                 entries,
 		"daily_limit":             dailyLim,
 		"total_reserved_or_spent": totalParent,
 		"parent_used":             totalParent,
+		"analytics":               analytics,
 	})
+}
+
+func (c *Console) handleV1UsageStats(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodOptions {
+		setLocalCORS(w, r)
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	wsID := c.callerWorkspace(r)
+	if strings.EqualFold(r.URL.Query().Get("scope"), "all") {
+		wsID = ""
+	}
+	var report router.TokenAnalyticsReport
+	nowTZ := c.nowInUserTimezone()
+	if c.budgetLedger != nil {
+		report = c.budgetLedger.ComputeTokenAnalytics(wsID, nowTZ)
+	}
+	cfg := c.store.GetLLMConfig()
+	activeModel := strings.TrimSpace(cfg.Model)
+	if activeModel == "" {
+		activeModel = store.DefaultBuiltinModel
+	}
+	activeProvider := strings.TrimSpace(cfg.Provider)
+	if activeProvider == "" {
+		activeProvider = store.DefaultBuiltinProvider
+	}
+
+	format := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("format")))
+	if format == "csv" {
+		setLocalCORS(w, r)
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"kairobot_token_usage_%s.csv\"", time.Now().Format("20060102_150405")))
+		var csvBuf strings.Builder
+		csvBuf.WriteString("\uFEFFTimestamp,Feature,Model,Provider,BillingType,PromptTokens,CompletionTokens,ReasoningTokens,TotalTokens,LatencyMs,RunID\n")
+		for _, item := range report.RecentCalls {
+			bType := "BYOK_API"
+			if item.IsBuiltinFree {
+				bType = "StepX_Builtin_Free"
+			}
+			csvBuf.WriteString(fmt.Sprintf("%s,%s,%s,%s,%s,%d,%d,%d,%d,%d,%s\n",
+				item.Timestamp.Local().Format(time.RFC3339),
+				item.Feature,
+				strings.ReplaceAll(item.ModelName, ",", "_"),
+				strings.ReplaceAll(item.Provider, ",", "_"),
+				bType,
+				item.PromptTokens,
+				item.CompletionTokens,
+				item.ReasoningTokens,
+				item.TotalTokens,
+				item.LatencyMs,
+				item.RunID,
+			))
+		}
+		_, _ = w.Write([]byte(csvBuf.String()))
+		return
+	}
+	if format == "json" {
+		setLocalCORS(w, r)
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"kairobot_token_usage_%s.json\"", time.Now().Format("20060102_150405")))
+		raw, _ := json.MarshalIndent(report, "", "  ")
+		_, _ = w.Write(raw)
+		return
+	}
+
+	writeJSON(w, r, http.StatusOK, map[string]any{
+		"ok":              true,
+		"active_model":    activeModel,
+		"active_provider": activeProvider,
+		"report":          report,
+	})
+}
+
+func (c *Console) handleV1UsageReset(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodOptions {
+		setLocalCORS(w, r)
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	wsID := c.callerWorkspace(r)
+	if strings.EqualFold(r.URL.Query().Get("scope"), "all") {
+		wsID = ""
+	}
+	removed := 0
+	if c.budgetLedger != nil {
+		removed = c.budgetLedger.ResetTokenTelemetry(wsID)
+	}
+	writeJSON(w, r, http.StatusOK, map[string]any{
+		"ok":      true,
+		"removed": removed,
+	})
+}
+
+func (c *Console) nowInUserTimezone() time.Time {
+	tzName := "Asia/Shanghai"
+	if c.store != nil {
+		if prof := c.store.GetProfile(); strings.TrimSpace(prof.Timezone) != "" {
+			tzName = strings.TrimSpace(prof.Timezone)
+		}
+	}
+	if loc, err := time.LoadLocation(tzName); err == nil && loc != nil {
+		return time.Now().In(loc)
+	}
+	return time.Now()
 }
 
 func (c *Console) handleV1UsageBudget(w http.ResponseWriter, r *http.Request) {

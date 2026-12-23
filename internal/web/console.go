@@ -626,7 +626,7 @@ func (c *Console) handleArticleInterpret(w http.ResponseWriter, r *http.Request)
 	}
 	lang = i18n.Normalize(lang)
 	req.Lang = lang
-	ctx := i18n.WithContext(r.Context(), lang)
+	ctx := intel.WithUsageContext(i18n.WithContext(r.Context(), lang), c.callerWorkspace(r), "interpret")
 	isZH := lang == i18n.LangZHCN || lang == i18n.LangZHTW
 	stageFetch := "Reading full source & cross-referencing global signals…"
 	stageThink := "🧠 Synthesizing core signals & strategic impact…"

@@ -352,7 +352,7 @@ func (o *Orchestrator) PingLLM(ctx context.Context, cfg store.LLMConfig) (string
 	t0 := time.Now()
 	probeModel := strings.TrimSpace(model)
 	if intel.IsPhoneBuiltinRelay(cfg) {
-		pctx, cancel := context.WithTimeout(ctx, 35*time.Second)
+		pctx, cancel := context.WithTimeout(intel.WithUsageContext(ctx, "", "probe"), 35*time.Second)
 		defer cancel()
 		ans, _, err := o.intel.StreamLLM(pctx, cfg, probeModel, "low", "You are KairoBot connectivity probe", "Reply briefly: KairoBot built-in engine online", nil)
 		if err != nil {
@@ -391,7 +391,9 @@ func (o *Orchestrator) PingLLM(ctx context.Context, cfg store.LLMConfig) (string
 	if resp.StatusCode >= 300 {
 		return "", 0, fmt.Errorf("HTTP %d: %s", resp.StatusCode, truncateRunes(string(respBody), 140))
 	}
-	return probeModel, time.Since(t0).Milliseconds(), nil
+	latProbe := time.Since(t0).Milliseconds()
+	o.intel.RecordExternalUsage(intel.WithUsageContext(ctx, "", "probe"), cfg, probeModel, "", "请只回复OK", "OK", "", latProbe)
+	return probeModel, latProbe, nil
 }
 
 func shortID(prefix string) string {
@@ -1715,7 +1717,9 @@ Strict Guidelines:
 		if rc == "" {
 			rc = strings.TrimSpace(parsed.Choices[0].Message.Reasoning)
 		}
-		return strings.TrimSpace(parsed.Choices[0].Message.Content), rc, chosenModel, nil
+		outC := strings.TrimSpace(parsed.Choices[0].Message.Content)
+		o.intel.RecordExternalUsage(intel.WithUsageContext(ctx, "", "chat"), cfg, chosenModel, sys, effectiveUserPayload, outC, rc, 0)
+		return outC, rc, chosenModel, nil
 	}
 
 	var contentBuf, reasonBuf strings.Builder
@@ -1756,7 +1760,10 @@ Strict Guidelines:
 			notify("content_delta", d.Content)
 		}
 	}
-	return strings.TrimSpace(contentBuf.String()), strings.TrimSpace(reasonBuf.String()), chosenModel, nil
+	finalOutC := strings.TrimSpace(contentBuf.String())
+	finalOutR := strings.TrimSpace(reasonBuf.String())
+	o.intel.RecordExternalUsage(intel.WithUsageContext(ctx, "", "chat"), cfg, chosenModel, sys, effectiveUserPayload, finalOutC, finalOutR, 0)
+	return finalOutC, finalOutR, chosenModel, nil
 }
 
 // ---------------------------------------------------------------------------

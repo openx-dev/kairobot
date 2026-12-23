@@ -75,15 +75,113 @@ type InterpretRequest struct {
 }
 
 type InterpretResult struct {
-	Title          string   `json:"title"`
-	OriginalTitle  string   `json:"original_title,omitempty"`
-	Source         string   `json:"source"`
-	URL            string   `json:"url"`
-	Model          string   `json:"model"`
-	AnalysisMD     string   `json:"analysis_markdown"`
-	ArticlePreview string   `json:"article_preview,omitempty"`
-	FollowUps      []string `json:"follow_ups"`
-	DurationMs     int64    `json:"duration_ms"`
+	Title            string   `json:"title"`
+	OriginalTitle    string   `json:"original_title,omitempty"`
+	Source           string   `json:"source"`
+	URL              string   `json:"url"`
+	Model            string   `json:"model"`
+	AnalysisMD       string   `json:"analysis_markdown"`
+	ArticlePreview   string   `json:"article_preview,omitempty"`
+	FollowUps        []string `json:"follow_ups"`
+	DurationMs       int64    `json:"duration_ms"`
+	PromptTokens     int      `json:"prompt_tokens,omitempty"`
+	CompletionTokens int      `json:"completion_tokens,omitempty"`
+	TotalTokens      int      `json:"total_tokens,omitempty"`
+}
+
+type usageCtxKey struct{}
+
+type usageCtxVal struct {
+	workspaceID string
+	feature     string
+}
+
+// WithUsageContext tags a context with workspace & feature identifiers ("chat", "interpret", "translate", "council", "task_run")
+// for unified BudgetLedger token analytics attribution.
+func WithUsageContext(ctx context.Context, workspaceID, feature string) context.Context {
+	prevWS, prevFeat := usageFromContext(ctx)
+	if strings.TrimSpace(workspaceID) == "" {
+		workspaceID = prevWS
+	}
+	if strings.TrimSpace(feature) == "" {
+		feature = prevFeat
+	}
+	return context.WithValue(ctx, usageCtxKey{}, usageCtxVal{
+		workspaceID: strings.TrimSpace(workspaceID),
+		feature:     strings.TrimSpace(feature),
+	})
+}
+
+func usageFromContext(ctx context.Context) (string, string) {
+	if ctx == nil {
+		return "personal", ""
+	}
+	if v, ok := ctx.Value(usageCtxKey{}).(usageCtxVal); ok {
+		ws := v.workspaceID
+		if ws == "" {
+			ws = "personal"
+		}
+		return ws, v.feature
+	}
+	return "personal", ""
+}
+
+func (e *Engine) recordDirectTokenTelemetry(
+	ctx context.Context,
+	cfg store.LLMConfig,
+	model string,
+	sysPrompt, userPrompt, contentOut, reasonOut string,
+	pTok, cTok, rTok int,
+	latencyMs int64,
+) {
+	if e == nil || e.modelRouter == nil || e.modelRouter.Budget() == nil {
+		return
+	}
+	if strings.TrimSpace(contentOut) == "" && cTok == 0 {
+		return
+	}
+	if pTok <= 0 {
+		pTok = router.EstimateTextTokens(sysPrompt + "\n" + userPrompt)
+	}
+	if cTok <= 0 {
+		cTok = router.EstimateTextTokens(contentOut)
+	}
+	if rTok <= 0 && strings.TrimSpace(reasonOut) != "" {
+		rTok = router.EstimateTextTokens(reasonOut)
+	}
+	wsID, feat := usageFromContext(ctx)
+	if feat == "" {
+		feat = "chat"
+	}
+	isBuiltin := IsPhoneBuiltinRelay(cfg) || (cfg.Provider == "openclaw" && strings.Contains(cfg.BaseURL, "127.0.0.1"))
+	prov := strings.TrimSpace(cfg.Provider)
+	if prov == "" {
+		if isBuiltin {
+			prov = "stepx_builtin"
+		} else {
+			prov = "openai"
+		}
+	}
+	proto := string(router.InferProtocol(prov, cfg.BaseURL, model))
+	costUnits := 0.0
+	if !isBuiltin {
+		costUnits = (float64(pTok)/1000.0)*0.002 + (float64(cTok+rTok)/1000.0)*0.006
+	}
+	e.modelRouter.Budget().RecordDirectUsage(router.DirectUsageRecord{
+		WorkspaceID:      wsID,
+		Feature:          feat,
+		Provider:         prov,
+		Protocol:         proto,
+		ModelID:          model,
+		ModelName:        model,
+		PromptTokens:     pTok,
+		CompletionTokens: cTok,
+		ReasoningTokens:  rTok,
+		LatencyMs:        latencyMs,
+		CostUnits:        costUnits,
+		IsBYOKExternal:   !isBuiltin,
+		IsBuiltinFree:    isBuiltin,
+	})
 }
 
 type cachedTrans struct {
@@ -137,6 +235,16 @@ func (e *Engine) SetPromptGuard(pg *policy.PromptGuard) {
 	if pg != nil {
 		e.promptGuard = pg
 	}
+}
+
+// RecordExternalUsage allows external callers (such as Orchestrator direct BYOK streams) to record token telemetry into the shared BudgetLedger.
+func (e *Engine) RecordExternalUsage(
+	ctx context.Context,
+	cfg store.LLMConfig,
+	model, sysPrompt, userPrompt, contentOut, reasonOut string,
+	latencyMs int64,
+) {
+	e.recordDirectTokenTelemetry(ctx, cfg, model, sysPrompt, userPrompt, contentOut, reasonOut, 0, 0, 0, latencyMs)
 }
 
 func NewEngine() *Engine {
@@ -291,7 +399,7 @@ func (e *Engine) TranslateFeedItemsToZH(ctx context.Context, items []store.Track
 			sem <- struct{}{}
 			defer func() { <-sem }()
 			rawSub, _ := json.Marshal(sub)
-			tctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+			tctx, cancel := context.WithTimeout(WithUsageContext(ctx, "", "translate"), 45*time.Second)
 			defer cancel()
 			ans, err := e.CallLLMQuick(tctx, cfg, FastModelOf(cfg), sys, string(rawSub), 4096)
 			if err != nil || ans == "" {
@@ -339,6 +447,7 @@ func (e *Engine) StreamInterpretArticle(
 	cfg store.LLMConfig,
 	onDelta func(reasoningDelta, contentDelta string),
 ) (*InterpretResult, error) {
+	ctx = WithUsageContext(ctx, "", "interpret")
 	t0 := time.Now()
 	title := strings.TrimSpace(req.Title)
 	origTitle := strings.TrimSpace(req.OriginalTitle)
@@ -522,17 +631,25 @@ func (e *Engine) StreamInterpretArticle(
 	}
 
 	fups := buildLocalizedInterpretFollowUps(lang, truncateRunes(title, 24))
+	var pTokEst, cTokEst int
+	if modelUsed != "local-extractive" && strings.TrimSpace(analysis) != "" {
+		pTokEst = router.EstimateTextTokens(sys + "\n" + userPrompt)
+		cTokEst = router.EstimateTextTokens(analysis)
+	}
 
 	return &InterpretResult{
-		Title:          title,
-		OriginalTitle:  origTitle,
-		Source:         source,
-		URL:            req.URL,
-		Model:          modelUsed,
-		AnalysisMD:     analysis,
-		ArticlePreview: preview,
-		FollowUps:      fups,
-		DurationMs:     time.Since(t0).Milliseconds(),
+		Title:            title,
+		OriginalTitle:    origTitle,
+		Source:           source,
+		URL:              req.URL,
+		Model:            modelUsed,
+		AnalysisMD:       analysis,
+		ArticlePreview:   preview,
+		FollowUps:        fups,
+		DurationMs:       time.Since(t0).Milliseconds(),
+		PromptTokens:     pTokEst,
+		CompletionTokens: cTokEst,
+		TotalTokens:      pTokEst + cTokEst,
 	}, nil
 }
 
@@ -997,7 +1114,7 @@ func (e *Engine) runLLMCouncil(ctx context.Context, task, evidence, mems string,
 			defer wg.Done()
 			t0 := time.Now()
 			userMsg := fmt.Sprintf("议题：%s\n\n全球与国内实时情报：\n%s\n\n用户记忆：\n%s", task, evidence, mems)
-			cctx, cancel := context.WithTimeout(ctx, 18*time.Second)
+			cctx, cancel := context.WithTimeout(WithUsageContext(ctx, "", "council"), 18*time.Second)
 			defer cancel()
 			ans, err := e.CallLLMQuick(cctx, cfg, model, s.prompt, userMsg, 2048)
 			if err == nil && ans != "" {
@@ -1048,7 +1165,11 @@ func (e *Engine) CallLLMQuick(ctx context.Context, cfg store.LLMConfig, model, s
 		if strings.TrimSpace(sysPrompt) != "" {
 			prompt = sysPrompt + "\n\n" + userPrompt
 		}
-		ans, _, err := e.oc.StreamChat(ctx, cfg.BaseURL, tok, model, "agent:main:main", prompt, nil)
+		t0 := time.Now()
+		ans, rsn, err := e.oc.StreamChat(ctx, cfg.BaseURL, tok, model, "agent:main:main", prompt, nil)
+		if err == nil && ans != "" {
+			e.recordDirectTokenTelemetry(ctx, cfg, model, sysPrompt, userPrompt, ans, rsn, 0, 0, 0, time.Since(t0).Milliseconds())
+		}
 		return ans, err
 	}
 	if proto == router.ProtoAnthropic || proto == router.ProtoGemini {
@@ -1127,11 +1248,17 @@ func (e *Engine) CallLLMQuick(ctx context.Context, cfg store.LLMConfig, model, s
 				Content string `json:"content"`
 			} `json:"message"`
 		} `json:"choices"`
+		Usage struct {
+			PromptTokens     int `json:"prompt_tokens"`
+			CompletionTokens int `json:"completion_tokens"`
+		} `json:"usage"`
 	}
 	if err := json.Unmarshal(respBytes, &parsed); err != nil || len(parsed.Choices) == 0 {
 		return "", fmt.Errorf("empty completion choices")
 	}
-	return strings.TrimSpace(parsed.Choices[0].Message.Content), nil
+	outTxt := strings.TrimSpace(parsed.Choices[0].Message.Content)
+	e.recordDirectTokenTelemetry(ctx, cfg, model, sysPrompt, userPrompt, outTxt, "", parsed.Usage.PromptTokens, parsed.Usage.CompletionTokens, 0, 0)
+	return outTxt, nil
 }
 
 // StreamMultimodalLLM streams completions with optional base64 vision attachments across all 5 protocols
@@ -1187,7 +1314,9 @@ func (e *Engine) StreamMultimodalLLM(
 		IsBYOK:         mode == router.ModeBYOK,
 	}, apiKey)
 
+	_, wsFeat := usageFromContext(ctx)
 	resp, err := e.modelRouter.RouteAndStream(ctx, router.CompletionRequest{
+		Feature:           wsFeat,
 		Strategy:          router.StrategyPinned,
 		PreferredModelID:  tempID,
 		SystemPrompt:      sysPrompt,
@@ -1288,6 +1417,7 @@ func (e *Engine) streamLLMOnce(
 	if authKey == "" && IsPhoneBuiltinRelay(cfg) {
 		authKey = store.DefaultBuiltinToken
 	}
+	t0Call := time.Now()
 	var r *http.Response
 	var err error
 	for attempt := 0; attempt < 3; attempt++ {
@@ -1312,6 +1442,7 @@ func (e *Engine) streamLLMOnce(
 			if attempt == 2 {
 				if IsPhoneBuiltinRelay(cfg) {
 					if ocTxt, ocReason, ocErr := e.tryPhoneOpenClawFallback(ctx, model, sysPrompt, effectiveUser, onDelta); ocErr == nil && ocTxt != "" {
+						e.recordDirectTokenTelemetry(ctx, cfg, model, sysPrompt, effectiveUser, ocTxt, ocReason, 0, 0, 0, time.Since(t0Call).Milliseconds())
 						return ocTxt, ocReason, nil
 					}
 				}
@@ -1324,6 +1455,7 @@ func (e *Engine) streamLLMOnce(
 			if attempt == 2 {
 				if IsPhoneBuiltinRelay(cfg) {
 					if ocTxt, ocReason, ocErr := e.tryPhoneOpenClawFallback(ctx, model, sysPrompt, effectiveUser, onDelta); ocErr == nil && ocTxt != "" {
+						e.recordDirectTokenTelemetry(ctx, cfg, model, sysPrompt, effectiveUser, ocTxt, ocReason, 0, 0, 0, time.Since(t0Call).Milliseconds())
 						return ocTxt, ocReason, nil
 					}
 				}
@@ -1351,6 +1483,10 @@ func (e *Engine) streamLLMOnce(
 					Reasoning        string `json:"reasoning"`
 				} `json:"message"`
 			} `json:"choices"`
+			Usage struct {
+				PromptTokens     int `json:"prompt_tokens"`
+				CompletionTokens int `json:"completion_tokens"`
+			} `json:"usage"`
 		}
 		if json.Unmarshal(raw, &parsed) != nil || len(parsed.Choices) == 0 {
 			return "", "", fmt.Errorf("empty completion")
@@ -1363,10 +1499,12 @@ func (e *Engine) streamLLMOnce(
 		if onDelta != nil && c != "" {
 			onDelta(rc, c)
 		}
+		e.recordDirectTokenTelemetry(ctx, cfg, model, sysPrompt, effectiveUser, c, rc, parsed.Usage.PromptTokens, parsed.Usage.CompletionTokens, 0, time.Since(t0Call).Milliseconds())
 		return c, rc, nil
 	}
 
 	var contentBuf, reasonBuf strings.Builder
+	var ssePromptTok, sseCompTok, sseReasonTok int
 	scanner := bufio.NewScanner(r.Body)
 	scanner.Buffer(make([]byte, 0, 64*1024), 512*1024)
 	for scanner.Scan() {
@@ -1389,12 +1527,30 @@ func (e *Engine) streamLLMOnce(
 					Reasoning        string `json:"reasoning"`
 				} `json:"delta"`
 			} `json:"choices"`
+			Usage *struct {
+				PromptTokens            int `json:"prompt_tokens"`
+				CompletionTokens        int `json:"completion_tokens"`
+				CompletionTokensDetails *struct {
+					ReasoningTokens int `json:"reasoning_tokens"`
+				} `json:"completion_tokens_details,omitempty"`
+			} `json:"usage,omitempty"`
 		}
 		if json.Unmarshal([]byte(payload), &chunk) != nil {
 			continue
 		}
 		if chunk.Error != nil && chunk.Error.Message != "" && contentBuf.Len() == 0 {
 			return "", "", fmt.Errorf("SSE upstream error: %s", chunk.Error.Message)
+		}
+		if chunk.Usage != nil {
+			if chunk.Usage.PromptTokens > 0 {
+				ssePromptTok = chunk.Usage.PromptTokens
+			}
+			if chunk.Usage.CompletionTokens > 0 {
+				sseCompTok = chunk.Usage.CompletionTokens
+			}
+			if chunk.Usage.CompletionTokensDetails != nil && chunk.Usage.CompletionTokensDetails.ReasoningTokens > 0 {
+				sseReasonTok = chunk.Usage.CompletionTokensDetails.ReasoningTokens
+			}
 		}
 		if len(chunk.Choices) == 0 {
 			continue
@@ -1418,7 +1574,9 @@ func (e *Engine) streamLLMOnce(
 		}
 	}
 	cleanedContent := strings.TrimSpace(reTitleLeak.ReplaceAllString(contentBuf.String(), ""))
-	return cleanedContent, strings.TrimSpace(reasonBuf.String()), nil
+	cleanedReason := strings.TrimSpace(reasonBuf.String())
+	e.recordDirectTokenTelemetry(ctx, cfg, model, sysPrompt, effectiveUser, cleanedContent, cleanedReason, ssePromptTok, sseCompTok, sseReasonTok, time.Since(t0Call).Milliseconds())
+	return cleanedContent, cleanedReason, nil
 }
 
 func (e *Engine) tryPhoneOpenClawFallback(

@@ -373,9 +373,16 @@ func (b *v7ModelBridge) GenerateStream(
 			maxTok = 6144
 		}
 	}
+	feat := "chat"
+	if strings.TrimSpace(req.RunID) != "" {
+		feat = "task_run"
+	} else if strings.Contains(strings.ToLower(req.Role), "brief") {
+		feat = "briefing"
+	}
 	resp, err := b.mr.RouteAndStream(ctx, router.CompletionRequest{
 		WorkspaceID:       req.WorkspaceID,
 		RunID:             req.RunID,
+		Feature:           feat,
 		Strategy:          strat,
 		SystemPrompt:      req.SystemPrompt,
 		History:           hist,

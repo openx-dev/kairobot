@@ -184,10 +184,12 @@ public final class OnDeviceAgentBusRelay {
         final String model = body.optString("model", "deepseek-v4.1-flash-adaptive");
         final boolean wantStream = body.optBoolean("stream", false);
         final String prompt = buildAgentBusPrompt(body.optJSONArray("messages"));
+        final int promptTokEst = estimateBpeTokens(prompt);
         final String completionId = "chatcmpl-kairo-" + randomHex(10);
         final long createdSec = System.currentTimeMillis() / 1000L;
 
         if (wantStream) {
+            final StringBuilder streamedOutBuf = new StringBuilder();
             final boolean[] headerSent = new boolean[]{false};
             final Runnable ensureSseHeader = () -> {
                 if (headerSent[0]) return;
@@ -208,6 +210,7 @@ public final class OnDeviceAgentBusRelay {
             try {
                 streamViaAgentBus(prompt, 105, ensureSseHeader, delta -> {
                     if (delta == null || delta.isEmpty()) return;
+                    streamedOutBuf.append(delta);
                     ensureSseHeader.run();
                     JSONObject chunk = new JSONObject();
                     chunk.put("id", completionId);
@@ -227,6 +230,11 @@ public final class OnDeviceAgentBusRelay {
                 });
 
                 ensureSseHeader.run();
+                int compTokEst = estimateBpeTokens(streamedOutBuf.toString());
+                JSONObject usageObj = new JSONObject()
+                        .put("prompt_tokens", promptTokEst)
+                        .put("completion_tokens", compTokEst)
+                        .put("total_tokens", promptTokEst + compTokEst);
                 JSONObject doneChunk = new JSONObject();
                 doneChunk.put("id", completionId);
                 doneChunk.put("object", "chat.completion.chunk");
@@ -238,6 +246,7 @@ public final class OnDeviceAgentBusRelay {
                         .put("delta", new JSONObject())
                         .put("finish_reason", "stop"));
                 doneChunk.put("choices", doneChoices);
+                doneChunk.put("usage", usageObj);
                 out.write(("data: " + doneChunk.toString() + "\n\ndata: [DONE]\n\n").getBytes(StandardCharsets.UTF_8));
                 out.flush();
             } catch (Exception e) {
@@ -256,6 +265,7 @@ public final class OnDeviceAgentBusRelay {
 
         final StringBuilder fullBuf = new StringBuilder();
         streamViaAgentBus(prompt, 105, null, fullBuf::append);
+        int compTokEst = estimateBpeTokens(fullBuf.toString());
 
         JSONObject resp = new JSONObject();
         resp.put("id", completionId);
@@ -268,6 +278,10 @@ public final class OnDeviceAgentBusRelay {
                 .put("message", new JSONObject().put("role", "assistant").put("content", fullBuf.toString()))
                 .put("finish_reason", "stop"));
         resp.put("choices", choices);
+        resp.put("usage", new JSONObject()
+                .put("prompt_tokens", promptTokEst)
+                .put("completion_tokens", compTokEst)
+                .put("total_tokens", promptTokEst + compTokEst));
         writeJsonResponse(out, 200, resp.toString());
     }
 
@@ -789,6 +803,23 @@ public final class OnDeviceAgentBusRelay {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    private static int estimateBpeTokens(String s) {
+        if (s == null || s.isEmpty()) return 0;
+        int cjk = 0, asciiAlnum = 0, other = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if ((ch >= 0x4E00 && ch <= 0x9FFF) || (ch >= 0x3040 && ch <= 0x30FF) || (ch >= 0xAC00 && ch <= 0xD7AF)) {
+                cjk++;
+            } else if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) {
+                asciiAlnum++;
+            } else if (!Character.isWhitespace(ch)) {
+                other++;
+            }
+        }
+        int est = (int) Math.ceil(cjk * 0.75 + (asciiAlnum / 3.8) + other * 0.45);
+        return Math.max(1, est);
     }
 
     private static String randomHex(int len) {

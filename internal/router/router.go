@@ -104,6 +104,7 @@ type CompletionRequest struct {
 	RunID             string            `json:"run_id,omitempty"`
 	ParentRunID       string            `json:"parent_run_id,omitempty"`
 	StepID            string            `json:"step_id,omitempty"`
+	Feature           string            `json:"feature,omitempty"` // chat | interpret | task_run | council | translate | briefing
 	Strategy          RoutingStrategy   `json:"strategy"`
 	PreferredModelID  string            `json:"preferred_model_id,omitempty"`
 	Complexity        string            `json:"complexity,omitempty"`   // low | medium | high
@@ -617,12 +618,45 @@ func (mr *ModelRouter) RouteAndStream(ctx context.Context, req CompletionRequest
 		if callErr == nil && strings.TrimSpace(content) != "" {
 			mr.recordSuccess(cand.ID)
 			actualUnits := mr.computeActualUnits(cand, pTok, cTok)
+			isBuiltinFree := !cand.IsBYOK && (cand.Protocol == ProtoStepXBuiltin || cand.Provider == "stepx_builtin" || (cand.Protocol == ProtoOpenClawWS && strings.Contains(cand.BaseURL, "127.0.0.1")))
+			feat := strings.TrimSpace(req.Feature)
+			if feat == "" {
+				if strings.TrimSpace(req.RunID) != "" {
+					feat = "task_run"
+				} else {
+					feat = "chat"
+				}
+			}
+			usageMeta := DirectUsageRecord{
+				WorkspaceID:      req.WorkspaceID,
+				RunID:            req.RunID,
+				ParentRunID:      req.ParentRunID,
+				StepID:           req.StepID,
+				Feature:          feat,
+				Provider:         cand.Provider,
+				Protocol:         string(cand.Protocol),
+				ModelID:          cand.ID,
+				ModelName:        cand.ModelName,
+				PromptTokens:     pTok,
+				CompletionTokens: cTok,
+				ReasoningTokens:  rTok,
+				LatencyMs:        latMs,
+				CostUnits:        actualUnits,
+				IsBYOKExternal:   cand.IsBYOK,
+				IsBuiltinFree:    isBuiltinFree,
+			}
 			var ledgerID string
 			if ledgerEntry != nil && mr.budgetLedger != nil {
 				settled, _ := mr.budgetLedger.Settle(ledgerEntry.LedgerID, actualUnits, pTok, cTok)
 				if settled != nil {
 					ledgerID = settled.LedgerID
 					actualUnits = settled.SettledUnits
+				}
+				mr.budgetLedger.EnrichSettledEntry(ledgerEntry.LedgerID, usageMeta)
+			} else if mr.budgetLedger != nil {
+				recEntry := mr.budgetLedger.RecordDirectUsage(usageMeta)
+				if recEntry != nil {
+					ledgerID = recEntry.LedgerID
 				}
 			}
 			note := downgradeNote
@@ -1082,6 +1116,9 @@ func invokeOpenAICompat(
 		"max_tokens":  maxTok,
 		"temperature": temp,
 		"stream":      wantStream,
+	}
+	if wantStream && spec.Protocol != ProtoStepXBuiltin {
+		payload["stream_options"] = map[string]any{"include_usage": true}
 	}
 	if req.ReasoningEffort != "" && strings.Contains(strings.ToLower(spec.ModelName), "grok") {
 		payload["reasoning_effort"] = req.ReasoningEffort
@@ -1686,11 +1723,7 @@ func stripDataURI(b64, defaultMIME string) (string, string) {
 }
 
 func estimateTokens(s string) int {
-	n := len([]rune(s)) / 2
-	if n < 1 && s != "" {
-		return 1
-	}
-	return n
+	return EstimateTextTokens(s)
 }
 
 func maxInt(a, b int) int {

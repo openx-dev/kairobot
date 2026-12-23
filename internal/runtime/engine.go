@@ -230,17 +230,20 @@ type LiveSourceRef struct {
 }
 
 type ThinkingTraceMeta struct {
-	Kind            string              `json:"kind"` // qa | run | rule
-	ElapsedMs       int64               `json:"elapsed_ms"`
-	Model           string              `json:"model,omitempty"`
-	HistoryTurns    int                 `json:"history_turns"`
-	MemoryCount     int                 `json:"memory_count"`
-	Reasoning       string              `json:"reasoning,omitempty"`
-	ReasoningTokens int                 `json:"reasoning_tokens,omitempty"`
-	OutputChars     int                 `json:"output_chars,omitempty"`
-	StoppedByUser   bool                `json:"stopped_by_user,omitempty"`
-	Steps           []ThinkingStepTrace `json:"steps,omitempty"`
-	Sources         []LiveSourceRef     `json:"sources,omitempty"`
+	Kind             string              `json:"kind"` // qa | run | rule
+	ElapsedMs        int64               `json:"elapsed_ms"`
+	Model            string              `json:"model,omitempty"`
+	HistoryTurns     int                 `json:"history_turns"`
+	MemoryCount      int                 `json:"memory_count"`
+	Reasoning        string              `json:"reasoning,omitempty"`
+	ReasoningTokens  int                 `json:"reasoning_tokens,omitempty"`
+	PromptTokens     int                 `json:"prompt_tokens,omitempty"`
+	CompletionTokens int                 `json:"completion_tokens,omitempty"`
+	TotalTokens      int                 `json:"total_tokens,omitempty"`
+	OutputChars      int                 `json:"output_chars,omitempty"`
+	StoppedByUser    bool                `json:"stopped_by_user,omitempty"`
+	Steps            []ThinkingStepTrace `json:"steps,omitempty"`
+	Sources          []LiveSourceRef     `json:"sources,omitempty"`
 }
 
 type SubmitMessageRequest struct {
@@ -919,6 +922,9 @@ func (e *Engine) composeStreamingQAReply(
 				trace.Model = res.ModelUsed
 				trace.Reasoning = finalReason
 				trace.ReasoningTokens = res.ReasoningTokens
+				trace.PromptTokens = res.PromptTokens
+				trace.CompletionTokens = res.CompletionTokens
+				trace.TotalTokens = res.PromptTokens + res.CompletionTokens + res.ReasoningTokens
 				trace.ElapsedMs = time.Since(t0).Milliseconds()
 				trace.OutputChars = len([]rune(finalContent))
 				trace.Steps = append(trace.Steps,

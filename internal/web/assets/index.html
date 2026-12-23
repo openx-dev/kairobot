@@ -1377,6 +1377,20 @@ body:not(.light) .think-card.is-live .think-title{color:#93C5FD}
                 </div>
               </button>
 
+              <button class="me-row-btn" data-action="open-me-panel" data-panel="usage" data-me-keywords="Token 消耗 用量 统计 额度 计费 输入 输出 趋势 明细 tokens usage stats">
+                <div class="row grow" style="gap:11px">
+                  <div class="me-row-ico" style="background:rgba(16,185,129,.16)">📊</div>
+                  <div class="grow">
+                    <div class="lt" data-i18n="hub_usage_t">Token 消耗与用量统计</div>
+                    <div class="ls" id="hubUsageSub" data-i18n="hub_usage_d">实时查看今日/本月 Token 明细、功能与模型占比</div>
+                  </div>
+                </div>
+                <div class="row" style="gap:6px;flex-shrink:0">
+                  <span class="tag l1" id="meUsageLiveTag">实时统计</span>
+                  <span class="me-row-chev">›</span>
+                </div>
+              </button>
+
               <button class="me-row-btn" data-action="open-me-panel" data-panel="artifacts" data-me-keywords="文件 文档 Word Excel PDF 下载 预览 分享">
                 <div class="row grow" style="gap:11px">
                   <div class="me-row-ico" style="background:rgba(6,182,212,.15)">📂</div>
@@ -1950,6 +1964,8 @@ const I18N_BASE = {
     hub_art_d: 'Preview, download & share Word, Excel & PDF files',
     hub_models_t: 'AI Model Settings',
     hub_models_d: 'Built-in model ready · Supports OpenAI / DeepSeek / Claude API keys',
+    hub_usage_t: 'Token Usage & Analytics',
+    hub_usage_d: 'Live today & monthly tokens, 7-day trend, feature & model breakdown',
     hub_privacy_t: 'Run Mode, Cloud Sync & Data Privacy',
     hub_privacy_d: 'Local / Cloud mode · Backup export & workspace reset',
     appearance_voice_t: '🎨 Appearance, Language & Voice',
@@ -2120,6 +2136,8 @@ const I18N_BASE = {
     hub_art_d: '查看、在线预览与下载生成的 Word / Excel / PDF',
     hub_models_t: 'AI 模型设置',
     hub_models_d: '内置大模型免配置直连 · 支持自定义 API Key',
+    hub_usage_t: 'Token 消耗与用量统计',
+    hub_usage_d: '实时查看今日/本月 Token 明细、7日趋势与模型占比',
     hub_privacy_t: '运行模式、多端同步与数据隐私',
     hub_privacy_d: '本机独立 / 云端同步切换 · 数据备份导出与清理',
     appearance_voice_t: '🎨 外观、语言与语音',
@@ -2214,7 +2232,7 @@ const I18N_OVERRIDES = {
     rf_all: '全部', rf_wait: '待確認', rf_active: '執行中', rf_done: '已完成', rf_partial: '部分完成', rf_unknown: '需對帳', rf_failed: '已終止',
     switch_ws_btn: '切換空間', estop_card_t: '🛑 全域緊急停止', estop_card_d: '一鍵凍結執行佇列、排程任務與外發憑證',
     hub_memory_t: '記憶主權管理', hub_team_t: '數位團隊與技能庫', hub_conn_t: '連接器與分級權限',
-    hub_art_t: '成果檔案庫', hub_models_t: '模型路由與預算帳本', hub_privacy_t: '帳號資料與隱私數據',
+    hub_art_t: '成果檔案庫', hub_models_t: '模型路由與預算帳本', hub_usage_t: 'Token 消耗與用量統計', hub_privacy_t: '帳號資料與隱私數據',
     appearance_voice_t: '🎨 介面外觀、多語言與語音偏好', pref_lang_t: '介面語言', pref_lang_d: '支援 8 種全球語言 · 即時切換',
     pref_theme_t: '深淺主題與字級', pref_tts_t: '回覆自動語音朗讀',
     lang_sheet_title: '🌐 語言設定 · Language', lang_sheet_desc: '即時切換介面語言、每日簡報與 Kairo AI 回覆語種。'
@@ -2250,7 +2268,7 @@ const I18N_OVERRIDES = {
     switch_ws_btn: 'スペース切替', estop_card_t: '🛑 グローバル緊急停止スイッチ', estop_card_d: '実行キュー・定期ジョブ・外部送信権限を即時凍結',
     me_notif_t: '通知・アラートセンター', me_notif_d: '承認待ちリクエスト、実行結果、リマインダーを確認', view_more: '表示 ›',
     hub_memory_t: 'メモリ主権管理', hub_team_t: 'デジタルチーム & スキル', hub_conn_t: 'コネクタ & L0-L4 権限',
-    hub_art_t: '検証済み成果物庫', hub_models_t: 'モデルルーター & 予算管理', hub_privacy_t: 'アカウント & プライバシー',
+    hub_art_t: '検証済み成果物庫', hub_models_t: 'モデルルーター & 予算管理', hub_usage_t: 'トークン消費・利用統計', hub_privacy_t: 'アカウント & プライバシー',
     appearance_voice_t: '🎨 外観・多言語・オフライン音声', pref_lang_t: '表示言語', pref_lang_d: '世界8言語対応 · リアルタイム切替',
     pref_theme_t: 'テーマと文字サイズ', pref_tts_t: '回答の自動音声読み上げ',
     inspector_title: '🔎 リアルタイム実行インスペクタ',
@@ -2288,7 +2306,7 @@ const I18N_OVERRIDES = {
     switch_ws_btn: '공간 전환', estop_card_t: '🛑 글로벌 긴급 정지 스위치', estop_card_d: '실행 대기열, 스케줄 및 외부 발송 권한 즉시 동결',
     me_notif_t: '알림 및 승인 센터', me_notif_d: '대기 중인 승인 요청, 작업 영수증 및 알림 기록 확인', view_more: '보기 ›',
     hub_memory_t: '메모리 주권 관리', hub_team_t: '디지털 팀 & 스킬 스튜디오', hub_conn_t: '커넥터 & L0-L4 정책',
-    hub_art_t: '검증된 산출물 보관함', hub_models_t: '모델 라우터 & 예산 원장', hub_privacy_t: '계정 · 하이브리드 모드 · 개인정보',
+    hub_art_t: '검증된 산출물 보관함', hub_models_t: '모델 라우터 & 예산 원장', hub_usage_t: '토큰 사용량 및 통계', hub_privacy_t: '계정 · 하이브리드 모드 · 개인정보',
     appearance_voice_t: '🎨 테마, 다국어 및 오프라인 음성', pref_lang_t: '인터페이스 언어', pref_lang_d: '8개 글로벌 언어 · 실시간 즉시 전환',
     pref_theme_t: '테마 및 글꼴 크기', pref_tts_t: '응답 자동 음성 읽기 (TTS)',
     s06_title: '🛡️ 외부 전송 및 민감 작업 승인', s06_reject: '✕ 거부', s06_approve: '🔐 승인 및 실행',
@@ -2325,7 +2343,7 @@ const I18N_OVERRIDES = {
     switch_ws_btn: 'Cambiar Espacio', estop_card_t: '🛑 Parada Global de Emergencia', estop_card_d: 'Congela al instante colas, rutinas y envíos externos',
     me_notif_t: 'Centro de Notificaciones', me_notif_d: 'Revisa aprobaciones pendientes, recibos y alertas programadas', view_more: 'Ver ›',
     hub_memory_t: 'Soberanía de Memoria', hub_team_t: 'Equipo Digital y Habilidades', hub_conn_t: 'Conectores y Política L0-L4',
-    hub_art_t: 'Bóveda de Entregables', hub_models_t: 'Enrutador de Modelos y Presupuesto', hub_privacy_t: 'Cuenta, Modo Híbrido y Privacidad',
+    hub_art_t: 'Bóveda de Entregables', hub_models_t: 'Enrutador de Modelos y Presupuesto', hub_usage_t: 'Consumo y Estadísticas de Tokens', hub_privacy_t: 'Cuenta, Modo Híbrido y Privacidad',
     appearance_voice_t: '🎨 Apariencia, Idioma y Voz Sin Conexión', pref_lang_t: 'Idioma de la Interfaz', pref_lang_d: '8 Idiomas Globales · Cambio Instantáneo',
     pref_theme_t: 'Tema y Tamaño de Fuente', pref_tts_t: 'Lectura por Voz Automática (TTS)',
     s06_title: '🛡️ Aprobación de Acción Sensible L3', s06_reject: '✕ Rechazar', s06_approve: '🔐 Aprobar y Ejecutar',
@@ -2359,7 +2377,7 @@ const I18N_OVERRIDES = {
     switch_ws_btn: 'Changer d’espace', estop_card_t: '🛑 Coupe-Circuit Global d’Urgence', estop_card_d: 'Gèle immédiatement files, horaires et envois externes',
     me_notif_t: 'Centre de Notifications', me_notif_d: 'Approbations en attente, reçus de tâches et alertes', view_more: 'Voir ›',
     hub_memory_t: 'Souveraineté de la Mémoire', hub_team_t: 'Équipe Numérique & Skills', hub_conn_t: 'Connecteurs & Politique L0-L4',
-    hub_art_t: 'Coffre des Livrables', hub_models_t: 'Routeur de Modèles & Budget', hub_privacy_t: 'Compte, Mode Hybride & Vie Privée',
+    hub_art_t: 'Coffre des Livrables', hub_models_t: 'Routeur de Modèles & Budget', hub_usage_t: 'Consommation & Statistiques Tokens', hub_privacy_t: 'Compte, Mode Hybride & Vie Privée',
     appearance_voice_t: '🎨 Apparence, Langue & Voix Hors Ligne', pref_lang_t: 'Langue de l’Interface', pref_lang_d: '8 Langues Mondiales · Bascule Instantanée',
     pref_theme_t: 'Thème & Taille de Police', pref_tts_t: 'Lecture Vocale Automatique (TTS)',
     s06_title: '🛡️ Approbation d’Action Critique L3', s06_reject: '✕ Refuser', s06_approve: '🔐 Approuver & Exécuter',
@@ -2393,7 +2411,7 @@ const I18N_OVERRIDES = {
     switch_ws_btn: 'Bereich wechseln', estop_card_t: '🛑 Globaler Not-Aus-Schalter', estop_card_d: 'Friert Warteschlangen, Zeitpläne und externe Freigaben sofort ein',
     me_notif_t: 'Benachrichtigungszentrale', me_notif_d: 'Offene Freigaben, Ausführungsbelege und Erinnerungen prüfen', view_more: 'Ansehen ›',
     hub_memory_t: 'Gedächtnis-Souveränität', hub_team_t: 'Digitales Team & Skills', hub_conn_t: 'Konnektoren & L0-L4 Richtlinien',
-    hub_art_t: 'Verifizierte Ergebnisse', hub_models_t: 'Modell-Router & Budget', hub_privacy_t: 'Konto, Hybrid-Modus & Datenschutz',
+    hub_art_t: 'Verifizierte Ergebnisse', hub_models_t: 'Modell-Router & Budget', hub_usage_t: 'Token-Verbrauch & Statistik', hub_privacy_t: 'Konto, Hybrid-Modus & Datenschutz',
     appearance_voice_t: '🎨 Darstellung, Sprache & Offline-Stimme', pref_lang_t: 'Oberflächensprache', pref_lang_d: '8 Weltsprachen · Sofortiger Wechsel',
     pref_theme_t: 'Design & Schriftgröße', pref_tts_t: 'Automatische Sprachausgabe (TTS)',
     s06_title: '🛡️ L3-Freigabe für kritische Aktionen', s06_reject: '✕ Ablehnen', s06_approve: '🔐 Freigeben & Ausführen',
@@ -3623,6 +3641,34 @@ function renderTodayActiveRuns(runs, activeJourney) {
 }
 
 // Inline Live Global & Domestic Hot News Feed inside Discover (#v-today) with Instant SWR Cache
+function fmtNum(n) {
+  const v = Number(n || 0);
+  if (!Number.isFinite(v)) return '0';
+  return Math.round(v).toLocaleString('en-US');
+}
+
+function fmtCompactTokens(n) {
+  const v = Number(n || 0);
+  if (!Number.isFinite(v) || v <= 0) return '0';
+  if (v >= 1000000) return (v / 1000000).toFixed(2).replace(/\.00$/, '') + 'M';
+  if (v >= 10000) return (v / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+  return Math.round(v).toLocaleString('en-US');
+}
+
+function buildPulseUsageFooterHTML(usage) {
+  if (!usage || !usage.totalTokens) return '';
+  const tot = fmtNum(usage.totalTokens);
+  const p = fmtNum(usage.promptTokens || 0);
+  const c = fmtNum(usage.completionTokens || 0);
+  const durStr = usage.durationMs ? ` · ${(Number(usage.durationMs) / 1000).toFixed(1)}s` : '';
+  const mdlStr = usage.model ? ` · ${usage.model}` : '';
+  const txt = tr(
+    `⚡ 本次消耗 ${tot} Tokens（输入 ${p} · 输出 ${c}）${durStr}${mdlStr}`,
+    `⚡ ${tot} Tokens (In ${p} · Out ${c})${durStr}${mdlStr}`
+  );
+  return `<div data-role="pulse-usage" style="margin-top:9px;padding-top:7px;border-top:1px dashed var(--line);font-size:11.2px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><span>${esc(txt)}</span><button class="btn xs ghost" style="min-height:22px;padding:0 6px;font-size:10.8px" data-action="open-me-panel" data-panel="usage">📊 ${esc(tr('统计明细 ›', 'Stats ›'))}</button></div>`;
+}
+
 function pulseItemCacheKey(it, idx) {
   if (!it) return 'pulse_' + idx;
   return String(it.url || it.original_title || it.title || ('pulse_' + idx)).trim();
@@ -3642,9 +3688,10 @@ function renderSavedPulseInterpretHTML(entry, stageId) {
   const mdStyle = mdText ? 'font-size:13px;display:block' : 'font-size:13px;display:none';
   const rendered = mdText ? renderMD(stabilizeStreamingMarkdown(mdText, isLive)) : '';
   const innerMD = mdText ? (isLive ? appendInlineStreamCursor(rendered) : rendered) : '';
+  const usageFooter = (!isLive && entry.usage) ? buildPulseUsageFooterHTML(entry.usage) : '';
   return {
     display: 'block',
-    html: `<div class="row" data-role="pulse-spin" style="${spinStyle}"><div class="spin"></div><span class="ls" id="${esc(stageId)}">${esc(entry.stageText || tr('正在阅读原文并提炼核心看点…', 'Reading article & generating AI analysis…'))}</span></div><div class="md" data-role="pulse-md" style="${mdStyle}">${innerMD}</div>`
+    html: `<div class="row" data-role="pulse-spin" style="${spinStyle}"><div class="spin"></div><span class="ls" id="${esc(stageId)}">${esc(entry.stageText || tr('正在阅读原文并提炼核心看点…', 'Reading article & generating AI analysis…'))}</span></div><div class="md" data-role="pulse-md" style="${mdStyle}">${innerMD}</div>${usageFooter}`
   };
 }
 
@@ -4053,6 +4100,10 @@ function computeThinkingTraceSpec(m, mid, metaObj, hasRunCard) {
     : ((trace && Array.isArray(trace.sources)) ? trace.sources : []);
   const reasoning = m.reasoning_text || (trace && trace.reasoning) || '';
   const rTokens = (trace && trace.reasoning_tokens) || m.reasoning_tokens || 0;
+  const pTokens = (trace && trace.prompt_tokens) || m.prompt_tokens || 0;
+  const cTokens = (trace && trace.completion_tokens) || m.completion_tokens || 0;
+  const totTokens = (trace && trace.total_tokens) || (pTokens + cTokens + rTokens) || 0;
+  const traceModel = (trace && trace.model) || m.model || '';
   const outChars = m.streamed_chars || (trace && trace.output_chars) || (m.content ? m.content.length : 0);
   const elapsedMs = isLive
     ? Math.max(100, Date.now() - (m.started_at || Date.now()))
@@ -4082,11 +4133,28 @@ function computeThinkingTraceSpec(m, mid, metaObj, hasRunCard) {
       : tr('💭 思考过程', '💭 Thinking Trace'));
     if (elapsedMs > 0) parts.push(secStr);
     if (sources.length) parts.push(tr(`参考 ${sources.length} 条信源`, `${sources.length} sources`));
-    if (rTokens > 0) parts.push(tr(`推理 ${rTokens} tok`, `${rTokens} tok`));
+    if (totTokens > 0) {
+      parts.push(`⚡ ${fmtCompactTokens(totTokens)} tok`);
+    } else if (rTokens > 0) {
+      parts.push(tr(`推理 ${rTokens} tok`, `${rTokens} tok`));
+    }
     headerTitle = parts.join(' · ');
   }
 
-  const stepRowsHTML = steps.map(st => {
+  const displaySteps = steps.slice();
+  if (!isLive && totTokens > 0) {
+    const tokDetail = rTokens > 0
+      ? tr(`输入 ${fmtNum(pTokens)} · 输出 ${fmtNum(cTokens)} · 推理 ${fmtNum(rTokens)}`, `In ${fmtNum(pTokens)} · Out ${fmtNum(cTokens)} · Think ${fmtNum(rTokens)}`)
+      : tr(`输入 ${fmtNum(pTokens)} · 输出 ${fmtNum(cTokens)}`, `In ${fmtNum(pTokens)} · Out ${fmtNum(cTokens)}`);
+    displaySteps.push({
+      key: 'token_usage_summary',
+      status: 'done',
+      label: tr(`⚡ 本轮消耗 ${fmtNum(totTokens)} Tokens`, `⚡ ${fmtNum(totTokens)} Tokens Consumed`) + (traceModel ? ` · ${traceModel}` : ''),
+      detail: tokDetail
+    });
+  }
+
+  const stepRowsHTML = displaySteps.map(st => {
     const stStatus = String(st.status || 'done').toLowerCase();
     const ico = stStatus === 'running'
       ? `<span class="spin" style="width:12px;height:12px;border-width:2px"></span>`
@@ -4098,7 +4166,7 @@ function computeThinkingTraceSpec(m, mid, metaObj, hasRunCard) {
       ${timeTag}
     </div>`;
   }).join('');
-  const stepsSig = steps.map(s => `${s.key}:${s.status}:${s.label || ''}:${s.detail || ''}`).join('|');
+  const stepsSig = displaySteps.map(s => `${s.key}:${s.status}:${s.label || ''}:${s.detail || ''}`).join('|');
 
   const monoText = reasoning || ((isLive && !hasStreamedAnswer && m.thinking_hint) ? m.thinking_hint : '');
 
@@ -5511,11 +5579,12 @@ function renderGoalsAndJourneys() {
 // ==================== TAB 4: 我的 ME & SOVEREIGN SUB-PANELS (S01, S07..S09, S11..S12) ====================
 async function refreshMeOverview() {
   try {
-    const [hz, prof, perms, authSt] = await Promise.all([
+    const [hz, prof, perms, authSt, usageSt] = await Promise.all([
       apiGet('/healthz').catch(() => ({})),
       apiGet('/api/v1/profile').catch(() => ({})),
       apiGet('/api/v1/permissions').catch(() => ({})),
-      apiFetch('/api/v1/auth/status', { method: 'GET', skipAuthPrompt: true }).catch(() => null)
+      apiFetch('/api/v1/auth/status', { method: 'GET', skipAuthPrompt: true }).catch(() => null),
+      apiGet('/api/v1/usage/stats').catch(() => null)
     ]);
     if (authSt) updateHybridEnvironmentStatus(authSt);
     state.profile = Object.assign(state.profile, prof);
@@ -5528,6 +5597,28 @@ async function refreshMeOverview() {
         : `🟢 ${tr('Kairo 本地智能引擎在线 · 隐私安全保护中', 'Kairo Local AI Engine Ready')}`;
       $('meDaemonMeta').textContent = archLbl;
     }
+    if (usageSt && usageSt.report) {
+      const rep = usageSt.report;
+      const td = rep.today || {};
+      const mo = rep.month || {};
+      const subEl = $('hubUsageSub');
+      const tagEl = $('meUsageLiveTag');
+      if (subEl) {
+        if ((mo.total_tokens || 0) > 0 || (rep.all_time?.total_tokens || 0) > 0) {
+          subEl.textContent = tr(
+            `今日 ${fmtNum(td.total_tokens || 0)} · 本月 ${fmtNum(mo.total_tokens || 0)} Tokens（${mo.calls || rep.all_time?.calls || 0} 次调用）`,
+            `Today ${fmtCompactTokens(td.total_tokens || 0)} · Month ${fmtCompactTokens(mo.total_tokens || 0)} Tokens (${mo.calls || rep.all_time?.calls || 0} calls)`
+          );
+        } else {
+          subEl.textContent = tr('实时查看今日/本月 Token 明细、7日趋势与模型占比', 'Live today & monthly tokens, 7-day trend, feature & model breakdown');
+        }
+      }
+      if (tagEl) {
+        tagEl.textContent = (td.total_tokens || 0) > 0
+          ? `${fmtCompactTokens(td.total_tokens)} tok`
+          : tr('实时统计', 'Live');
+      }
+    }
   } catch (_) {}
 }
 
@@ -5538,10 +5629,11 @@ async function openMeSubPanel(panel) {
     connectors: tr('🔌 邮箱与工具连接', '🔌 Email & Tool Connections'),
     artifacts: tr('📂 我的生成文件', '📂 My Generated Files'),
     models: tr('🤖 AI 模型设置', '🤖 AI Model Settings'),
+    usage: tr('📊 Token 消耗与用量统计', '📊 Token Usage & Analytics'),
     privacy: tr('☁️ 运行模式与数据隐私', '☁️ Run Mode & Data Privacy')
   };
   $('meSubTitle').textContent = titleMap[panel] || '设置详情';
-  $('meSubBody').innerHTML = `<div class="row" style="justify-content:center;padding:24px"><div class="spin"></div><span>加载中…</span></div>`;
+  $('meSubBody').innerHTML = `<div class="row" style="justify-content:center;padding:24px"><div class="spin"></div><span>${esc(tr('加载中…', 'Loading…'))}</span></div>`;
   openSheet('meSubSheet');
 
   if (panel === 'memory') await renderMemoryPanel();
@@ -5549,6 +5641,7 @@ async function openMeSubPanel(panel) {
   else if (panel === 'connectors') await renderConnectorsPolicyPanel();
   else if (panel === 'artifacts') await renderArtifactSpacePanel();
   else if (panel === 'models') await renderModelsBudgetPanel();
+  else if (panel === 'usage') await renderTokenUsagePanel();
   else if (panel === 'privacy') await renderPrivacyAccountPanel();
 }
 
@@ -6045,6 +6138,29 @@ async function renderModelsBudgetPanel() {
       <button class="btn sm sec grow" data-action="probe-model">⚡ ${esc(tr('连通测试', 'Test Connection'))}</button>
       <button class="btn sm ai grow" data-action="save-model-config">${esc(tr('保存配置', 'Save Config'))}</button>
     </div>
+  </div>`;
+
+  const an = lRes.analytics || {};
+  const tdAn = an.today || {};
+  const moAn = an.month || {};
+
+  h += `<div class="card" style="padding:11px 13px;margin-bottom:10px">
+    <div class="row-wrap" style="justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px">
+      <div style="font-size:13px;font-weight:800">📊 ${esc(tr('实时 Token 消耗概览', 'Live Token Consumption Summary'))}</div>
+      <button class="btn xs ai" data-action="open-me-panel" data-panel="usage">${esc(tr('查看完整统计 ›', 'Full Analytics ›'))}</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+      <div style="padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
+        <div class="ls">${esc(tr('今日消耗 Tokens', 'Today Tokens'))}</div>
+        <div style="font-size:16px;font-weight:800;margin-top:2px;color:var(--accent2)">${esc(fmtNum(tdAn.total_tokens || 0))}</div>
+        <div class="ls" style="font-size:11px;margin-top:2px">${esc(tr(`入 ${fmtCompactTokens(tdAn.prompt_tokens || 0)} · 出 ${fmtCompactTokens(tdAn.completion_tokens || 0)} (${tdAn.calls || 0}次)`, `In ${fmtCompactTokens(tdAn.prompt_tokens || 0)} · Out ${fmtCompactTokens(tdAn.completion_tokens || 0)} (${tdAn.calls || 0})`))}</div>
+      </div>
+      <div style="padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
+        <div class="ls">${esc(tr('本月累计 Tokens', 'This Month Tokens'))}</div>
+        <div style="font-size:16px;font-weight:800;margin-top:2px;color:var(--emerald)">${esc(fmtNum(moAn.total_tokens || 0))}</div>
+        <div class="ls" style="font-size:11px;margin-top:2px">${esc(tr(`内置免费 ${fmtCompactTokens(moAn.builtin_free_tokens || 0)} · API ${fmtCompactTokens(moAn.byok_paid_tokens || 0)}`, `Free ${fmtCompactTokens(moAn.builtin_free_tokens || 0)} · API ${fmtCompactTokens(moAn.byok_paid_tokens || 0)}`))}</div>
+      </div>
+    </div>
   </div>
 
   <details class="fold-box">
@@ -6058,9 +6174,210 @@ async function renderModelsBudgetPanel() {
         <input class="inp grow" id="budgetDailyInp" type="number" step="0.5" value="${esc(lRes.daily_limit || 15)}" placeholder="${esc(tr('每日保护上限', 'Daily cap ($)'))}"/>
         <button class="btn sm sec" data-action="save-budget-cap">${esc(tr('保存上限', 'Save Cap'))}</button>
       </div>
-      ${entries.length ? `<div class="ls">${esc(tr(`近期已记录 ${entries.length} 次模型调用保护校验。`, `${entries.length} verified budget ledger entries recorded.`))}</div>` : `<div class="ls">${esc(tr('当前使用正常，无超额告警。', 'Usage within budget — zero alerts.'))}</div>`}
+      ${entries.length ? `<div class="ls">${esc(tr(`近期已记录 ${entries.length} 次模型调用计量与保护流水。`, `${entries.length} metered LLM call entries recorded.`))}</div>` : `<div class="ls">${esc(tr('当前使用正常，无超额告警。', 'Usage within budget — zero alerts.'))}</div>`}
     </div>
   </details>`;
+  $('meSubBody').innerHTML = h;
+}
+
+function usageFeatureMeta(feat) {
+  const map = {
+    chat: { ico: '💬', zh: '对话问答', en: 'Chat Q&A', color: '#3b82f6' },
+    interpret: { ico: '✨', zh: '热点 AI 解读', en: 'AI News Analysis', color: '#06b6d4' },
+    task_run: { ico: '🚀', zh: '委托后台任务', en: 'Delegated Tasks', color: '#8b5cf6' },
+    council: { ico: '🧠', zh: '多专员会诊', en: 'Specialist Council', color: '#f59e0b' },
+    translate: { ico: '🌐', zh: '国际资讯编译', en: 'Feed Translation', color: '#10b981' },
+    briefing: { ico: '☀️', zh: '每日智能简报', en: 'Daily Briefing', color: '#ec4899' },
+    probe: { ico: '⚡', zh: '模型连通测活', en: 'Connectivity Probe', color: '#64748b' }
+  };
+  const m = map[feat] || { ico: '🤖', zh: feat || '其他调用', en: feat || 'Other Calls', color: '#6366f1' };
+  return { ico: m.ico, label: tr(m.zh, m.en), color: m.color };
+}
+
+async function renderTokenUsagePanel() {
+  const scope = state.usageScope || 'workspace';
+  const featFilter = state.usageFeatFilter || 'all';
+  const stRes = await apiGet(`/api/v1/usage/stats?scope=${encodeURIComponent(scope)}`).catch(() => ({}));
+  const rep = stRes.report || {};
+  const td = rep.today || {};
+  const mo = rep.month || {};
+  const all = rep.all_time || {};
+  const trend = Array.isArray(rep.daily_trend) ? rep.daily_trend : [];
+  const byFeat = Array.isArray(rep.by_feature) ? rep.by_feature : [];
+  const byMdl = Array.isArray(rep.by_model) ? rep.by_model : [];
+  const recents = Array.isArray(rep.recent_calls) ? rep.recent_calls : [];
+
+  const totalIO = Math.max(1, (all.prompt_tokens || 0) + (all.completion_tokens || 0) + (all.reasoning_tokens || 0));
+  const pPct = all.total_tokens ? Math.round(((all.prompt_tokens || 0) / totalIO) * 1000) / 10 : 0;
+  const cPct = all.total_tokens ? Math.round(((all.completion_tokens || 0) / totalIO) * 1000) / 10 : 0;
+  const rPct = all.total_tokens ? Math.max(0, Math.round((100 - pPct - cPct) * 10) / 10) : 0;
+
+  const poolRatio = Number(rep.stepx_monthly_pool_ratio_pct || 0);
+  const poolRatioStr = poolRatio > 0 && poolRatio < 0.01 ? '< 0.01%' : (poolRatio.toFixed(4).replace(/0+$/, '').replace(/\.$/, '') + '%');
+  const maxDayTok = Math.max(100, ...trend.map(d => Number(d.total_tokens || 0)));
+
+  const filteredCalls = featFilter === 'all'
+    ? recents
+    : recents.filter(x => (x.feature || 'chat') === featFilter);
+
+  let h = `
+  <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+    <div class="seg" style="margin:0;flex:1">
+      <button class="${scope !== 'all' ? 'on' : ''}" data-action="switch-usage-scope" data-scope="workspace">${esc(tr('当前空间', 'Current Space'))}</button>
+      <button class="${scope === 'all' ? 'on' : ''}" data-action="switch-usage-scope" data-scope="all">${esc(tr('全部空间汇总', 'All Spaces'))}</button>
+    </div>
+    <button class="btn sm sec" data-action="refresh-usage-panel" style="flex-shrink:0">↻ ${esc(tr('刷新', 'Refresh'))}</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:10px">
+    <div class="card hi" style="margin:0;padding:11px 12px">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <span class="ls" style="font-weight:700">${esc(tr('🔥 今日消耗', '🔥 Today'))}</span>
+        <span class="tag l1">${esc(tr(`${td.calls || 0} 次`, `${td.calls || 0} calls`))}</span>
+      </div>
+      <div style="font-size:21px;font-weight:900;margin-top:4px;letter-spacing:-0.3px;color:var(--text)">${esc(fmtNum(td.total_tokens || 0))}</div>
+      <div class="ls" style="font-size:11.1px;margin-top:3px">
+        ${esc(tr(`输入 ${fmtNum(td.prompt_tokens || 0)} · 输出 ${fmtNum(td.completion_tokens || 0)}`, `In ${fmtNum(td.prompt_tokens || 0)} · Out ${fmtNum(td.completion_tokens || 0)}`))}
+      </div>
+    </div>
+
+    <div class="card" style="margin:0;padding:11px 12px;border-color:rgba(16,185,129,.38)">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <span class="ls" style="font-weight:700">${esc(tr('📅 本月累计', '📅 This Month'))}</span>
+        <span class="tag l2">${esc(tr(`${mo.calls || 0} 次`, `${mo.calls || 0} calls`))}</span>
+      </div>
+      <div style="font-size:21px;font-weight:900;margin-top:4px;letter-spacing:-0.3px;color:var(--emerald)">${esc(fmtNum(mo.total_tokens || 0))}</div>
+      <div class="ls" style="font-size:11.1px;margin-top:3px">
+        ${esc(tr(`免费内置 ${fmtCompactTokens(mo.builtin_free_tokens || 0)} · 外部 ${fmtCompactTokens(mo.byok_paid_tokens || 0)}`, `Free ${fmtCompactTokens(mo.builtin_free_tokens || 0)} · BYOK ${fmtCompactTokens(mo.byok_paid_tokens || 0)}`))}
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:11px 13px;margin-bottom:10px">
+    <div class="row-wrap" style="justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px">
+      <div>
+        <div style="font-size:12.8px;font-weight:800">⚡ ${esc(tr('历史总消耗与输入/输出结构', 'Total Tokens & I/O Structure'))}</div>
+        <div class="ls" style="font-size:11.3px;margin-top:1px">${esc(tr(`累计 ${fmtNum(all.total_tokens || 0)} Tokens · 共 ${all.calls || 0} 次调用`, `Total ${fmtNum(all.total_tokens || 0)} Tokens · ${all.calls || 0} calls`))}${all.avg_latency_ms ? ` · ${esc(tr('平均耗时 ', 'Avg '))}${(all.avg_latency_ms / 1000).toFixed(1)}s` : ''}</div>
+      </div>
+      ${(mo.est_byok_cost_units || 0) > 0
+        ? `<span class="tag l3">${esc(tr(`外部预估 $${Number(mo.est_byok_cost_units).toFixed(3)}`, `Est. BYOK $${Number(mo.est_byok_cost_units).toFixed(3)}`))}</span>`
+        : `<span class="tag l2">${esc(tr('本机内置免计费', 'Free Built-in'))}</span>`}
+    </div>
+
+    <div style="height:10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden;display:flex;margin-bottom:7px">
+      <div style="width:${all.total_tokens ? Math.max(4, pPct) : 50}%;background:#3b82f6" title="Prompt"></div>
+      <div style="width:${all.total_tokens ? Math.max(4, cPct) : 50}%;background:#10b981" title="Completion"></div>
+      ${(all.reasoning_tokens || 0) > 0 ? `<div style="width:${Math.max(3, rPct)}%;background:#8b5cf6" title="Reasoning"></div>` : ''}
+    </div>
+    <div class="row-wrap" style="gap:10px;font-size:11.3px;color:var(--text2)">
+      <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3b82f6;margin-right:4px"></i>${esc(tr('输入 Prompt', 'Input'))}: <b>${esc(fmtNum(all.prompt_tokens || 0))}</b> (${pPct}%)</span>
+      <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;margin-right:4px"></i>${esc(tr('输出 Completion', 'Output'))}: <b>${esc(fmtNum(all.completion_tokens || 0))}</b> (${cPct}%)</span>
+      ${(all.reasoning_tokens || 0) > 0 ? `<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#8b5cf6;margin-right:4px"></i>${esc(tr('推理 Thinking', 'Reasoning'))}: <b>${esc(fmtNum(all.reasoning_tokens || 0))}</b> (${rPct}%)</span>` : ''}
+    </div>
+
+    <div style="margin-top:9px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
+      <div class="row" style="justify-content:space-between;font-size:11.3px;margin-bottom:4px">
+        <span style="color:var(--text2)">📱 ${esc(tr('本机免费云端月度百亿池 (10B) 占用比', 'On-Device 10B Monthly Pool Usage'))}</span>
+        <b style="color:var(--emerald)">${esc(poolRatioStr)}</b>
+      </div>
+      <div class="prog" style="height:5px;margin:0"><i style="width:${Math.min(100, Math.max(poolRatio > 0 ? 1.5 : 0, poolRatio))}%"></i></div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:11px 13px;margin-bottom:10px">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div style="font-size:12.8px;font-weight:800">📈 ${esc(tr('近 7 天每日 Token 趋势', '7-Day Daily Token Trend'))}</div>
+      <span class="ls" style="font-size:11px">${esc(tr('蓝:输入 · 绿:输出', 'Blue: In · Green: Out'))}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:118px;padding-top:14px">
+      ${trend.map(d => {
+        const tot = Number(d.total_tokens || 0);
+        const barH = tot > 0 ? Math.max(10, Math.round((tot / maxDayTok) * 76)) : 3;
+        const inRatio = tot > 0 ? Math.round(((d.prompt_tokens || 0) / tot) * 100) : 50;
+        const outRatio = 100 - inRatio;
+        return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0">
+          <div style="font-size:9.8px;color:${tot > 0 ? 'var(--text)' : 'var(--muted)'};font-weight:${tot > 0 ? '700' : '500'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${tot > 0 ? esc(fmtCompactTokens(tot)) : '0'}</div>
+          <div style="width:100%;max-width:24px;height:${barH}px;border-radius:6px 6px 3px 3px;overflow:hidden;display:flex;flex-direction:column;background:var(--line)">
+            ${tot > 0
+              ? `<div style="height:${outRatio}%;background:#10b981"></div><div style="height:${inRatio}%;background:#3b82f6"></div>`
+              : ''}
+          </div>
+          <div style="font-size:10px;color:var(--muted);white-space:nowrap">${esc(d.short_date || '')}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>
+
+  <div class="sec-hd"><span>🧩 ${esc(tr('按功能场景消耗统计', 'Breakdown by Feature'))}</span></div>
+  <div class="card" style="padding:9px 13px;margin-bottom:10px">
+    ${byFeat.length ? byFeat.map(f => {
+      const fm = usageFeatureMeta(f.feature);
+      return `<div style="padding:7px 0;border-bottom:1px solid var(--line)">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+          <div style="font-size:12.6px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fm.ico} ${esc(fm.label)} <span class="ls">(${f.calls} ${esc(tr('次', 'calls'))})</span></div>
+          <div style="font-size:12.4px;font-weight:800;flex-shrink:0">${esc(fmtNum(f.total_tokens))} <span class="ls">(${f.share_pct}%)</span></div>
+        </div>
+        <div style="height:6px;border-radius:999px;background:var(--bg);overflow:hidden;margin-bottom:4px">
+          <div style="width:${Math.max(3, f.share_pct || 0)}%;height:100%;background:${fm.color};border-radius:999px"></div>
+        </div>
+        <div class="ls" style="font-size:11px">${esc(tr(`输入 ${fmtNum(f.prompt_tokens)} · 输出 ${fmtNum(f.completion_tokens)}`, `Input ${fmtNum(f.prompt_tokens)} · Output ${fmtNum(f.completion_tokens)}`))}</div>
+      </div>`;
+    }).join('') : `<div class="empty" style="padding:10px">${esc(tr('暂无功能调用记录，发起一次对话或 AI 解读即可实时统计', 'No calls recorded yet — send a chat or run AI News Analysis to see live metrics'))}</div>`}
+  </div>
+
+  <div class="sec-hd"><span>🤖 ${esc(tr('按模型与接入通道统计', 'Breakdown by Model & Channel'))}</span></div>
+  <div class="card" style="padding:9px 13px;margin-bottom:10px">
+    ${byMdl.length ? byMdl.map(m => `
+      <div style="padding:8px 0;border-bottom:1px solid var(--line)">
+        <div class="row-wrap" style="justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
+          <div style="font-size:12.5px;font-weight:800;word-break:break-all">${esc(m.model_name)} ${m.is_builtin_free ? `<span class="tag l2">${esc(tr('本机免费', 'Free Built-in'))}</span>` : `<span class="tag l1">${esc(m.provider || 'API')}</span>`}</div>
+          <div style="font-size:12.4px;font-weight:800">${esc(fmtNum(m.total_tokens))} tok</div>
+        </div>
+        <div class="ls" style="font-size:11.1px">
+          ${esc(tr(`调用 ${m.calls} 次 · 输入 ${fmtNum(m.prompt_tokens)} · 输出 ${fmtNum(m.completion_tokens)}`, `${m.calls} calls · In ${fmtNum(m.prompt_tokens)} · Out ${fmtNum(m.completion_tokens)}`))}${m.avg_latency_ms ? ` · ${esc(tr('均耗时 ', 'Avg '))}${(m.avg_latency_ms / 1000).toFixed(1)}s` : ''}
+        </div>
+      </div>
+    `).join('') : `<div class="empty" style="padding:10px">${esc(tr('暂无模型统计数据', 'No model telemetry yet'))}</div>`}
+  </div>
+
+  <div class="sec-hd">
+    <span>📜 ${esc(tr(`近期调用逐笔明细 (${filteredCalls.length})`, `Recent Request Log (${filteredCalls.length})`))}</span>
+    <div class="row" style="gap:5px">
+      <button class="btn xs sec" data-action="download-url" data-url="/api/v1/usage/stats?format=csv&scope=${encodeURIComponent(scope)}&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_token_usage.csv">${esc(tr('导出 CSV', 'CSV'))}</button>
+      <button class="btn xs sec" data-action="download-url" data-url="/api/v1/usage/stats?format=json&scope=${encodeURIComponent(scope)}&workspace_id=${encodeURIComponent(state.workspaceId)}" data-filename="kairobot_token_usage.json">${esc(tr('导出 JSON', 'JSON'))}</button>
+      ${recents.length ? `<button class="btn xs danger" data-action="reset-token-stats">${esc(state.confirmResetUsage ? tr('确认清空？', 'Confirm?') : tr('清空', 'Reset'))}</button>` : ''}
+    </div>
+  </div>
+  <div class="chips-scroll" style="margin-bottom:8px">
+    ${[
+      ['all', tr('全部', 'All')],
+      ['chat', tr('💬 对话', '💬 Chat')],
+      ['interpret', tr('✨ AI 解读', '✨ Analysis')],
+      ['task_run', tr('🚀 任务', '🚀 Tasks')],
+      ['translate', tr('🌐 编译', '🌐 Translate')]
+    ].map(([k, lbl]) => `<button class="chip ${featFilter === k ? 'on' : ''}" data-action="filter-usage-feat" data-feat="${k}">${esc(lbl)}</button>`).join('')}
+  </div>
+  <div class="card" style="padding:6px 13px">
+    ${filteredCalls.length ? filteredCalls.slice(0, 30).map(item => {
+      const fm = usageFeatureMeta(item.feature);
+      const dt = item.timestamp ? new Date(item.timestamp) : null;
+      const tStr = dt && !isNaN(dt.getTime())
+        ? `${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}:${String(dt.getSeconds()).padStart(2, '0')}`
+        : '';
+      return `<div class="li" style="padding:8px 0">
+        <div class="grow" style="min-width:0">
+          <div class="row-wrap" style="justify-content:space-between;align-items:center;gap:6px">
+            <span style="font-size:12.4px;font-weight:750">${fm.ico} ${esc(fm.label)} <span class="tag ${item.is_builtin_free ? 'l2' : 'l1'}">${esc(item.model_name || 'model')}</span></span>
+            <b style="font-size:12.5px;color:var(--accent2)">${esc(fmtNum(item.total_tokens))} tok</b>
+          </div>
+          <div class="ls" style="font-size:11px;margin-top:2px">
+            ${esc(tr(`输入 ${fmtNum(item.prompt_tokens)} · 输出 ${fmtNum(item.completion_tokens)}`, `In ${fmtNum(item.prompt_tokens)} · Out ${fmtNum(item.completion_tokens)}`))}${item.reasoning_tokens ? ` · ${esc(tr('思考 ', 'Think '))}${fmtNum(item.reasoning_tokens)}` : ''}${item.latency_ms ? ` · ${(item.latency_ms / 1000).toFixed(1)}s` : ''}${tStr ? ` · ${esc(tStr)}` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('') : `<div class="empty" style="padding:12px">${esc(tr('当前筛选条件下暂无调用记录', 'No call records match this filter'))}</div>`}
+  </div>`;
+
   $('meSubBody').innerHTML = h;
 }
 
@@ -7318,16 +7635,19 @@ document.addEventListener('click', async e => {
           }
         };
 
-        const paintMD = (isDone, finalOverride) => {
+        const paintMD = (isDone, finalOverride, usageMeta) => {
           cancelPendingFrames();
           if (streamFinished && !isDone) return;
           if (isDone) streamFinished = true;
           lastFlush = Date.now();
           const textToShow = finalOverride || mdAcc;
+          const prevUsage = state.pulseInterpretCache[slotKey]?.usage || null;
+          const effUsage = usageMeta || prevUsage;
           state.pulseInterpretCache[slotKey] = {
             status: isDone ? 'done' : 'streaming',
             stageText: state.pulseInterpretCache[slotKey]?.stageText || initStage,
             markdown: textToShow,
+            usage: effUsage,
             error: ''
           };
           const liveBox = resolveLiveBox();
@@ -7337,6 +7657,12 @@ document.addEventListener('click', async e => {
           mdNode.style.display = 'block';
           const rendered = renderMD(stabilizeStreamingMarkdown(textToShow, !isDone));
           mdNode.innerHTML = !isDone ? appendInlineStreamCursor(rendered) : rendered;
+          if (isDone && liveBox) {
+            liveBox.querySelectorAll('[data-role="pulse-usage"]').forEach(n => n.remove());
+            if (effUsage && effUsage.totalTokens) {
+              liveBox.insertAdjacentHTML('beforeend', buildPulseUsageFooterHTML(effUsage));
+            }
+          }
         };
 
         const schedulePaint = () => {
@@ -7382,7 +7708,14 @@ document.addEventListener('click', async e => {
             } else if (ev === 'done') {
               gotDone = true;
               const finalMD = (payload && (payload.analysis_markdown || payload.markdown || payload.summary)) || mdAcc;
-              paintMD(true, finalMD || tr('已完成深度解读。', 'Analysis complete.'));
+              const usageInfo = payload && payload.total_tokens ? {
+                totalTokens: payload.total_tokens,
+                promptTokens: payload.prompt_tokens || 0,
+                completionTokens: payload.completion_tokens || 0,
+                durationMs: payload.duration_ms || 0,
+                model: payload.model || ''
+              } : null;
+              paintMD(true, finalMD || tr('已完成深度解读。', 'Analysis complete.'), usageInfo);
             } else if (ev === 'error') {
               throw new Error((payload && payload.error) || tr('解读失败，请重试', 'Analysis failed — please retry'));
             }
@@ -8579,8 +8912,42 @@ document.addEventListener('click', async e => {
     }
     case 'save-budget-cap':
       await apiPost('/api/v1/usage/budget', { daily_limit: parseFloat($('budgetDailyInp')?.value || '15') }).catch(() => {});
-      toast('✓ 预算硬上限已更新');
+      toast(tr('✓ 预算硬上限已更新', '✓ Daily budget cap saved'));
       break;
+    case 'switch-usage-scope':
+      state.usageScope = btn.dataset.scope || 'workspace';
+      state.confirmResetUsage = false;
+      await renderTokenUsagePanel();
+      break;
+    case 'filter-usage-feat':
+      state.usageFeatFilter = btn.dataset.feat || 'all';
+      await renderTokenUsagePanel();
+      break;
+    case 'refresh-usage-panel':
+      state.confirmResetUsage = false;
+      await renderTokenUsagePanel();
+      refreshMeOverview().catch(() => {});
+      toast(tr('✓ Token 消耗统计已刷新', '✓ Token statistics refreshed'));
+      break;
+    case 'reset-token-stats': {
+      if (!state.confirmResetUsage) {
+        state.confirmResetUsage = true;
+        btn.textContent = tr('确认清空？', 'Confirm?');
+        setTimeout(() => {
+          if (state.confirmResetUsage) {
+            state.confirmResetUsage = false;
+            if (btn.isConnected) btn.textContent = tr('清空', 'Reset');
+          }
+        }, 4000);
+        break;
+      }
+      state.confirmResetUsage = false;
+      await apiPost(`/api/v1/usage/reset?scope=${encodeURIComponent(state.usageScope || 'workspace')}`, {}).catch(() => {});
+      await renderTokenUsagePanel();
+      refreshMeOverview().catch(() => {});
+      toast(tr('✓ 已清空历史 Token 统计记录', '✓ Token usage statistics cleared'));
+      break;
+    }
     case 'save-profile': {
       const r = await apiPost('/api/v1/profile', {
         nickname: $('profNickInp')?.value.trim(),

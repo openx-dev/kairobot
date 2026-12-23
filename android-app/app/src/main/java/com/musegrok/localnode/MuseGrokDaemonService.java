@@ -792,6 +792,10 @@ public class MuseGrokDaemonService extends Service {
                 if (aid != null && !aid.trim().isEmpty()) {
                     pb.environment().put("MUSEGROK_ANDROID_ID", aid.trim());
                 }
+                String tzId = java.util.TimeZone.getDefault().getID();
+                if (tzId != null && !tzId.trim().isEmpty()) {
+                    pb.environment().put("TZ", tzId.trim());
+                }
             } catch (Throwable ignored) {
             }
             pb.directory(rootDir);
